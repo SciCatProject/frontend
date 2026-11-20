@@ -255,17 +255,19 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
         ),
     );
 
-    this.subscriptions.push(
-      this.store
-        .select(selectFetchedConditions("sample"))
-        .pipe(
-          filter((configs) => configs !== null),
-          take(1),
-        )
-        .subscribe((configs) =>
-          this.onConditionsApplied(toActiveConditions(configs)),
-        ),
-    );
+    if (!this.oldFilter) {
+      this.subscriptions.push(
+        this.store
+          .select(selectFetchedConditions("sample"))
+          .pipe(
+            filter((configs) => configs !== null),
+            take(1),
+          )
+          .subscribe((configs) =>
+            this.onConditionsApplied(toActiveConditions(configs)),
+          ),
+      );
+    }
   }
 
   onConditionsApplied(characteristics: FilterCondition[]) {

@@ -96,7 +96,7 @@
         (onTableEvent)="onTableEvent($event)"
         class="mat-elevation-z2"
       >
-        @if (!oldFilter) {
+        @if (showGlobalTextSearch) {
           <advanced-search-button
             table-search-action
             [iconOnly]="true"
@@ -106,7 +106,7 @@
             (conditionsApplied)="onConditionsApplied($event)"
           ></advanced-search-button>
         }
-        @if (!oldFilter) {
+        @if (showGlobalTextSearch) {
           <advanced-search-chips
             table-toolbar
             [configs]="conditionConfigs$ | async"
