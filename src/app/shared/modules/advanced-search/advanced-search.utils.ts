@@ -42,8 +42,11 @@ const EQUALITY_RELATIONS: FilterConditionRelation[] = [
   "EQUAL_TO_STRING",
 ];
 
+// Number(" ") is 0
 const isBlank = (value: unknown): boolean =>
-  value === undefined || value === null || value === "";
+  value === undefined ||
+  value === null ||
+  (typeof value === "string" && value.trim() === "");
 
 const isNumeric = (value: unknown): boolean =>
   !isBlank(value) && !isNaN(Number(value));
@@ -307,18 +310,22 @@ export function conditionToMongoQuery(
           : convertToSIUnit(lhs, bound as number, unit).value;
       convertedMin = toSI(min);
       convertedMax = toSI(max);
-      queryUnit = convertToSIUnit(lhs, (min ?? max) as number, unit).siUnit;
+      queryUnit = convertToSIUnit(
+        lhs,
+        (isBlank(min) ? max : min) as number,
+        unit,
+      ).siUnit;
     }
 
-    if (convertedMin !== null && convertedMin !== undefined) {
+    if (!isBlank(convertedMin)) {
       query[valuePath] = { ...query[valuePath], $gte: convertedMin };
     }
-    if (convertedMax !== null && convertedMax !== undefined) {
+    if (!isBlank(convertedMax)) {
       query[valuePath] = { ...query[valuePath], $lte: convertedMax };
     }
   }
 
-  if (queryUnit) {
+  if (queryUnit && query[valuePath]) {
     query[`${metadataPath(lhs)}.unitSI`] = { $eq: queryUnit };
   }
   return query;
@@ -353,8 +360,16 @@ function datasetConditionToQuery({
 
 function startOfDay(date: string, addDays = 0): string | undefined {
   const [year, month, day] = date.split("-").map(Number);
-  const start = new Date(year, month - 1, day + addDays);
-  return isNaN(start.getTime()) ? undefined : start.toISOString();
+  const given = new Date(year, month - 1, day);
+  // 2026-02-31 would become March 3
+  if (
+    isNaN(given.getTime()) ||
+    given.getMonth() !== month - 1 ||
+    given.getDate() !== day
+  ) {
+    return undefined;
+  }
+  return new Date(year, month - 1, day + addDays).toISOString();
 }
 
 function conditionToExpression(
