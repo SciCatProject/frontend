@@ -438,9 +438,6 @@ export class AppConfigService {
 
     const config: AppConfigInterface = this.appConfig as AppConfigInterface;
 
-    // off by default
-    config.advancedSearchEnabled = config.advancedSearchEnabled === true;
-
     setDatasetFields(
       config.advancedSearchFields?.datasets,
       config.labelsLocalization?.dataset,

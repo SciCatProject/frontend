@@ -106,7 +106,7 @@
       "shareEnabled": { "type": "boolean" },
       "shoppingCartEnabled": { "type": "boolean" },
       "shoppingCartOnHeader": { "type": "boolean" },
-      "advancedSearchEnabled": { "type": "boolean", "default": false },
+      "advancedSearchEnabled": { "type": "boolean", "default": true },
       "advancedSearchFields": {
         "type": "object",
         "description": "Rows the advanced search starts with, per list. Only datasets use them for now. The other fields of the field list can still be picked. The labels come from labelsLocalization. Without saved filters the advanced search opens with a row for each field, and with no rows when empty.",
