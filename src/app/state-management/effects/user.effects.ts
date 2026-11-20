@@ -35,6 +35,7 @@ import {
   selectColumns,
   selectCurrentUser,
   selectConditions,
+  selectHasFetchedSettings,
 } from "state-management/selectors/user.selectors";
 import {
   clearDatasetsStateAction,
@@ -358,17 +359,28 @@ export class UserEffects {
 
             for (const setting of settingsToCheck) {
               let items = externalSettings[setting];
+              const settingConfig = SETTINGS_CONFIG.find(
+                (s) => s.key === setting,
+              );
+              // an empty list means the user cleared it
+              const keepEmpty =
+                settingConfig?.configKey === "conditions" &&
+                config.advancedSearchEnabled !== false &&
+                Array.isArray(items);
 
-              if (!Array.isArray(items) || items.length < 1) {
-                const settingConfig = SETTINGS_CONFIG.find(
-                  (s) => s.key === setting,
-                );
+              const predefined =
+                settingConfig?.configKey !== "conditions" ||
+                config.advancedSearchEnabled === false;
+
+              if (!keepEmpty && (!Array.isArray(items) || items.length < 1)) {
                 switch (settingConfig?.scope) {
                   case "dataset":
                     items =
-                      config.defaultDatasetsListSettings?.[
-                        settingConfig.configKey
-                      ] || initialUserState.settings[setting];
+                      (predefined
+                        ? config.defaultDatasetsListSettings?.[
+                            settingConfig.configKey
+                          ]
+                        : undefined) || initialUserState.settings[setting];
                     break;
                   case "proposal":
                     items =
@@ -381,6 +393,14 @@ export class UserEffects {
                       config.defaultDatafilesListSettings?.[
                         settingConfig.configKey
                       ] || initialUserState.settings[setting];
+                    break;
+                  case "sample":
+                    items =
+                      (settingConfig.configKey === "conditions" && predefined
+                        ? config.defaultSamplesListSettings?.conditions
+                        : undefined) ||
+                      initialUserState.settings[setting] ||
+                      [];
                     break;
                   default:
                     items = initialUserState.settings[setting] || [];
@@ -530,8 +550,12 @@ export class UserEffects {
   loadDefaultSettings$ = createEffect(() => {
     return this.actions$.pipe(
       ofType(fromActions.loadDefaultSettings),
-      concatLatestFrom(() => this.store.select(selectConditions("dataset"))),
-      map(([{ config }, existingDatasetConditions]) => {
+      concatLatestFrom(() => [
+        this.store.select(selectConditions("dataset")),
+        this.store.select(selectConditions("sample")),
+        this.store.select(selectHasFetchedSettings),
+      ]),
+      map(([{ config }, datasetConditions, sampleConditions, hasFetched]) => {
         const isAuthenticated = this.authService.isAuthenticated();
         const actions = [];
 
@@ -572,17 +596,26 @@ export class UserEffects {
 
         SETTINGS_CONFIG.filter((s) => s.configKey === "conditions").forEach(
           (s) => {
+            // don't bring back what the user cleared
+            if (hasFetched && config.advancedSearchEnabled !== false) return;
+
             const scope = s.scope as ConditionSettingScope;
+            const predefined = config.advancedSearchEnabled === false;
             let defaultConditions;
 
             switch (scope) {
               case "dataset":
                 defaultConditions =
-                  config.defaultDatasetsListSettings?.conditions ||
+                  (predefined
+                    ? config.defaultDatasetsListSettings?.conditions
+                    : undefined) ||
                   initialUserState.settings.fe_dataset_table_conditions;
                 break;
               case "sample":
                 defaultConditions =
+                  (predefined
+                    ? config.defaultSamplesListSettings?.conditions
+                    : undefined) ||
                   initialUserState.settings.fe_sample_table_conditions;
                 break;
               default:
@@ -590,10 +623,11 @@ export class UserEffects {
                 break;
             }
 
-            const conditionConfigs =
-              scope === "dataset" && existingDatasetConditions?.length
-                ? existingDatasetConditions
-                : defaultConditions;
+            const existing =
+              scope === "dataset" ? datasetConditions : sampleConditions;
+            const conditionConfigs = existing?.length
+              ? existing
+              : defaultConditions;
 
             actions.push(
               fromActions.updateConditionsConfigs({
@@ -608,9 +642,11 @@ export class UserEffects {
                 : [];
               actions.push(
                 setScientificConditionsAction({
-                  conditions: toActiveConditions(shownConditions),
+                  conditions: toActiveConditions(
+                    predefined ? shownConditions : conditionConfigs,
+                  ),
                   // runs on every page change
-                  keepPage: true,
+                  keepPage: predefined,
                 }),
               );
             }

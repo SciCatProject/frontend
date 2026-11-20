@@ -11,9 +11,9 @@ import {
   fetchFacetCountsAction,
   fetchFacetCountsFailedAction,
   prefillBatchAction,
+  fetchMetadataKeysAction,
   prefillFiltersAction,
   fetchDatasetCompleteAction,
-  fetchMetadataKeysAction,
   changePageAction,
   clearBatchAction,
   setSearchTermsAction,
@@ -136,7 +136,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     ];
 
     this.store.dispatch(prefillBatchAction());
-    this.store.dispatch(fetchMetadataKeysAction({}));
+    if (this.appConfig.advancedSearchEnabled === false) {
+      this.store.dispatch(fetchMetadataKeysAction({}));
+    }
 
     this.subscriptions.push(
       combineLatest([
