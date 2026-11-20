@@ -144,25 +144,6 @@ Cypress.Commands.add(
   },
 );
 
-Cypress.Commands.add("addCondition", (condition) => {
-  cy.openAdvancedSearch();
-  cy.get('[data-cy="condition-row"]')
-    .last()
-    .then(($row) => {
-      if (
-        $row.find('[data-cy="condition-key"], [data-cy="condition-value"]')
-          .length
-      ) {
-        cy.get('[data-cy="condition-add"]').click();
-      }
-    });
-  cy.get('[data-cy="condition-row"]').then((rows) =>
-    cy.fillCondition(rows.length - 1, condition),
-  );
-  cy.get('[data-cy="condition-apply"]').click();
-  cy.get("advanced-search-dialog").should("not.exist");
-});
-
 Cypress.Commands.add("removeConditions", () => {
   cy.openAdvancedSearch();
   cy.get('[data-cy="condition-clear-all"]').click();
