@@ -1,0 +1,420 @@
+import { escapeRegExp } from "lodash-es";
+import * as Math from "mathjs";
+import {
+  FilterCondition,
+  FilterConditionRelation,
+} from "state-management/models";
+import { ConditionConfig } from "state-management/state/user.store";
+import {
+  METADATA_PREFIX,
+  getDatasetField,
+  getDatasetFields,
+  hasConfiguredFields,
+  isMetadataFieldKey,
+} from "./advanced-search.fields";
+
+export interface RelationOption {
+  value: FilterConditionRelation;
+  label: string;
+  symbol: string;
+}
+
+export const RELATION_OPTIONS: RelationOption[] = [
+  { value: "EQUAL_TO", label: "Equals", symbol: "=" },
+  { value: "GREATER_THAN", label: "Greater than", symbol: ">" },
+  { value: "LESS_THAN", label: "Less than", symbol: "<" },
+  {
+    value: "GREATER_THAN_OR_EQUAL",
+    label: "Greater than or equal to",
+    symbol: "≥",
+  },
+  {
+    value: "LESS_THAN_OR_EQUAL",
+    label: "Less than or equal to",
+    symbol: "≤",
+  },
+  { value: "RANGE", label: "Between", symbol: "↔" },
+];
+
+const EQUALITY_RELATIONS: FilterConditionRelation[] = [
+  "EQUAL_TO",
+  "EQUAL_TO_NUMERIC",
+  "EQUAL_TO_STRING",
+];
+
+const isBlank = (value: unknown): boolean =>
+  value === undefined || value === null || value === "";
+
+const isNumeric = (value: unknown): boolean =>
+  !isBlank(value) && !isNaN(Number(value));
+
+export const getBounds = (rhs: FilterCondition["rhs"]): (string | number)[] =>
+  Array.isArray(rhs) ? rhs : [];
+
+export const isDatasetCondition = (condition: FilterCondition): boolean =>
+  condition.source === "dataset";
+
+export const getText = (rhs: FilterCondition["rhs"]): string =>
+  Array.isArray(rhs) ? rhs.join(", ") : String(rhs ?? "");
+
+export function splitValues(rhs: FilterCondition["rhs"]): string[] {
+  return getText(rhs)
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+export function getRelationOption(
+  relation: FilterConditionRelation,
+): RelationOption {
+  const uiRelation = EQUALITY_RELATIONS.includes(relation)
+    ? "EQUAL_TO"
+    : relation;
+  return (
+    RELATION_OPTIONS.find((option) => option.value === uiRelation) ??
+    RELATION_OPTIONS[0]
+  );
+}
+
+/** Only older settings have filters that are off. */
+export function withoutSwitchedOff(
+  configs: ConditionConfig[],
+): ConditionConfig[] {
+  return configs.filter(({ enabled }) => enabled !== false);
+}
+
+const isActive = (config: ConditionConfig): boolean =>
+  config.enabled !== false && isConditionComplete(config.condition);
+
+export function getActiveConfigs(
+  configs: ConditionConfig[],
+): ConditionConfig[] {
+  return configs.filter(isActive);
+}
+
+export function isConditionComplete(condition: FilterCondition): boolean {
+  if (!condition.lhs) return false;
+  if (condition.relation === "RANGE") {
+    return (
+      Array.isArray(condition.rhs) &&
+      condition.rhs.some((bound) => !isBlank(bound))
+    );
+  }
+  if (isDatasetCondition(condition)) {
+    return condition.relation === "IN"
+      ? splitValues(condition.rhs).length > 0
+      : getText(condition.rhs).trim() !== "";
+  }
+  return !isBlank(condition.rhs);
+}
+
+/** Keeps old and new saved filters the same. */
+function withoutDefaults({
+  source,
+  exclude,
+  ...condition
+}: FilterCondition): FilterCondition {
+  return {
+    ...condition,
+    ...(source === "dataset" && { source }),
+    ...(exclude && { exclude }),
+  };
+}
+
+export function normalizeCondition(
+  condition: FilterCondition,
+): FilterCondition {
+  return withoutDefaults(normalizeValue(condition));
+}
+
+function normalizeValue(condition: FilterCondition): FilterCondition {
+  const isDataset = isDatasetCondition(condition);
+  const unit = isDataset ? "" : condition.unit || "";
+
+  if (condition.relation === "RANGE") {
+    const convert = isDataset ? String : Number;
+    const [min, max] = getBounds(condition.rhs);
+    return {
+      ...condition,
+      rhs: [
+        isBlank(min) ? undefined : convert(min),
+        isBlank(max) ? undefined : convert(max),
+      ],
+      unit,
+    };
+  }
+
+  if (isDataset) {
+    return {
+      ...condition,
+      rhs:
+        condition.relation === "IN"
+          ? splitValues(condition.rhs)
+          : getText(condition.rhs).trim(),
+      unit,
+    };
+  }
+
+  const numeric = isNumeric(condition.rhs);
+  const rhs = numeric ? Number(condition.rhs) : condition.rhs;
+
+  if (EQUALITY_RELATIONS.includes(condition.relation)) {
+    return {
+      ...condition,
+      rhs,
+      relation: numeric ? "EQUAL_TO_NUMERIC" : "EQUAL_TO_STRING",
+      unit: numeric ? unit : "",
+    };
+  }
+
+  return { ...condition, rhs, unit };
+}
+
+export function toActiveConditions(
+  configs: ConditionConfig[] = [],
+): FilterCondition[] {
+  return getActiveConfigs(configs).map(({ condition }) =>
+    normalizeCondition(condition),
+  );
+}
+
+export function getConfiguredConditions(): ConditionConfig[] {
+  const fields = getDatasetFields();
+  if (
+    !hasConfiguredFields() ||
+    !fields.some(({ value }) => value !== undefined)
+  ) {
+    return [];
+  }
+
+  return fields.map(({ key, relation, value, unit }) => {
+    const metadata = isMetadataFieldKey(key);
+    return {
+      condition: {
+        lhs: metadata ? key.slice(METADATA_PREFIX.length) : key,
+        relation,
+        rhs: value ?? (relation === "RANGE" ? ["", ""] : ""),
+        unit: unit ?? "",
+        source: metadata ? "scientificMetadata" : "dataset",
+      },
+    };
+  });
+}
+
+export function describeCondition(condition: FilterCondition): string {
+  const description = describeValue(condition);
+  return condition.exclude ? `not ${description}` : description;
+}
+
+function describeValue(condition: FilterCondition): string {
+  const isDataset = isDatasetCondition(condition);
+  const label = isDataset
+    ? (getDatasetField(condition.lhs)?.label ?? condition.lhs)
+    : condition.lhs;
+  const unit = !isDataset && condition.unit ? ` ${condition.unit}` : "";
+
+  if (condition.relation === "RANGE") {
+    const [min, max] = getBounds(condition.rhs);
+    return `${label}: ${isBlank(min) ? "…" : min} – ${isBlank(max) ? "…" : max}${unit}`;
+  }
+
+  if (isDataset) {
+    return condition.relation === "IN"
+      ? `${label}: ${splitValues(condition.rhs).join(", ")}`
+      : `${label} contains "${getText(condition.rhs).trim()}"`;
+  }
+
+  const { symbol } = getRelationOption(condition.relation);
+  return `${condition.lhs} ${symbol} ${condition.rhs}${unit}`;
+}
+
+/** The backend stores keys URL-encoded. */
+export const metadataPath = (key: string): string =>
+  `scientificMetadata.${key.split(".").map(encodeURIComponent).join(".")}`;
+
+export function convertToSIUnit(
+  lhs: string,
+  rhs: number,
+  unit: string,
+): { value: number; siUnit: string } {
+  try {
+    const sourceQuantity = Math.unit(rhs, unit);
+
+    const siQuantity = sourceQuantity.toSI();
+    const siValue = siQuantity.value;
+
+    const siString = siQuantity.toString();
+
+    const siUnit = siString.replace(/^[\d.\s]+/, "").trim();
+
+    return { value: siValue, siUnit };
+  } catch (error) {
+    console.warn(
+      `Could not convert unit "${unit}" for parameter "${lhs}": ${error}`,
+    );
+    return { value: rhs, siUnit: unit };
+  }
+}
+
+const MONGO_OPERATORS: Partial<Record<FilterConditionRelation, string>> = {
+  EQUAL_TO: "$eq",
+  EQUAL_TO_NUMERIC: "$eq",
+  EQUAL_TO_STRING: "$eq",
+  GREATER_THAN: "$gt",
+  LESS_THAN: "$lt",
+  GREATER_THAN_OR_EQUAL: "$gte",
+  LESS_THAN_OR_EQUAL: "$lte",
+};
+
+export function conditionToMongoQuery(
+  condition: FilterCondition,
+): Record<string, any> {
+  const { lhs, rhs, relation, unit } = condition;
+
+  if (!lhs || rhs === null || rhs === undefined) {
+    return {};
+  }
+
+  const query: Record<string, any> = {};
+  const valuePath = unit
+    ? `${metadataPath(lhs)}.valueSI`
+    : `${metadataPath(lhs)}.value`;
+
+  let queryValue = rhs;
+  let queryUnit = unit;
+
+  if (unit && relation !== "RANGE") {
+    const converted = convertToSIUnit(lhs, Number(rhs), unit);
+    queryValue = converted.value;
+    queryUnit = converted.siUnit;
+  }
+
+  const operator = MONGO_OPERATORS[relation];
+
+  if (operator) {
+    query[valuePath] = { [operator]: queryValue };
+  } else if (relation !== "RANGE") {
+    console.warn(`Unknown relation type: ${relation}`);
+  } else if (Array.isArray(rhs) && rhs.length === 2) {
+    const [min, max] = rhs;
+    let convertedMin = min;
+    let convertedMax = max;
+
+    if (unit) {
+      const toSI = (bound: string | number | undefined) =>
+        isBlank(bound)
+          ? bound
+          : convertToSIUnit(lhs, bound as number, unit).value;
+      convertedMin = toSI(min);
+      convertedMax = toSI(max);
+      queryUnit = convertToSIUnit(lhs, (min ?? max) as number, unit).siUnit;
+    }
+
+    if (convertedMin !== null && convertedMin !== undefined) {
+      query[valuePath] = { ...query[valuePath], $gte: convertedMin };
+    }
+    if (convertedMax !== null && convertedMax !== undefined) {
+      query[valuePath] = { ...query[valuePath], $lte: convertedMax };
+    }
+  }
+
+  if (queryUnit) {
+    query[`${metadataPath(lhs)}.unitSI`] = { $eq: queryUnit };
+  }
+  return query;
+}
+
+function datasetConditionToQuery({
+  lhs,
+  relation,
+  rhs,
+}: FilterCondition): Record<string, unknown> {
+  if (relation === "RANGE") {
+    const [from, to] = getBounds(rhs);
+    const start = isBlank(from) ? undefined : startOfDay(String(from));
+    // includes the end day
+    const end = isBlank(to) ? undefined : startOfDay(String(to), 1);
+    const range = {
+      ...(start && { $gte: { $date: start } }),
+      ...(end && { $lt: { $date: end } }),
+    };
+    return Object.keys(range).length ? { [lhs]: range } : {};
+  }
+
+  return relation === "IN"
+    ? { [lhs]: { $in: splitValues(rhs) } }
+    : {
+        [lhs]: {
+          $regex: escapeRegExp(getText(rhs).trim()),
+          $options: "i",
+        },
+      };
+}
+
+function startOfDay(date: string, addDays = 0): string | undefined {
+  const [year, month, day] = date.split("-").map(Number);
+  const start = new Date(year, month - 1, day + addDays);
+  return isNaN(start.getTime()) ? undefined : start.toISOString();
+}
+
+function conditionToExpression(
+  condition: FilterCondition,
+): Record<string, unknown> {
+  const expression = isDatasetCondition(condition)
+    ? datasetConditionToQuery(condition)
+    : conditionToMongoQuery(condition);
+
+  return condition.exclude && Object.keys(expression).length
+    ? { $nor: [expression] }
+    : expression;
+}
+
+export function conditionsToQuery(
+  conditions: FilterCondition[],
+): Record<string, unknown> {
+  const expressions = conditions
+    .map(conditionToExpression)
+    .filter((expression) => Object.keys(expression).length);
+
+  return expressions.length > 1
+    ? { $and: expressions }
+    : (expressions[0] ?? {});
+}
+
+/** The count fails on `{ $date: x }`. */
+export function withPlainDates<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map(withPlainDates) as T;
+  }
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value);
+    if (entries.length === 1 && entries[0][0] === "$date") {
+      return entries[0][1] as T;
+    }
+    return Object.fromEntries(
+      entries.map(([key, item]) => [key, withPlainDates(item)]),
+    ) as T;
+  }
+  return value;
+}
+
+/** The facets can't exclude and need both bounds of a range. */
+export function isPlainConditionList(conditions: FilterCondition[]): boolean {
+  return conditions.every(
+    (condition) =>
+      !isDatasetCondition(condition) &&
+      !condition.exclude &&
+      condition.relation !== "RANGE",
+  );
+}
+
+export function toFacetConditions(
+  conditions: FilterCondition[],
+): Pick<FilterCondition, "lhs" | "relation" | "rhs" | "unit">[] {
+  return conditions.map(({ lhs, relation, rhs, unit }) => ({
+    lhs,
+    relation,
+    rhs,
+    unit,
+  }));
+}

@@ -1,0 +1,203 @@
+import { FilterConditionRelation } from "state-management/models";
+
+export const METADATA_FIELD = "scientificMetadata";
+
+export const METADATA_PREFIX = `${METADATA_FIELD}.`;
+
+export const isMetadataFieldKey = (key: string): boolean =>
+  key.length > METADATA_PREFIX.length &&
+  key.slice(0, METADATA_PREFIX.length).toLowerCase() ===
+    METADATA_PREFIX.toLowerCase();
+
+const toMetadataFieldKey = (key: string): string =>
+  `${METADATA_PREFIX}${key.slice(METADATA_PREFIX.length)}`;
+
+export interface DatasetField {
+  key: string;
+  label: string;
+  relation: FilterConditionRelation;
+  value?: string | number | (string | number)[];
+  unit?: string;
+}
+
+export type FieldType = "text" | "list" | "date" | "metadata";
+
+export const FIELD_TYPES: Record<FieldType, { icon: string; label: string }> = {
+  text: { icon: "text_fields", label: "Contains the text" },
+  list: { icon: "data_array", label: "Any of the values, separated by commas" },
+  date: { icon: "event", label: "From a date to a date" },
+  metadata: { icon: "science", label: "Key, operator and value" },
+};
+
+export const FIELD_GUIDE: {
+  type: FieldType;
+  title: string;
+  text: string;
+  typed: string;
+  finds: string;
+}[] = [
+  {
+    type: "text",
+    title: "Text",
+    text: "Description, Owner and Dataset name contain the text you type, in upper or lower case.",
+    typed: "ope",
+    finds: "finds OpenBeam and open beam",
+  },
+  {
+    type: "list",
+    title: "List",
+    text: "Keywords, Type, IDs and the like take values separated by commas, any one of them is enough.",
+    typed: "beam, test",
+    finds: "finds datasets with the keyword beam or test",
+  },
+  {
+    type: "date",
+    title: "Date",
+    text: "Creation time, Start time and End time take a start and an end date, either one can be left empty.",
+    typed: "2026-01-01 to 2026-02-01",
+    finds: "finds datasets created in between",
+  },
+  {
+    type: "metadata",
+    title: "Scientific metadata",
+    text: "Pick a key, an operator and a value, and a unit if the value has one.",
+    typed: "temperature ≥ 20 celsius",
+    finds: "finds datasets that were at least this warm",
+  },
+];
+
+const TYPE_OF_RELATION: Partial<Record<FilterConditionRelation, FieldType>> = {
+  CONTAINS: "text",
+  IN: "list",
+  RANGE: "date",
+};
+
+const METADATA_RELATIONS: FilterConditionRelation[] = [
+  "EQUAL_TO",
+  "GREATER_THAN",
+  "LESS_THAN",
+  "GREATER_THAN_OR_EQUAL",
+  "LESS_THAN_OR_EQUAL",
+  "RANGE",
+];
+
+export const DATASET_FIELDS: DatasetField[] = [
+  { key: "pid", label: "PID", relation: "IN" },
+  { key: "ownerGroup", label: "Group", relation: "IN" },
+  { key: "keywords", label: "Keywords", relation: "IN" },
+  { key: "proposalIds", label: "Proposal IDs", relation: "IN" },
+  { key: "sampleIds", label: "Sample IDs", relation: "IN" },
+  { key: "instrumentIds", label: "Instrument IDs", relation: "IN" },
+  { key: "type", label: "Type", relation: "IN" },
+  { key: "creationTime", label: "Creation time", relation: "RANGE" },
+  { key: "startTime", label: "Start time", relation: "RANGE" },
+  { key: "endTime", label: "End time", relation: "RANGE" },
+  { key: "creationLocation", label: "Location", relation: "CONTAINS" },
+  { key: "datasetName", label: "Dataset name", relation: "CONTAINS" },
+  { key: "owner", label: "Owner", relation: "CONTAINS" },
+  { key: "description", label: "Description", relation: "CONTAINS" },
+];
+
+export const SIDE_PANEL_FIELDS = [
+  "creationLocation",
+  "pid",
+  "ownerGroup",
+  "type",
+  "keywords",
+  "creationTime",
+];
+
+const toFieldValue = (
+  relation: FilterConditionRelation,
+  value: DatasetField["value"],
+): DatasetField["value"] =>
+  relation === "RANGE" &&
+  (typeof value === "string" || typeof value === "number")
+    ? [0, 1].map((index) => String(value).split(",")[index]?.trim() ?? "")
+    : value;
+
+let datasetFields = DATASET_FIELDS;
+let hasConfig = false;
+let prefilledKeys = SIDE_PANEL_FIELDS;
+
+/** Config fields are the first rows, all other fields can still be picked. */
+export function setDatasetFields(
+  fields?: Partial<DatasetField>[] | null,
+  labels?: Record<string, string> | null,
+): void {
+  const valid = (Array.isArray(fields) ? fields : []).flatMap((field) => {
+    if (!field?.key) return [];
+    const metadata = isMetadataFieldKey(field.key);
+    const relation = metadata
+      ? METADATA_RELATIONS.includes(field.relation)
+        ? field.relation
+        : "EQUAL_TO"
+      : field.relation;
+    if (!metadata && !(relation in TYPE_OF_RELATION)) return [];
+    const { unit } = field;
+    const key = metadata ? toMetadataFieldKey(field.key) : field.key;
+    return [
+      { key, relation, value: toFieldValue(relation, field.value), unit },
+    ];
+  });
+  const labelOf = (key: string): string =>
+    labels?.[key] ??
+    (isMetadataFieldKey(key)
+      ? (labels?.[`${key}.value`] ?? key.slice(METADATA_PREFIX.length))
+      : DATASET_FIELDS.find((field) => field.key === key)?.label) ??
+    key;
+
+  hasConfig = valid.length > 0;
+  datasetFields = (valid.length ? valid : DATASET_FIELDS).map(
+    ({ key, relation, value, unit }: Partial<DatasetField>) => ({
+      key,
+      relation,
+      label: labelOf(key),
+      ...(value !== undefined && { value }),
+      ...(unit && { unit }),
+    }),
+  );
+  setPrefilledFields(
+    valid.length ? valid.map(({ key }) => key) : SIDE_PANEL_FIELDS,
+  );
+}
+
+export const getDatasetFields = (): DatasetField[] => datasetFields;
+
+export const hasConfiguredFields = (): boolean => hasConfig;
+
+export const getDatasetField = (key: string): DatasetField | undefined =>
+  datasetFields.find((field) => field.key === key);
+
+export function setPrefilledFields(keys: string[]): void {
+  prefilledKeys = keys;
+}
+
+export const getPrefilledFields = (): DatasetField[] =>
+  prefilledKeys.map(getDatasetField).filter((field) => !!field);
+
+export interface FieldOption {
+  value: string;
+  label: string;
+  type: FieldType;
+  dataCy: string;
+}
+
+export const getFieldOptions = (
+  datasetFields: DatasetField[],
+): FieldOption[] => [
+  ...datasetFields
+    .filter(({ key }) => !isMetadataFieldKey(key))
+    .map(({ key, label, relation }) => ({
+      value: key,
+      label,
+      type: TYPE_OF_RELATION[relation],
+      dataCy: "condition-field-dataset",
+    })),
+  {
+    value: METADATA_FIELD,
+    label: "Scientific metadata",
+    type: "metadata" as FieldType,
+    dataCy: "condition-field-metadata",
+  },
+];
