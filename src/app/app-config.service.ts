@@ -10,6 +10,10 @@ import {
 import { buildDefaultBatchActions } from "shared/modules/configurable-actions/configurable-actions.defaults";
 import { DEFAULT_DATASET_VIEW_MODES } from "datasets/dataset-view-modes.defaults";
 import {
+  DatasetField,
+  setDatasetFields,
+} from "shared/modules/advanced-search/advanced-search.fields";
+import {
   DatasetDetailComponentConfig,
   DatasetViewsConfig,
   IngestorComponentConfig,
@@ -187,11 +191,17 @@ export interface AppConfigInterface {
   policiesEnabled: boolean;
   retrieveDestinations?: RetrieveDestinations[];
   riotBaseUrl: string | null;
-  scienceSearchEnabled: boolean;
   scienceSearchUnitsEnabled: boolean;
   searchPublicDataEnabled: boolean;
   searchSamples: boolean;
   advancedSearchEnabled?: boolean;
+  /** Only `datasets` is used for now. */
+  advancedSearchFields?: Partial<
+    Record<
+      "datasets" | "samples" | "proposals" | "instruments",
+      Omit<DatasetField, "label">[]
+    >
+  >;
   sftpHost: string | null;
   sourceFolder?: string;
   maxFileSizeWarning?: string;
@@ -428,6 +438,11 @@ export class AppConfigService {
 
     // off by default
     config.advancedSearchEnabled = config.advancedSearchEnabled === true;
+
+    setDatasetFields(
+      config.advancedSearchFields?.datasets,
+      config.labelsLocalization?.dataset,
+    );
 
     if (
       config.paginationPosition !== "top" &&
