@@ -491,6 +491,8 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
 
   onClearAll() {
     this.onTextSearchChange("");
+    // the url updates later
+    this.appliedText = "";
     this.advancedSearchButton.clearFilters();
   }
 
