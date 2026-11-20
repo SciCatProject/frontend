@@ -1,7 +1,12 @@
 import { DatasetState } from "state-management/state/datasets.store";
 import { createFeatureSelector, createSelector } from "@ngrx/store";
 import { selectFilters as selectUserFilters } from "state-management/selectors/user.selectors";
-import { scientificConditionsToQuery } from "shared/modules/shared-condition/utils";
+import {
+  conditionsToQuery,
+  isPlainConditionList,
+  withPlainDates,
+  toFacetConditions,
+} from "shared/modules/advanced-search/advanced-search.utils";
 import { DateRange, DateRangeFilter } from "state-management/models";
 
 const selectDatasetState = createFeatureSelector<DatasetState>("datasets");
@@ -250,17 +255,17 @@ export const selectFullqueryParams = createSelector(
 
     const textQuery = text && text.trim() ? { $text: { $search: text } } : {};
 
-    const scientificQuery =
-      scientific && scientific.length > 0
-        ? scientificConditionsToQuery(scientific)
-        : {};
-
-    const query = {
+    const query: Record<string, unknown> = {
       ...baseQuery,
       ...(mode || {}),
       ...textQuery,
-      ...scientificQuery,
     };
+
+    // the archive view can have a $and too
+    const conditionsQuery = conditionsToQuery(scientific ?? []);
+    if (Object.keys(conditionsQuery).length) {
+      query.$and = [...((query.$and as unknown[]) ?? []), conditionsQuery];
+    }
 
     return { query, limits };
   },
@@ -272,11 +277,14 @@ export const selectFullfacetParams = createSelector(
   (state, userFilters) => {
     const filter = state.filters;
     const pagination = state.pagination;
-    const { skip, limit, sortField, modeToggle, ...theRest } = {
+    const { skip, limit, sortField, modeToggle, scientific, ...theRest } = {
       ...filter,
       ...pagination,
     };
-    const fields = restrictFilter(theRest);
+    const fields: Record<string, unknown> = restrictFilter(theRest);
+    if (scientific?.length && isPlainConditionList(scientific)) {
+      fields.scientific = toFacetConditions(scientific);
+    }
     const facets = userFilters
       .filter(
         (f) => f.enabled && (f.type === "multiSelect" || f.type === "checkbox"),
@@ -285,6 +293,14 @@ export const selectFullfacetParams = createSelector(
 
     return { fields, facets };
   },
+);
+
+/** Null when the facets can count all filters. */
+export const selectConditionsCountQuery = createSelector(
+  selectFullqueryParams,
+  selectScientificConditions,
+  ({ query }, conditions) =>
+    isPlainConditionList(conditions) ? null : withPlainDates(query),
 );
 
 // === Misc. ===
