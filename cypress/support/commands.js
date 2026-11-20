@@ -88,6 +88,101 @@ Cypress.Commands.add("finishedLoading", (type) => {
     .should("not.exist");
 });
 
+const conditionRow = (index) => cy.get('[data-cy="condition-row"]').eq(index);
+
+Cypress.Commands.add("openAdvancedSearch", () => {
+  cy.get('[data-cy="advanced-search-button"]').click();
+  cy.get("advanced-search-dialog").should("be.visible");
+});
+
+Cypress.Commands.add(
+  "fillCondition",
+  (
+    index,
+    { field, key, operator, value, min, max, unit, exclude, from, to },
+  ) => {
+    const find = (name) => conditionRow(index).find(`[data-cy="${name}"]`);
+
+    if (exclude) {
+      find("condition-exclude").check();
+    }
+    if (field !== undefined || key !== undefined) {
+      conditionRow(index).then(($row) => {
+        if ($row.find('[data-cy="condition-field"]').length) {
+          find("condition-field").click();
+          cy.get("mat-option")
+            .contains(field ?? "Scientific metadata")
+            .click();
+        }
+      });
+    }
+    if (key !== undefined) {
+      find("condition-key").clear().type(`${key}{esc}`);
+    }
+    if (operator !== undefined) {
+      find("condition-operator").click();
+      cy.get("mat-option").contains(operator).click();
+    }
+    if (value !== undefined) {
+      find("condition-value").clear().type(value);
+    }
+    if (min !== undefined) {
+      find("condition-min").clear().type(min);
+    }
+    if (max !== undefined) {
+      find("condition-max").clear().type(max);
+    }
+    if (from !== undefined) {
+      find("condition-date-from").clear().type(from).blur();
+    }
+    if (to !== undefined) {
+      find("condition-date-to").clear().type(to).blur();
+    }
+    if (unit !== undefined) {
+      find("condition-unit").clear().type(`${unit}{esc}`);
+    }
+  },
+);
+
+Cypress.Commands.add("addCondition", (condition) => {
+  cy.openAdvancedSearch();
+  cy.get('[data-cy="condition-row"]')
+    .last()
+    .then(($row) => {
+      if (
+        $row.find('[data-cy="condition-key"], [data-cy="condition-value"]')
+          .length
+      ) {
+        cy.get('[data-cy="condition-add"]').click();
+      }
+    });
+  cy.get('[data-cy="condition-row"]').then((rows) =>
+    cy.fillCondition(rows.length - 1, condition),
+  );
+  cy.get('[data-cy="condition-apply"]').click();
+  cy.get("advanced-search-dialog").should("not.exist");
+});
+
+Cypress.Commands.add("removeConditions", () => {
+  cy.openAdvancedSearch();
+  cy.get('[data-cy="condition-clear-all"]').click();
+  cy.get("advanced-search-dialog").should("not.exist");
+  cy.get('[data-cy="condition-chip"]').should("not.exist");
+});
+
+Cypress.Commands.add("userSettingsReset", () => {
+  cy.getCookie("userId").then((userId) =>
+    cy.getToken().then((token) =>
+      cy.request({
+        method: "PATCH",
+        url: `${lbBaseUrl}/users/${encodeURIComponent(userId.value)}/settings`,
+        headers: getHeader(token),
+        body: { externalSettings: {} },
+      }),
+    ),
+  );
+});
+
 Cypress.Commands.add("isLoading", (type) => {
   cy.intercept(lbBaseUrl, (req) => {
     req.on("response", (res) => res.delay(100)); // enough delay so that spinner appears
