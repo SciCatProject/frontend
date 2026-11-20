@@ -1,0 +1,27 @@
+<section class="pd-section" [class.pd-section-nested]="nested">
+  <header class="pd-section-header">
+    @if (icon) {
+      <span class="pd-section-icon">
+        <mat-icon>{{ icon }}</mat-icon>
+      </span>
+    }
+    <div class="pd-section-heading">
+      <h3 class="pd-section-title">
+        {{ title }}
+        @if (count) {
+          <span class="pd-section-count">{{ count }}</span>
+        }
+      </h3>
+      @if (description) {
+        <p class="pd-section-description">{{ description }}</p>
+      }
+    </div>
+    @if (required) {
+      <span class="pd-section-tag pd-section-required">Required</span>
+    }
+    @if (tag) {
+      <span class="pd-section-tag">{{ tag }}</span>
+    }
+  </header>
+  <ng-content></ng-content>
+</section>

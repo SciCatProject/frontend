@@ -77,6 +77,7 @@ import { DatasetsFilterSettingsComponent } from "./datasets-filter/settings/data
 import { CdkDrag, CdkDragHandle, CdkDropList } from "@angular/cdk/drag-drop";
 import { userReducer } from "state-management/reducers/user.reducer";
 import { MatSnackBarModule } from "@angular/material/snack-bar";
+import { PublishedDataFormModule } from "shared/modules/published-data-form/published-data-form.module";
 import { JsonFormsModule } from "@jsonforms/angular";
 import { JsonFormsAngularMaterialModule } from "@jsonforms/angular-material";
 import { DatasetDetailDynamicComponent } from "./dataset-detail/dataset-detail-dynamic/dataset-detail-dynamic.component";
@@ -105,6 +106,7 @@ import { filesReducer } from "state-management/reducers/files.reducer";
     LinkyModule,
     JsonFormsModule,
     JsonFormsAngularMaterialModule,
+    PublishedDataFormModule,
     MatAutocompleteModule,
     MatButtonModule,
     MatButtonToggleModule,

@@ -1,9 +1,8 @@
 import { COMMA, ENTER } from "@angular/cdk/keycodes";
-import { Component, OnDestroy, OnInit, signal } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
-import { ActivatedRoute, Router } from "@angular/router";
-import { angularMaterialRenderers } from "@jsonforms/angular-material";
-import { Store } from "@ngrx/store";
+import { MatDialogRef } from "@angular/material/dialog";
+import { ActionsSubject, Store } from "@ngrx/store";
 import {
   Attachment,
   PublishedData,
@@ -12,15 +11,11 @@ import { AppConfigService } from "app-config.service";
 import { EditableComponent } from "app-routing/pending-changes.guard";
 import { isEmpty } from "lodash-es";
 import { fromEvent, Observable, Subscription } from "rxjs";
-import { tap } from "rxjs/operators";
+import { filter, tap } from "rxjs/operators";
 import {
-  AccordionArrayLayoutRendererComponent,
-  accordionArrayLayoutRendererTester,
-} from "shared/modules/jsonforms-custom-renderers/expand-panel-renderer/accordion-array-layout-renderer.component";
-import {
-  fetchPublishedDataAction,
   fetchPublishedDataConfigAction,
   resyncPublishedDataAction,
+  resyncPublishedDataCompleteAction,
 } from "state-management/actions/published-data.actions";
 import {
   selectCurrentPublishedData,
@@ -39,19 +34,11 @@ export class PublisheddataEditComponent
 {
   private _hasUnsavedChanges = false;
   private publishedDataConfig$ = this.store.select(selectPublishedDataConfig);
-  renderers = [
-    ...angularMaterialRenderers,
-    {
-      tester: accordionArrayLayoutRendererTester,
-      renderer: AccordionArrayLayoutRendererComponent,
-    },
-  ];
   schema: any = {};
   uiSchema: any = {};
   metadataData: any = {};
   public metadataFormErrors = [];
-  readonly panelOpenState = signal(false);
-  routeSubscription = new Subscription();
+  actionsSubscription = new Subscription();
   publishedData$: Observable<PublishedData> = new Observable();
   attachments: Attachment[] = [];
 
@@ -71,16 +58,12 @@ export class PublisheddataEditComponent
 
   constructor(
     private formBuilder: FormBuilder,
-    private route: ActivatedRoute,
-    private router: Router,
     private store: Store,
+    private actionsSubj: ActionsSubject,
     private appConfigService: AppConfigService,
     protected ajvService: AjvService,
+    private dialogRef: MatDialogRef<PublisheddataEditComponent>,
   ) {}
-
-  isSchemaEmpty(): boolean {
-    return isEmpty(this.schema);
-  }
 
   public onPublishedDataUpdate(shouldRedirect = false) {
     if (this.form.valid) {
@@ -105,11 +88,16 @@ export class PublisheddataEditComponent
   }
 
   public onCancel() {
-    const doi = this.form.get("doi")!.value;
-    if (doi) {
-      const encodedDoi = encodeURIComponent(doi);
-      this.router.navigateByUrl("/publishedDatasets/" + encodedDoi);
+    if (
+      this.hasUnsavedChanges() &&
+      !confirm(
+        "You have unsaved changes. Press Cancel to go back and save these changes, or OK to leave without saving.",
+      )
+    ) {
+      return;
     }
+
+    this.dialogRef.close();
   }
 
   public metadataDataIsValid() {
@@ -118,6 +106,12 @@ export class PublisheddataEditComponent
 
   onErrors(errors) {
     this.metadataFormErrors = errors;
+  }
+
+  onFieldChange(field: "title" | "abstract", value: string) {
+    const control = this.form.get(field)!;
+    control.markAsDirty();
+    control.setValue(value);
   }
 
   onMetadataChange(data: any) {
@@ -134,9 +128,16 @@ export class PublisheddataEditComponent
   ngOnInit() {
     this.store.dispatch(fetchPublishedDataConfigAction());
 
-    this.routeSubscription = this.route.params.subscribe(({ id }) =>
-      this.store.dispatch(fetchPublishedDataAction({ id })),
-    );
+    // "Save and continue" closes the dialog once the record is saved
+    this.actionsSubscription = this.actionsSubj
+      .pipe(
+        filter(
+          (action) =>
+            action.type === resyncPublishedDataCompleteAction.type &&
+            (action as { type: string; redirect?: boolean }).redirect,
+        ),
+      )
+      .subscribe(() => this.dialogRef.close(true));
 
     this.publishedDataConfigSubscription = this.publishedDataConfig$.subscribe(
       (publishedDataConfig) => {
@@ -178,7 +179,7 @@ export class PublisheddataEditComponent
   }
 
   ngOnDestroy() {
-    this.routeSubscription.unsubscribe();
+    this.actionsSubscription.unsubscribe();
     this.publishedDataConfigSubscription.unsubscribe();
     this.beforeUnloadSubscription.unsubscribe();
     this.formValueChangesSubscription.unsubscribe();

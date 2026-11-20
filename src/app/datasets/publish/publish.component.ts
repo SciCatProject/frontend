@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, signal } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 
 import { ActionsSubject, Store } from "@ngrx/store";
 import { first, tap } from "rxjs/operators";
@@ -15,8 +15,8 @@ import {
 } from "state-management/actions/published-data.actions";
 import { selectDatasetsInBatch } from "state-management/selectors/datasets.selectors";
 
+import { MatDialogRef } from "@angular/material/dialog";
 import { Router } from "@angular/router";
-import { angularMaterialRenderers } from "@jsonforms/angular-material";
 import {
   CreatePublishedDataV4Dto,
   PublishedData,
@@ -26,10 +26,6 @@ import { AppConfigService } from "app-config.service";
 import { EditableComponent } from "app-routing/pending-changes.guard";
 import { isEmpty } from "lodash-es";
 import { fromEvent, Subscription } from "rxjs";
-import {
-  AccordionArrayLayoutRendererComponent,
-  accordionArrayLayoutRendererTester,
-} from "shared/modules/jsonforms-custom-renderers/expand-panel-renderer/accordion-array-layout-renderer.component";
 import { selectPublishedDataConfig } from "state-management/selectors/published-data.selectors";
 import { AjvService } from "shared/services/ajv.service";
 
@@ -46,16 +42,8 @@ export class PublishComponent implements OnInit, OnDestroy, EditableComponent {
   private countSubscription: Subscription;
   private publishedDataConfigSubscription: Subscription;
   private beforeUnloadSubscription: Subscription;
-  readonly panelOpenState = signal(false);
 
   appConfig = this.appConfigService.getConfig();
-  renderers = [
-    ...angularMaterialRenderers,
-    {
-      tester: accordionArrayLayoutRendererTester,
-      renderer: AccordionArrayLayoutRendererComponent,
-    },
-  ];
   schema: any = {};
   uiSchema: any = {};
   metadata: any = {};
@@ -81,11 +69,8 @@ export class PublishComponent implements OnInit, OnDestroy, EditableComponent {
     private actionsSubj: ActionsSubject,
     private router: Router,
     protected ajvService: AjvService,
+    private dialogRef: MatDialogRef<PublishComponent>,
   ) {}
-
-  isSchemaEmpty(): boolean {
-    return isEmpty(this.schema);
-  }
 
   public formIsValid() {
     if (!Object.values(this.form).includes(undefined)) {
@@ -113,6 +98,16 @@ export class PublishComponent implements OnInit, OnDestroy, EditableComponent {
 
   onFormFieldChange() {
     this._hasUnsavedChanges = true;
+  }
+
+  onTitleChange(title: string) {
+    this.form.title = title;
+    this.onFormFieldChange();
+  }
+
+  onAbstractChange(abstract: string) {
+    this.form.abstract = abstract;
+    this.onFormFieldChange();
   }
 
   ngOnInit() {
@@ -163,6 +158,7 @@ export class PublishComponent implements OnInit, OnDestroy, EditableComponent {
         };
 
         const doi = encodeURIComponent(publishedData.doi);
+        this.dialogRef.close();
         this.router.navigateByUrl("/publishedDatasets/" + doi);
       }
 
@@ -243,7 +239,16 @@ export class PublishComponent implements OnInit, OnDestroy, EditableComponent {
   }
 
   public onCancel() {
-    this.router.navigateByUrl("/datasets/selection");
+    if (
+      this.hasUnsavedChanges() &&
+      !confirm(
+        "You have unsaved changes. Press Cancel to go back and save these changes, or OK to leave without saving.",
+      )
+    ) {
+      return;
+    }
+
+    this.dialogRef.close();
   }
 
   hasUnsavedChanges() {

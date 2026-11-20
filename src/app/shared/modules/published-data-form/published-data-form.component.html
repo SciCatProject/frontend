@@ -1,0 +1,129 @@
+<div class="published-data-form">
+  <div class="form-main">
+    <published-data-section
+      title="Description"
+      icon="article"
+      description="What this publication is about."
+      [required]="true"
+    >
+      <div class="description-fields">
+        <mat-form-field>
+          <mat-label>Title</mat-label>
+          <input
+            id="titleInput"
+            required
+            matInput
+            autocomplete="off"
+            name="title"
+            [ngModel]="title"
+            (ngModelChange)="titleChange.emit($event)"
+          />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Abstract</mat-label>
+          <textarea
+            id="abstractInput"
+            required
+            matInput
+            autocomplete="off"
+            name="abstract"
+            rows="4"
+            [ngModel]="abstract"
+            (ngModelChange)="abstractChange.emit($event)"
+          ></textarea>
+        </mat-form-field>
+      </div>
+    </published-data-section>
+
+    @if (hasSchema) {
+      <div class="metadata" data-cy="metadata">
+        <jsonforms
+          [data]="metadata"
+          [schema]="schema"
+          [uischema]="visibleUiSchema"
+          [renderers]="renderers"
+          [ajv]="ajvService.getAjv()"
+          (errors)="onErrors($event)"
+          (dataChange)="onMetadataChange($event)"
+        ></jsonforms>
+
+        @if (hiddenSections.length) {
+          <published-data-section
+            title="Add optional metadata"
+            icon="library_add"
+            tag="Optional"
+            description="None of these are needed to publish. Select one to add it to the form."
+            data-cy="moreMetadata"
+          >
+            <div class="more-chips">
+              @for (
+                section of showAllHidden
+                  ? hiddenSections
+                  : hiddenSections.slice(0, collapsedCount);
+                track section.index
+              ) {
+                <button
+                  class="more-chip"
+                  type="button"
+                  [attr.aria-label]="'Add ' + section.label"
+                  [attr.data-cy]="'addSection-' + section.keys[0]"
+                  (click)="showSection(section)"
+                >
+                  <mat-icon>add</mat-icon>
+                  {{ section.label }}
+                </button>
+              }
+              @if (!showAllHidden && hiddenSections.length > collapsedCount) {
+                <button
+                  class="more-chip more-chip-toggle"
+                  type="button"
+                  data-cy="showAllSections"
+                  (click)="showAllHidden = true"
+                >
+                  Show {{ hiddenSections.length - collapsedCount }} more
+                </button>
+              }
+            </div>
+          </published-data-section>
+        }
+      </div>
+    }
+  </div>
+
+  <aside class="readiness" data-cy="publishReadiness">
+    <published-data-section
+      title="Ready to publish?"
+      icon="fact_check"
+      [tag]="doneCount + ' / ' + readiness.length"
+    >
+      <div class="progress">
+        <div
+          class="progress-bar"
+          [style.width.%]="
+            readiness.length ? (doneCount / readiness.length) * 100 : 0
+          "
+        ></div>
+      </div>
+      <ul>
+        @for (item of readiness; track item.label) {
+          <li [class.done]="item.done" [class.todo]="!item.done">
+            <mat-icon>{{
+              item.done ? "check_circle" : "radio_button_unchecked"
+            }}</mat-icon>
+            <span>{{ item.label }}</span>
+          </li>
+        }
+      </ul>
+      <p class="summary" data-cy="publishReadinessSummary">
+        @if (!canSave) {
+          Title and abstract are needed to save.
+        } @else if (missingCount > 0) {
+          {{ missingCount }} {{ missingCount === 1 ? "item" : "items" }}
+          missing. You can still save and finish later.
+        } @else {
+          Everything needed to publish is filled in.
+        }
+      </p>
+    </published-data-section>
+  </aside>
+</div>

@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 
 import { BatchViewComponent } from "./batch-view.component";
 import { NO_ERRORS_SCHEMA } from "@angular/core";
+import { of } from "rxjs";
 import { ActivatedRoute, Router } from "@angular/router";
 import {
   MockActivatedRoute,
@@ -13,7 +14,8 @@ import {
 import { MatIconModule } from "@angular/material/icon";
 import { MatButtonModule } from "@angular/material/button";
 
-import { MatDialogModule } from "@angular/material/dialog";
+import { MatDialogModule, MatDialogRef } from "@angular/material/dialog";
+import { PublishComponent } from "datasets/publish/publish.component";
 import { SharedScicatFrontendModule } from "shared/shared.module";
 import { MatTableModule } from "@angular/material/table";
 import { MockStore, provideMockStore } from "@ngrx/store/testing";
@@ -219,14 +221,32 @@ describe("BatchViewComponent", () => {
   });
 
   describe("#onPublish()", () => {
-    it("should navigate to datasets/selection/publish", () => {
+    afterEach(() => {
+      localStorage.removeItem("editingPublishedDataDoi");
+    });
+
+    it("should open the publish dialog", () => {
+      const openSpy = spyOn(component["dialog"], "open").and.returnValue({
+        afterClosed: () => of(undefined),
+      } as MatDialogRef<PublishComponent>);
+
       component.onPublish();
 
-      expect(component["router"].navigate).toHaveBeenCalledOnceWith([
-        "datasets",
-        "selection",
-        "publish",
-      ]);
+      expect(openSpy).toHaveBeenCalledOnceWith(
+        PublishComponent,
+        jasmine.objectContaining({ disableClose: true }),
+      );
+    });
+
+    it("should pick up a draft saved in the dialog", () => {
+      localStorage.setItem("editingPublishedDataDoi", "testDoi");
+      spyOn(component["dialog"], "open").and.returnValue({
+        afterClosed: () => of(undefined),
+      } as MatDialogRef<PublishComponent>);
+
+      component.onPublish();
+
+      expect(component.editingPublishedDataDoi).toEqual("testDoi");
     });
   });
 

@@ -30,3 +30,41 @@ mat-card {
     margin: 0 1em;
   }
 }
+
+// plain text like the other rows, with the icon after it
+.readiness {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+
+    &.ready {
+      color: #2e7d32;
+    }
+
+    &.not-ready {
+      color: var(--theme-warn-default);
+    }
+  }
+}
+
+// looks like the links on this page, opens the edit dialog
+.readiness-link {
+  margin-left: 0.5rem;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--theme-primary-default);
+  background: none;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}

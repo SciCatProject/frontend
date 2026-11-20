@@ -1,90 +1,42 @@
-<div fxLayout="row">
-  <div fxFlex="140">
-    <mat-card>
-      <mat-card-header>
-        <p>You are about to publish {{ datasetCount }} datasets.</p>
-      </mat-card-header>
+<h2 mat-dialog-title>
+  Publish {{ datasetCount }} {{ datasetCount === 1 ? "dataset" : "datasets" }}
+</h2>
 
-      <mat-card-content>
-        <form>
-          <mat-form-field>
-            <mat-label>Title</mat-label>
-            <input
-              id="titleInput"
-              required
-              matInput
-              autocomplete="off"
-              [(ngModel)]="form.title"
-              (change)="onFormFieldChange()"
-              name="title"
-            />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Abstract</mat-label>
-            <textarea
-              id="abstractInput"
-              required
-              matInput
-              autocomplete="off"
-              [(ngModel)]="form.abstract"
-              name="abstract"
-              rows="5"
-              (change)="onFormFieldChange()"
-            ></textarea>
-          </mat-form-field>
+<mat-dialog-content>
+  <published-data-form
+    [title]="form.title"
+    [abstract]="form.abstract"
+    [metadata]="metadata"
+    [schema]="schema"
+    [uiSchema]="uiSchema"
+    (titleChange)="onTitleChange($event)"
+    (abstractChange)="onAbstractChange($event)"
+    (metadataChange)="onMetadataChange($event)"
+    (metadataErrors)="onErrors($event)"
+  ></published-data-form>
+</mat-dialog-content>
 
-          @if (!isSchemaEmpty()) {
-            <mat-expansion-panel
-              (opened)="panelOpenState.set(true)"
-              (closed)="panelOpenState.set(false)"
-            >
-              <mat-expansion-panel-header>
-                <mat-panel-title> Metadata </mat-panel-title>
-                <mat-panel-description>
-                  Here you can add metadata to your published data.
-                </mat-panel-description>
-              </mat-expansion-panel-header>
-              <jsonforms
-                [data]="metadata"
-                [schema]="schema"
-                [uischema]="uiSchema"
-                [renderers]="renderers"
-                [ajv]="ajvService.getAjv()"
-                (errors)="onErrors($event)"
-                (dataChange)="onMetadataChange($event)"
-              ></jsonforms>
-            </mat-expansion-panel>
-          }
-
-          <button
-            id="saveButton"
-            (click)="onSaveChanges()"
-            mat-raised-button
-            color="primary"
-            [disabled]="!formIsValid()"
-          >
-            Save changes
-          </button>
-          <button
-            id="saveAndContinueButton"
-            (click)="onSaveAndContinue()"
-            class="save-and-continue"
-            mat-raised-button
-            color="primary"
-            [disabled]="!formIsValid()"
-          >
-            Save and Continue
-          </button>
-          <button
-            id="cancelButton"
-            (click)="onCancel()"
-            class="cancel"
-            mat-raised-button
-          >
-            Cancel
-          </button>
-        </form>
-      </mat-card-content>
-    </mat-card>
-  </div>
-</div>
+<mat-dialog-actions align="end">
+  <button id="cancelButton" class="cancel" mat-button (click)="onCancel()">
+    Cancel
+  </button>
+  <button
+    id="saveButton"
+    mat-stroked-button
+    color="primary"
+    [disabled]="!formIsValid()"
+    (click)="onSaveChanges()"
+  >
+    Save changes
+  </button>
+  <button
+    id="saveAndContinueButton"
+    class="save-and-continue"
+    mat-flat-button
+    color="primary"
+    [disabled]="!formIsValid()"
+    (click)="onSaveAndContinue()"
+  >
+    Save and continue
+  </button>
+</mat-dialog-actions>

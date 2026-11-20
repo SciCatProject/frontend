@@ -16,6 +16,8 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { Observable, Subscription, combineLatest, first } from "rxjs";
 import { MatDialog } from "@angular/material/dialog";
 import { ShareDialogComponent } from "datasets/share-dialog/share-dialog.component";
+import { PublishComponent } from "datasets/publish/publish.component";
+import { PUBLISHED_DATA_DIALOG_CONFIG } from "shared/modules/published-data-form/published-data-dialog.config";
 import { AppConfigService } from "app-config.service";
 import {
   selectIsAdmin,
@@ -141,7 +143,17 @@ export class BatchViewComponent implements OnInit, OnDestroy {
   }
 
   onPublish() {
-    this.router.navigate(["datasets", "selection", "publish"]);
+    const dialogRef = this.dialog.open(
+      PublishComponent,
+      PUBLISHED_DATA_DIALOG_CONFIG,
+    );
+
+    // a draft saved in the dialog puts this page into editing mode
+    dialogRef.afterClosed().subscribe(() => {
+      this.editingPublishedDataDoi = localStorage.getItem(
+        "editingPublishedDataDoi",
+      );
+    });
   }
 
   onExportCsv() {

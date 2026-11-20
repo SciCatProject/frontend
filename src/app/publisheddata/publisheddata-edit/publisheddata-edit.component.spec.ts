@@ -27,10 +27,12 @@ import { FlexLayoutModule } from "@ngbracket/ngx-layout";
 import { PublishedDataService } from "@scicatproject/scicat-sdk-ts-angular";
 import { AppConfigService } from "app-config.service";
 import { SharedScicatFrontendModule } from "shared/shared.module";
+import { MatDialogRef } from "@angular/material/dialog";
 
 describe("PublisheddataEditComponent", () => {
   let component: PublisheddataEditComponent;
   let fixture: ComponentFixture<PublisheddataEditComponent>;
+  const dialogRef = { close: jasmine.createSpy("close") };
   const getConfig = () => ({
     landingPage: "https://test-landing-page.com",
   });
@@ -69,6 +71,7 @@ describe("PublisheddataEditComponent", () => {
           { provide: Router, useClass: MockRouter },
           { provide: Store, useClass: MockStore },
           { provide: AppConfigService, useValue: { getConfig } },
+          { provide: MatDialogRef, useValue: dialogRef },
         ],
       },
     });
@@ -76,6 +79,7 @@ describe("PublisheddataEditComponent", () => {
   }));
 
   beforeEach(() => {
+    dialogRef.close.calls.reset();
     fixture = TestBed.createComponent(PublisheddataEditComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -83,5 +87,31 @@ describe("PublisheddataEditComponent", () => {
 
   it("should create", () => {
     expect(component).toBeTruthy();
+  });
+
+  describe("#onFieldChange()", () => {
+    it("should update the form and mark it as changed", () => {
+      component.onFieldChange("title", "new title");
+
+      expect(component.form.value.title).toEqual("new title");
+      expect(component.hasUnsavedChanges()).toEqual(true);
+    });
+  });
+
+  describe("#onCancel()", () => {
+    it("should close the dialog when nothing changed", () => {
+      component.onCancel();
+
+      expect(dialogRef.close).toHaveBeenCalledTimes(1);
+    });
+
+    it("should keep the dialog open when the user wants to keep editing", () => {
+      spyOn(window, "confirm").and.returnValue(false);
+      component.onFieldChange("abstract", "new abstract");
+
+      component.onCancel();
+
+      expect(dialogRef.close).not.toHaveBeenCalled();
+    });
   });
 });

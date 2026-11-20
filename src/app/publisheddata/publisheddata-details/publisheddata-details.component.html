@@ -16,6 +16,38 @@
                 <td>{{ value }}</td>
               </tr>
             }
+            @if (missingForPublish; as missing) {
+              <tr data-cy="publishReadiness">
+                <th>Ready to publish</th>
+                <td>
+                  @if (missing.length) {
+                    <span class="readiness">
+                      <span>
+                        Not yet. Missing:
+                        @for (item of missing; track item; let last = $last) {
+                          <strong>{{ item }}</strong
+                          >{{ last ? "" : ", " }}
+                        }
+                      </span>
+                      <mat-icon class="not-ready">error_outline</mat-icon>
+                      <button
+                        type="button"
+                        class="readiness-link"
+                        data-cy="completeMetadata"
+                        (click)="onEditClick()"
+                      >
+                        Complete now
+                      </button>
+                    </span>
+                  } @else {
+                    <span class="readiness">
+                      <span>Yes</span>
+                      <mat-icon class="ready">check_circle</mat-icon>
+                    </span>
+                  }
+                </td>
+              </tr>
+            }
             @if (
               publishedData.status && publishedData.status === "registered"
             ) {

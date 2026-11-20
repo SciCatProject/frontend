@@ -26,6 +26,7 @@ import { MatButtonModule } from "@angular/material/button";
 import { AppConfigService } from "app-config.service";
 import { PublishedDataV4Service } from "@scicatproject/scicat-sdk-ts-angular";
 import { SharedScicatFrontendModule } from "shared/shared.module";
+import { MatDialogRef } from "@angular/material/dialog";
 
 const getConfig = () => ({
   facility: "test",
@@ -34,6 +35,7 @@ const getConfig = () => ({
 describe("PublishComponent", () => {
   let component: PublishComponent;
   let fixture: ComponentFixture<PublishComponent>;
+  const dialogRef = { close: jasmine.createSpy("close") };
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -70,6 +72,7 @@ describe("PublishComponent", () => {
           { provide: PublishedDataV4Service, useClass: MockPublishedDataApi },
           { provide: Router, useClass: MockRouter },
           { provide: Store, useClass: MockStore },
+          { provide: MatDialogRef, useValue: dialogRef },
         ],
       },
     });
@@ -77,6 +80,7 @@ describe("PublishComponent", () => {
   }));
 
   beforeEach(() => {
+    dialogRef.close.calls.reset();
     fixture = TestBed.createComponent(PublishComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -84,6 +88,41 @@ describe("PublishComponent", () => {
 
   it("should create", () => {
     expect(component).toBeTruthy();
+  });
+
+  describe("#onTitleChange()", () => {
+    it("should set the title and mark the form as changed", () => {
+      component.onTitleChange("new title");
+
+      expect(component.form.title).toEqual("new title");
+      expect(component.hasUnsavedChanges()).toEqual(true);
+    });
+  });
+
+  describe("#onCancel()", () => {
+    it("should close the dialog when nothing changed", () => {
+      component.onCancel();
+
+      expect(dialogRef.close).toHaveBeenCalledTimes(1);
+    });
+
+    it("should keep the dialog open when the user wants to keep editing", () => {
+      spyOn(window, "confirm").and.returnValue(false);
+      component.onAbstractChange("new abstract");
+
+      component.onCancel();
+
+      expect(dialogRef.close).not.toHaveBeenCalled();
+    });
+
+    it("should close the dialog when the user discards the changes", () => {
+      spyOn(window, "confirm").and.returnValue(true);
+      component.onAbstractChange("new abstract");
+
+      component.onCancel();
+
+      expect(dialogRef.close).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("#formIsValid()", () => {

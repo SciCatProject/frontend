@@ -14,12 +14,19 @@ import { MatCardModule } from "@angular/material/card";
 import { MatIconModule } from "@angular/material/icon";
 import { MatButtonModule } from "@angular/material/button";
 import { AppConfigService } from "app-config.service";
+import { MatDialog } from "@angular/material/dialog";
+import { of } from "rxjs";
+import { PublisheddataEditComponent } from "publisheddata/publisheddata-edit/publisheddata-edit.component";
+import { fetchPublishedDataAction } from "state-management/actions/published-data.actions";
 import { ClipboardService } from "shared/services/clipboard.service";
 import {
   PublishedData,
   PublishedDataService,
 } from "@scicatproject/scicat-sdk-ts-angular";
-import { selectCurrentPublishedData } from "state-management/selectors/published-data.selectors";
+import {
+  selectCurrentPublishedData,
+  selectPublishedDataConfig,
+} from "state-management/selectors/published-data.selectors";
 import {
   selectIsAdmin,
   selectIsLoggedIn,
@@ -44,6 +51,11 @@ describe("PublisheddataDetailsComponent", () => {
   let fixture: ComponentFixture<PublisheddataDetailsComponent>;
   let store: MockStore;
   let clipboardService: jasmine.SpyObj<ClipboardService>;
+  const dialog = {
+    open: jasmine
+      .createSpy("open")
+      .and.returnValue({ afterClosed: () => of(undefined) }),
+  };
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -62,6 +74,7 @@ describe("PublisheddataDetailsComponent", () => {
         { provide: ActivatedRoute, useClass: MockActivatedRoute },
         { provide: PublishedDataService, useClass: MockPublishedDataApi },
         { provide: AppConfigService, useValue: { getConfig } },
+        { provide: MatDialog, useValue: dialog },
         {
           provide: ClipboardService,
           useValue: jasmine.createSpyObj("ClipboardService", [
@@ -79,6 +92,14 @@ describe("PublisheddataDetailsComponent", () => {
       selectCurrentPublishedData,
       createPublishedData("public"),
     );
+    store.overrideSelector(selectPublishedDataConfig, {
+      metadataSchema: {
+        type: "object",
+        required: ["creators"],
+        properties: { creators: { type: "array", title: "Creators" } },
+      },
+      uiSchema: {},
+    });
     store.overrideSelector(selectIsAdmin, false);
     store.overrideSelector(selectIsLoggedIn, false);
   }));
@@ -91,6 +112,74 @@ describe("PublisheddataDetailsComponent", () => {
 
   it("should create", () => {
     expect(component).toBeTruthy();
+  });
+
+  describe("#onEditClick()", () => {
+    it("should open the edit dialog and reload the record when it closes", () => {
+      const dispatchSpy = spyOn(store, "dispatch");
+      component.doi = "10.1234/test-doi";
+
+      component.onEditClick();
+
+      expect(dialog.open).toHaveBeenCalledWith(
+        PublisheddataEditComponent,
+        jasmine.objectContaining({ disableClose: true }),
+      );
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        fetchPublishedDataAction({ id: "10.1234/test-doi" }),
+      );
+    });
+  });
+
+  describe("publish readiness", () => {
+    const readinessRow = () =>
+      fixture.debugElement.nativeElement.querySelector(
+        '[data-cy="publishReadiness"]',
+      );
+
+    const show = (publishedData: PublishedData) => {
+      store.overrideSelector(selectCurrentPublishedData, publishedData);
+      store.overrideSelector(selectIsLoggedIn, true);
+      store.refreshState();
+      fixture.detectChanges();
+    };
+
+    it("should list what a private record still needs", () => {
+      show({
+        ...createPublishedData("private"),
+        abstract: "Abstract",
+      } as PublishedData);
+
+      expect(component.missingForPublish).toEqual(["Creators"]);
+      expect(readinessRow().textContent).toContain("Not yet. Missing:");
+      expect(readinessRow().querySelector("strong").textContent).toContain(
+        "Creators",
+      );
+      expect(
+        readinessRow().querySelector('[data-cy="completeMetadata"]'),
+      ).not.toBeNull();
+    });
+
+    it("should say yes when nothing is missing", () => {
+      show({
+        ...createPublishedData("private"),
+        abstract: "Abstract",
+        metadata: { creators: [{ name: "Creator" }] },
+      } as PublishedData);
+
+      expect(component.missingForPublish).toEqual([]);
+      expect(readinessRow().textContent).toContain("Yes");
+    });
+
+    it("should not show for records that are already public", () => {
+      show(createPublishedData("public"));
+
+      expect(readinessRow()).toBeNull();
+    });
+
+    it("should not show when the user is not logged in", () => {
+      expect(readinessRow()).toBeNull();
+    });
   });
 
   describe("copy DOI", () => {

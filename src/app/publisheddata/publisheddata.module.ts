@@ -5,6 +5,7 @@ import { AsyncPipe, CommonModule } from "@angular/common";
 import { PublisheddataDetailsComponent } from "./publisheddata-details/publisheddata-details.component";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
+import { MatDialogModule } from "@angular/material/dialog";
 import { MatIconModule } from "@angular/material/icon";
 import { SharedScicatFrontendModule } from "shared/shared.module";
 import { LinkyModule } from "ngx-linky";
@@ -26,6 +27,7 @@ import { RouterModule } from "@angular/router";
 import { MatExpansionModule } from "@angular/material/expansion";
 import { DatasetEffects } from "state-management/effects/datasets.effects";
 import { DatasetsModule } from "datasets/datasets.module";
+import { PublishedDataFormModule } from "shared/modules/published-data-form/published-data-form.module";
 
 @NgModule({
   declarations: [
@@ -40,6 +42,7 @@ import { DatasetsModule } from "datasets/datasets.module";
     LinkyModule,
     MatButtonModule,
     MatCardModule,
+    MatDialogModule,
     MatInputModule,
     MatIconModule,
     MatSelectModule,
@@ -55,6 +58,7 @@ import { DatasetsModule } from "datasets/datasets.module";
     MatOptionModule,
     MatExpansionModule,
     DatasetsModule,
+    PublishedDataFormModule,
   ],
 })
 export class PublisheddataModule {}

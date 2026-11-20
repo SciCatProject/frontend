@@ -1,0 +1,131 @@
+:host {
+  display: block;
+}
+
+.pd-array {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pd-array-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: rgba(0, 0, 0, 0.55);
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.pd-array-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.pd-array-row-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.expand-panel-layout {
+  margin: 0;
+}
+
+.pd-array-item {
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px !important;
+  box-shadow: none !important;
+
+  mat-panel-title {
+    min-width: 0;
+    gap: 0.75rem;
+  }
+
+  mat-panel-description {
+    flex-grow: 0;
+    align-items: center;
+    margin-right: 0.5rem;
+  }
+}
+
+.pd-array-index {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+  text-align: center;
+  color: var(--theme-primary-default);
+  background: color-mix(in srgb, var(--theme-primary-default) 12%, transparent);
+}
+
+.pd-array-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pd-array-item-title,
+.pd-array-item-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pd-array-item-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.87);
+}
+
+.pd-array-item-summary {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.pd-array-item-error {
+  margin-right: 0.5rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.35rem;
+  white-space: nowrap;
+  color: var(--theme-warn-default);
+  background: color-mix(in srgb, var(--theme-warn-default) 10%, transparent);
+}
+
+.pd-array-add {
+  align-self: flex-start;
+  height: 2rem;
+  font-size: 0.85rem;
+}
+
+::ng-deep .pd-array-item {
+  .mat-expansion-panel-header {
+    height: 3rem;
+    padding: 0 0.75rem 0 1rem;
+  }
+
+  .mat-expansion-panel-body {
+    padding: 0.5rem 1rem 1rem;
+  }
+}
+
+// hide the reorder buttons where there is no room
+@media (max-width: 599px) {
+  .item-up,
+  .item-down {
+    display: none;
+  }
+}

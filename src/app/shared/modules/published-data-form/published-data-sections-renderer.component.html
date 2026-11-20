@@ -1,0 +1,21 @@
+<div class="pd-sections">
+  @for (section of sections; track $index) {
+    @if (section.kind === "card") {
+      <published-data-section
+        [title]="section.title"
+        [icon]="section.icon"
+        [required]="section.required"
+      >
+        <div class="pd-fields">
+          @for (field of section.fields; track $index) {
+            <div class="pd-field">
+              <jsonforms-outlet [renderProps]="field"></jsonforms-outlet>
+            </div>
+          }
+        </div>
+      </published-data-section>
+    } @else {
+      <jsonforms-outlet [renderProps]="section.fields[0]"></jsonforms-outlet>
+    }
+  }
+</div>

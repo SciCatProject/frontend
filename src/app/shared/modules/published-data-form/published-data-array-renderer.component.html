@@ -1,0 +1,118 @@
+<div [style.display]="hidden ? 'none' : ''" class="expand-panel-array-layout">
+  <published-data-section
+    [title]="label"
+    [icon]="icon"
+    [count]="count"
+    [required]="isRequired"
+    [nested]="isNested"
+  >
+    <div class="pd-array">
+      @if (noData) {
+        <p class="pd-array-empty">
+          <mat-icon>info_outline</mat-icon>
+          No {{ label.toLowerCase() }} added yet.
+        </p>
+      }
+
+      @for (idx of indexes; track idx; let last = $last; let first = $first) {
+        @if (isPrimitive) {
+          <div class="pd-array-row">
+            <div class="pd-array-row-field">
+              <jsonforms-outlet
+                [renderProps]="getProps(idx)"
+              ></jsonforms-outlet>
+            </div>
+            <button
+              mat-icon-button
+              type="button"
+              (click)="remove(idx)"
+              [attr.aria-label]="translations.removeAriaLabel"
+              [matTooltip]="translations.removeTooltip"
+            >
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        } @else {
+          <div class="expand-panel-layout">
+            <mat-accordion>
+              <mat-expansion-panel
+                class="pd-array-item"
+                [expanded]="getEpandedState(idx)"
+                (opened)="onPanelOpen(idx)"
+                (closed)="onPanelClose(idx)"
+              >
+                <mat-expansion-panel-header>
+                  <mat-panel-title>
+                    <span class="pd-array-index">{{ idx + 1 }}</span>
+                    <span class="pd-array-item-text">
+                      <span class="pd-array-item-title">{{
+                        getItemTitle(idx)
+                      }}</span>
+                      @if (getItemSummary(idx); as summary) {
+                        <span class="pd-array-item-summary">{{ summary }}</span>
+                      }
+                    </span>
+                  </mat-panel-title>
+                  <mat-panel-description>
+                    @if (getError(idx)) {
+                      <span class="pd-array-item-error">Incomplete</span>
+                    }
+                    <button
+                      class="item-up"
+                      mat-icon-button
+                      type="button"
+                      [disabled]="first"
+                      (click)="up($event, idx)"
+                      [attr.aria-label]="translations.upAriaLabel"
+                      [matTooltip]="translations.up"
+                    >
+                      <mat-icon>arrow_upward</mat-icon>
+                    </button>
+                    <button
+                      class="item-down"
+                      mat-icon-button
+                      type="button"
+                      [disabled]="last"
+                      (click)="down($event, idx)"
+                      [attr.aria-label]="translations.downAriaLabel"
+                      [matTooltip]="translations.down"
+                    >
+                      <mat-icon>arrow_downward</mat-icon>
+                    </button>
+                    <button
+                      mat-icon-button
+                      type="button"
+                      (click)="remove(idx)"
+                      [attr.aria-label]="translations.removeAriaLabel"
+                      [matTooltip]="translations.removeTooltip"
+                    >
+                      <mat-icon>delete_outline</mat-icon>
+                    </button>
+                  </mat-panel-description>
+                </mat-expansion-panel-header>
+                <ng-template matExpansionPanelContent>
+                  <jsonforms-outlet
+                    [renderProps]="getProps(idx)"
+                  ></jsonforms-outlet>
+                </ng-template>
+              </mat-expansion-panel>
+            </mat-accordion>
+          </div>
+        }
+      }
+
+      <button
+        class="pd-array-add"
+        mat-stroked-button
+        color="primary"
+        type="button"
+        [disabled]="!isEnabled()"
+        (click)="add(count)"
+        [attr.aria-label]="translations.addAriaLabel"
+      >
+        <mat-icon>add</mat-icon>
+        Add {{ singular }}
+      </button>
+    </div>
+  </published-data-section>
+</div>

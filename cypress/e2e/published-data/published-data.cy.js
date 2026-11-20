@@ -239,7 +239,7 @@ describe("Datasets general", () => {
 
       cy.get('[data-cy="editPublishedDataForm"]').should("exist");
 
-      cy.get('[data-cy="metadata"]').click();
+      cy.get('[data-cy="metadata"]').should("exist");
       cy.get("jsonforms").should("exist");
 
       cy.get('[aria-label="Add to Creators button"]').click();
@@ -484,7 +484,7 @@ describe("Datasets general", () => {
 
       cy.get('[data-cy="editPublishedDataForm"]').should("exist");
 
-      cy.get('[data-cy="metadata"]').click();
+      cy.get('[data-cy="metadata"]').should("exist");
       cy.get("jsonforms").should("exist");
 
       cy.get('[aria-label="Add to Creators button"]').click();
@@ -561,7 +561,7 @@ describe("Datasets general", () => {
 
       cy.get('[data-cy="editPublishedDataForm"]').should("exist");
 
-      cy.get('[data-cy="metadata"]').click();
+      cy.get('[data-cy="metadata"]').should("exist");
       cy.get("jsonforms").should("exist");
 
       cy.get("button.save-and-continue").should("not.be.disabled");
