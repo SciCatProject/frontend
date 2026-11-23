@@ -232,7 +232,11 @@ export interface FilterCondition {
   human_name?: string;
   source?: ConditionSource;
   exclude?: boolean;
+  /** Default: dates for dataset fields, numbers for metadata. */
+  rangeType?: RangeType;
 }
+
+export type RangeType = "date" | "number";
 
 export type ScientificCondition = FilterCondition;
 

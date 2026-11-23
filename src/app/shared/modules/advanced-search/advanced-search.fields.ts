@@ -1,4 +1,4 @@
-import { FilterConditionRelation } from "state-management/models";
+import { FilterConditionRelation, RangeType } from "state-management/models";
 
 export const METADATA_FIELD = "scientificMetadata";
 
@@ -12,20 +12,36 @@ export const isMetadataFieldKey = (key: string): boolean =>
 const toMetadataFieldKey = (key: string): string =>
   `${METADATA_PREFIX}${key.slice(METADATA_PREFIX.length)}`;
 
+export type FieldRelation =
+  Exclude<FilterConditionRelation, "RANGE"> | "DATE_RANGE" | "NUMBER_RANGE";
+
+const RANGE_TYPES: Partial<Record<FieldRelation, RangeType>> = {
+  DATE_RANGE: "date",
+  NUMBER_RANGE: "number",
+};
+
+export const toConditionRelation = (
+  relation: FieldRelation,
+): { relation: FilterConditionRelation; rangeType?: RangeType } =>
+  RANGE_TYPES[relation]
+    ? { relation: "RANGE", rangeType: RANGE_TYPES[relation] }
+    : { relation: relation as FilterConditionRelation };
+
 export interface DatasetField {
   key: string;
   label: string;
-  relation: FilterConditionRelation;
+  relation: FieldRelation;
   value?: string | number | (string | number)[];
   unit?: string;
 }
 
-export type FieldType = "text" | "list" | "date" | "metadata";
+export type FieldType = "text" | "list" | "date" | "number" | "metadata";
 
 export const FIELD_TYPES: Record<FieldType, { icon: string; label: string }> = {
   text: { icon: "text_fields", label: "Contains the text" },
   list: { icon: "data_array", label: "Any of the values, separated by commas" },
   date: { icon: "event", label: "From a date to a date" },
+  number: { icon: "pin", label: "From a number to a number" },
   metadata: { icon: "science", label: "Key, operator and value" },
 };
 
@@ -66,19 +82,21 @@ export const FIELD_GUIDE: {
   },
 ];
 
-const TYPE_OF_RELATION: Partial<Record<FilterConditionRelation, FieldType>> = {
+const TYPE_OF_RELATION: Partial<Record<FieldRelation, FieldType>> = {
   CONTAINS: "text",
   IN: "list",
-  RANGE: "date",
+  DATE_RANGE: "date",
+  NUMBER_RANGE: "number",
 };
 
-const METADATA_RELATIONS: FilterConditionRelation[] = [
+const METADATA_RELATIONS: FieldRelation[] = [
   "EQUAL_TO",
   "GREATER_THAN",
   "LESS_THAN",
   "GREATER_THAN_OR_EQUAL",
   "LESS_THAN_OR_EQUAL",
-  "RANGE",
+  "DATE_RANGE",
+  "NUMBER_RANGE",
 ];
 
 export const DATASET_FIELDS: DatasetField[] = [
@@ -89,9 +107,9 @@ export const DATASET_FIELDS: DatasetField[] = [
   { key: "sampleIds", label: "Sample IDs", relation: "IN" },
   { key: "instrumentIds", label: "Instrument IDs", relation: "IN" },
   { key: "type", label: "Type", relation: "IN" },
-  { key: "creationTime", label: "Creation time", relation: "RANGE" },
-  { key: "startTime", label: "Start time", relation: "RANGE" },
-  { key: "endTime", label: "End time", relation: "RANGE" },
+  { key: "creationTime", label: "Creation time", relation: "DATE_RANGE" },
+  { key: "startTime", label: "Start time", relation: "DATE_RANGE" },
+  { key: "endTime", label: "End time", relation: "DATE_RANGE" },
   { key: "creationLocation", label: "Location", relation: "CONTAINS" },
   { key: "datasetName", label: "Dataset name", relation: "CONTAINS" },
   { key: "owner", label: "Owner", relation: "CONTAINS" },
@@ -108,10 +126,10 @@ export const SIDE_PANEL_FIELDS = [
 ];
 
 const toFieldValue = (
-  relation: FilterConditionRelation,
+  relation: FieldRelation,
   value: DatasetField["value"],
 ): DatasetField["value"] =>
-  relation === "RANGE" &&
+  !!RANGE_TYPES[relation] &&
   (typeof value === "string" || typeof value === "number")
     ? [0, 1].map((index) => String(value).split(",")[index]?.trim() ?? "")
     : value;
@@ -128,6 +146,12 @@ export function setDatasetFields(
   const valid = (Array.isArray(fields) ? fields : []).flatMap((field) => {
     if (!field?.key) return [];
     const metadata = isMetadataFieldKey(field.key);
+    if ((field.relation as string) === "RANGE") {
+      console.warn(
+        `advancedSearchFields: "${field.key}" uses RANGE, use DATE_RANGE or NUMBER_RANGE`,
+      );
+      return [];
+    }
     const relation = metadata
       ? METADATA_RELATIONS.includes(field.relation)
         ? field.relation

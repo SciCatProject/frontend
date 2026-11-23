@@ -3,6 +3,7 @@ import * as Math from "mathjs";
 import {
   FilterCondition,
   FilterConditionRelation,
+  RangeType,
 } from "state-management/models";
 import { ConditionConfig } from "state-management/state/user.store";
 import {
@@ -11,6 +12,7 @@ import {
   getDatasetFields,
   hasConfiguredFields,
   isMetadataFieldKey,
+  toConditionRelation,
 } from "./advanced-search.fields";
 
 export interface RelationOption {
@@ -57,6 +59,18 @@ export const getBounds = (rhs: FilterCondition["rhs"]): (string | number)[] =>
 export const isDatasetCondition = (condition: FilterCondition): boolean =>
   condition.source === "dataset";
 
+export const getRangeType = (condition: FilterCondition): RangeType =>
+  condition.rangeType ?? (isDatasetCondition(condition) ? "date" : "number");
+
+export const isDateRange = (condition: FilterCondition): boolean =>
+  condition.relation === "RANGE" && getRangeType(condition) === "date";
+
+const isValidBound = (condition: FilterCondition, bound: unknown): boolean =>
+  !isBlank(bound) &&
+  (getRangeType(condition) === "date"
+    ? !!startOfDay(String(bound).trim())
+    : isNumeric(bound));
+
 export const getText = (rhs: FilterCondition["rhs"]): string =>
   Array.isArray(rhs) ? rhs.join(", ") : String(rhs ?? "");
 
@@ -100,7 +114,7 @@ export function isConditionComplete(condition: FilterCondition): boolean {
   if (condition.relation === "RANGE") {
     return (
       Array.isArray(condition.rhs) &&
-      condition.rhs.some((bound) => !isBlank(bound))
+      condition.rhs.some((bound) => isValidBound(condition, bound))
     );
   }
   if (isDatasetCondition(condition)) {
@@ -115,12 +129,18 @@ export function isConditionComplete(condition: FilterCondition): boolean {
 function withoutDefaults({
   source,
   exclude,
+  rangeType,
   ...condition
 }: FilterCondition): FilterCondition {
+  const isDefault =
+    condition.relation !== "RANGE" ||
+    rangeType === undefined ||
+    rangeType === (source === "dataset" ? "date" : "number");
   return {
     ...condition,
     ...(source === "dataset" && { source }),
     ...(exclude && { exclude }),
+    ...(!isDefault && { rangeType }),
   };
 }
 
@@ -135,15 +155,16 @@ function normalizeValue(condition: FilterCondition): FilterCondition {
   const unit = isDataset ? "" : condition.unit || "";
 
   if (condition.relation === "RANGE") {
-    const convert = isDataset ? String : Number;
+    const isDate = getRangeType(condition) === "date";
+    const convert = isDate ? (bound: unknown) => String(bound).trim() : Number;
     const [min, max] = getBounds(condition.rhs);
     return {
       ...condition,
       rhs: [
-        isBlank(min) ? undefined : convert(min),
-        isBlank(max) ? undefined : convert(max),
+        isValidBound(condition, min) ? convert(min) : undefined,
+        isValidBound(condition, max) ? convert(max) : undefined,
       ],
-      unit,
+      unit: isDate ? "" : unit,
     };
   }
 
@@ -190,8 +211,9 @@ export function getConfiguredConditions(): ConditionConfig[] {
     return [];
   }
 
-  return fields.map(({ key, relation, value, unit }) => {
+  return fields.map(({ key, relation: fieldRelation, value, unit }) => {
     const metadata = isMetadataFieldKey(key);
+    const { relation, rangeType } = toConditionRelation(fieldRelation);
     return {
       condition: {
         lhs: metadata ? key.slice(METADATA_PREFIX.length) : key,
@@ -199,6 +221,7 @@ export function getConfiguredConditions(): ConditionConfig[] {
         rhs: value ?? (relation === "RANGE" ? ["", ""] : ""),
         unit: unit ?? "",
         source: metadata ? "scientificMetadata" : "dataset",
+        ...(rangeType && { rangeType }),
       },
     };
   });
@@ -331,11 +354,13 @@ export function conditionToMongoQuery(
   return query;
 }
 
-function datasetConditionToQuery({
-  lhs,
-  relation,
-  rhs,
-}: FilterCondition): Record<string, unknown> {
+function datasetConditionToQuery(
+  condition: FilterCondition,
+): Record<string, unknown> {
+  const { lhs, relation, rhs } = condition;
+  if (relation === "RANGE" && !isDateRange(condition)) {
+    return numberRangeToQuery(lhs, condition);
+  }
   if (relation === "RANGE") {
     const [from, to] = getBounds(rhs);
     const start = isBlank(from) ? undefined : startOfDay(String(from));
@@ -358,6 +383,44 @@ function datasetConditionToQuery({
       };
 }
 
+function numberRangeToQuery(
+  path: string,
+  condition: FilterCondition,
+): Record<string, unknown> {
+  const [from, to] = getBounds(condition.rhs);
+  const range = {
+    ...(isNumeric(from) && { $gte: Number(from) }),
+    ...(isNumeric(to) && { $lte: Number(to) }),
+  };
+  return Object.keys(range).length ? { [path]: range } : {};
+}
+
+/** Metadata dates are stored as text. */
+function metadataDateRangeToQuery(
+  condition: FilterCondition,
+): Record<string, unknown> {
+  const [from, to] = getBounds(condition.rhs);
+  const day = (date: unknown, addDays = 0) => {
+    if (isBlank(date) || !startOfDay(String(date).trim())) return undefined;
+    const [year, month, dayOfMonth] = String(date)
+      .trim()
+      .split("-")
+      .map(Number);
+    return new Date(Date.UTC(year, month - 1, dayOfMonth + addDays))
+      .toISOString()
+      .slice(0, 10);
+  };
+  const start = day(from);
+  const end = day(to, 1);
+  const range = {
+    ...(start && { $gte: start }),
+    ...(end && { $lt: end }),
+  };
+  return Object.keys(range).length
+    ? { [`${metadataPath(condition.lhs)}.value`]: range }
+    : {};
+}
+
 function startOfDay(date: string, addDays = 0): string | undefined {
   const [year, month, day] = date.split("-").map(Number);
   const given = new Date(year, month - 1, day);
@@ -377,7 +440,9 @@ function conditionToExpression(
 ): Record<string, unknown> {
   const expression = isDatasetCondition(condition)
     ? datasetConditionToQuery(condition)
-    : conditionToMongoQuery(condition);
+    : isDateRange(condition)
+      ? metadataDateRangeToQuery(condition)
+      : conditionToMongoQuery(condition);
 
   return condition.exclude && Object.keys(expression).length
     ? { $nor: [expression] }
