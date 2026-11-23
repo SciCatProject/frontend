@@ -53,6 +53,17 @@ const isBlank = (value: unknown): boolean =>
 const isNumeric = (value: unknown): boolean =>
   !isBlank(value) && !isNaN(Number(value));
 
+const COMPARISON_RELATIONS: FilterConditionRelation[] = [
+  "GREATER_THAN",
+  "LESS_THAN",
+  "GREATER_THAN_OR_EQUAL",
+  "LESS_THAN_OR_EQUAL",
+];
+
+export const needsNumber = (condition: FilterCondition): boolean =>
+  condition.source !== "dataset" &&
+  COMPARISON_RELATIONS.includes(condition.relation);
+
 export const getBounds = (rhs: FilterCondition["rhs"]): (string | number)[] =>
   Array.isArray(rhs) ? rhs : [];
 
@@ -122,7 +133,9 @@ export function isConditionComplete(condition: FilterCondition): boolean {
       ? splitValues(condition.rhs).length > 0
       : getText(condition.rhs).trim() !== "";
   }
-  return !isBlank(condition.rhs);
+  return needsNumber(condition)
+    ? isNumeric(condition.rhs)
+    : !isBlank(condition.rhs);
 }
 
 /** Keeps old and new saved filters the same. */
@@ -309,7 +322,8 @@ export function conditionToMongoQuery(
   let queryValue = rhs;
   let queryUnit = unit;
 
-  if (unit && relation !== "RANGE") {
+  // text has no SI value
+  if (unit && relation !== "RANGE" && isNumeric(rhs)) {
     const converted = convertToSIUnit(lhs, Number(rhs), unit);
     queryValue = converted.value;
     queryUnit = converted.siUnit;
