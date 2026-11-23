@@ -32,7 +32,7 @@ const fields = [
   { key: "datasetName", relation: "CONTAINS" },
   { key: "description", relation: "CONTAINS" },
   { key: "keywords", relation: "IN" },
-  { key: "creationTime", relation: "RANGE" },
+  { key: "creationTime", relation: "DATE_RANGE" },
 ];
 
 const useConfig = (overrides = {}) =>
@@ -606,7 +606,7 @@ describe("Datasets advanced search", () => {
         advancedSearchFields: {
           datasets: [
             { key: "keywords", relation: "IN", value: ["gamma"] },
-            { key: "creationTime", relation: "RANGE" },
+            { key: "creationTime", relation: "DATE_RANGE" },
           ],
         },
       });
