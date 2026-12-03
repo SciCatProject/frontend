@@ -6,17 +6,20 @@ import {
 import { Store } from "@ngrx/store";
 import { ActivatedRoute, Router } from "@angular/router";
 import {
+  clearCurrentPublishedDataAction,
   deletePublishedDataAction,
   fetchPublishedDataAction,
   fetchRelatedDatasetsAndAddToBatchAction,
 } from "state-management/actions/published-data.actions";
 import { Subscription, combineLatest } from "rxjs";
+import { ClipboardService } from "shared/services/clipboard.service";
 import { pluck } from "rxjs/operators";
 import { selectCurrentPublishedData } from "state-management/selectors/published-data.selectors";
 import { AppConfigService } from "app-config.service";
 import {
   selectCurrentUser,
   selectIsAdmin,
+  selectIsLoading,
 } from "state-management/selectors/user.selectors";
 import {
   ActionItems,
@@ -34,6 +37,7 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
   isAdmin$ = this.store.select(selectIsAdmin);
   publishedData: (PublishedData & { metadata?: any }) | undefined;
   subscriptions: Subscription[] = [];
+  loading$ = this.store.select(selectIsLoading);
   appConfig = this.appConfigService.getConfig();
   show = false;
   user: ReturnedUserDto | undefined;
@@ -51,12 +55,14 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private store: Store,
+    private clipboardService: ClipboardService,
   ) {}
 
   ngOnInit() {
     this.subscriptions.push(
       this.route.params.pipe(pluck("id")).subscribe((id: string) => {
         this.doi = id;
+        this.store.dispatch(clearCurrentPublishedDataAction());
         this.store.dispatch(fetchPublishedDataAction({ id }));
       }),
     );
@@ -90,6 +96,7 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.store.dispatch(clearCurrentPublishedDataAction());
     this.subscriptions.forEach((subscription) => subscription.unsubscribe());
   }
 
@@ -117,6 +124,10 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
         publishedDataDoi: this.publishedData.doi,
       }),
     );
+  }
+
+  onCopyClick(doi: string): void {
+    this.clipboardService.copyToClipboard(doi, "copied to your clipboard.");
   }
 
   isUrl(dataDescription: string): boolean {
