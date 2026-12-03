@@ -92,6 +92,7 @@ import { AppConfigService } from "app-config.service";
     CustomObjectControlRendererComponent,
     SIFieldHiderRendererComponent,
     DynamicObjectRendererComponent,
+    GenericFieldRendererComponent,
     IngestorConfirmationDialogComponent,
     ExportTemplateHelperComponent,
     IngestorFileBrowserComponent,
