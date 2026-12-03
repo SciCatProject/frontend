@@ -14,6 +14,10 @@ import {
   ownerGroupFieldTester,
 } from "./owner-group-field-renderer";
 import {
+  creationLocationFieldTester,
+  CreationLocationFieldComponent,
+} from "./creation-location-field-renderer";
+import {
   QuantityValueLayoutRendererComponent,
   quantityValueLayoutTester,
 } from "./quantity-value-layout-renderer";
@@ -68,11 +72,7 @@ export const customRenderers: JsonFormsRendererRegistryEntry[] = [
     renderer: SIFieldHiderRendererComponent,
   },
   {
-    tester: genericFieldTester,
-    renderer: GenericFieldRendererComponent,
-  },
-  {
-    tester: dateTimeFieldTester,
-    renderer: DateTimeFieldRendererComponent,
+    tester: creationLocationFieldTester,
+    renderer: CreationLocationFieldComponent,
   },
 ];
