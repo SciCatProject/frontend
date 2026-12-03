@@ -29,6 +29,14 @@ import {
   DynamicObjectRendererComponent,
   dynamicObjectRendererTester,
 } from "./dynamic-object-renderer";
+import {
+  GenericFieldRendererComponent,
+  genericFieldTester,
+} from "./generic-field-renderer";
+import {
+  DateTimeFieldRendererComponent,
+  dateTimeFieldTester,
+} from "./date-time-field-renderer";
 
 export const customRenderers: JsonFormsRendererRegistryEntry[] = [
   {
