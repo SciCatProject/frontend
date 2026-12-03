@@ -1,6 +1,60 @@
 import { DialogOptionData } from "../dialog/dialog.component";
 import { ActionConfig } from "./configurable-action.interfaces";
 
+/** Restore the legacy publication controls when a deployment has no action config. */
+export function buildDefaultPublishedDataActions(): ActionConfig[] {
+  return [
+    {
+      id: "9a67e562-2f08-4637-a8e4-a36cd6cfe6a1",
+      label: "Publish",
+      status: "private",
+      endpoint: "publish",
+      mat_icon: "publish",
+    },
+    {
+      id: "5d6f59b4-11c4-4a52-b21c-92fc5834c2ed",
+      label: "Register",
+      status: "public",
+      endpoint: "register",
+      mat_icon: "app_registration",
+    },
+    {
+      id: "b3a11f37-aed5-466a-87b4-4e66dd488621",
+      label: "Amend",
+      status: "registered",
+      endpoint: "amend",
+      mat_icon: "edit",
+    },
+  ].map(({ status, endpoint, ...action }, index): ActionConfig => ({
+    ...action,
+    order: index + 1,
+    description: `${action.label} published data`,
+    type: endpoint === "register" ? "dialog" : "xhr",
+    ...(endpoint === "register"
+      ? {
+          onSuccess: "xhr" as const,
+          dialog: {
+            title: "Register published data",
+            description:
+              "Are you sure you want to register this published data? Keep in mind that no further changes can be made after this action.",
+            fields: [],
+          },
+        }
+      : {}),
+    method: "POST",
+    url: `{{ @baseUrl }}/api/v4/publisheddata/{{ @encodedDoi }}/${endpoint}`,
+    authorization: [],
+    headers: { Authorization: "#tokenBearer" },
+    variables: {
+      baseUrl: "#apiBaseUrl",
+      encodedDoi: "#encodedDoi",
+      status: "#publisheddata[0].status",
+    },
+    hidden: "!#userIsLoggedIn",
+    enabled: `@status === '${status}'`,
+  }));
+}
+
 /**
  * Archive/Retrieve actions built on the Jobs API. Applied by AppConfigService
  * whenever a deployment has archiveWorkflowEnabled (the flag that gated the

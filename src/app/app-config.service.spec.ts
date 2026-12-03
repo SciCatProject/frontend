@@ -8,6 +8,7 @@ import {
 import { Observable, of, throwError } from "rxjs";
 import { delay } from "rxjs/operators";
 import { MockHttp } from "shared/MockStubs";
+import { buildDefaultPublishedDataActions } from "shared/modules/configurable-actions/configurable-actions.defaults";
 
 const appConfig: AppConfigInterface = {
   defaultMainPage: {
@@ -88,7 +89,6 @@ const appConfig: AppConfigInterface = {
   datasetDetailsShowMissingProposalId: true,
   helpMessages: new HelpMessages(),
   notificationInterceptorEnabled: true,
-  datasetActionsEnabled: false,
   datasetActions: [],
   datasetDetailsActionsEnabled: false,
   datasetDetailsActions: [],
@@ -98,6 +98,8 @@ const appConfig: AppConfigInterface = {
   datasetSelectionActions: [],
   batchActionsEnabled: true,
   batchActions: [],
+  publishedDataActionsEnabled: false,
+  publishedDataActions: [],
   datasetViews: { modes: [] },
   defaultDatasetsListSettings: {
     columns: [
@@ -600,6 +602,8 @@ describe("AppConfigService", () => {
             ? mergedConfig
             : mockConfigResponses["/assets/config.json"]),
           allowConfigOverrides: configOverrideEnabled,
+          publishedDataActionsEnabled: true,
+          publishedDataActions: buildDefaultPublishedDataActions(),
           paginationPosition: "both",
         });
         expect(service["http"].get).toHaveBeenCalledTimes(
@@ -613,6 +617,44 @@ describe("AppConfigService", () => {
           expect(service["http"].get).toHaveBeenCalledWith(
             "/assets/config.override.json",
           );
+      });
+    });
+  });
+
+  describe("published-data action compatibility", () => {
+    [false, true].forEach((localFallback) => {
+      it(`restores legacy publication actions from ${localFallback ? "local" : "backend"} config`, async () => {
+        spyOn(service["http"], "get").and.callFake(
+          (url: string): Observable<any> => {
+            if (localFallback && url === "/api/v3/admin/config") {
+              return throwError(() => new Error("No backend config"));
+            }
+            return of({});
+          },
+        );
+        await service.loadAppConfig();
+        expect(service.getConfig().publishedDataActionsEnabled).toBeTrue();
+        expect(service.getConfig().publishedDataActions).toEqual(
+          buildDefaultPublishedDataActions(),
+        );
+      });
+    });
+
+    [
+      { publishedDataActionsEnabled: false },
+      { publishedDataActions: [] },
+      { publishedDataActions: [buildDefaultPublishedDataActions()[1]] },
+      { publishedDataActionsEnabled: true },
+    ].forEach((settings) => {
+      it(`preserves explicit publication settings ${JSON.stringify(settings)}`, async () => {
+        spyOn(service["http"], "get").and.returnValue(of(settings));
+        await service.loadAppConfig();
+        expect(service.getConfig().publishedDataActionsEnabled).toBe(
+          settings.publishedDataActionsEnabled ?? true,
+        );
+        expect(service.getConfig().publishedDataActions).toEqual(
+          settings.publishedDataActions ?? buildDefaultPublishedDataActions(),
+        );
       });
     });
   });
