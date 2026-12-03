@@ -99,7 +99,7 @@ export class ConfigurableActionComponent
   private get contextItems(): ActionItems {
     return {
       ...this.actionItems,
-      apiBaseUrl: this.apiConfiguration.basePath,
+      apiBaseUrl: this.apiConfiguration.basePath.replace(/\/+$/, ""),
     };
   }
 
@@ -437,14 +437,8 @@ export class ConfigurableActionComponent
       .then(async (r) => {
         if (!r.ok) throw await this.responseError(r);
         const text = await r.text();
-        let data: unknown = {};
-        if (text) {
-          try {
-            data = JSON.parse(text);
-          } catch {
-            data = text;
-          }
-        }
+        // Empty responses are valid; non-empty JSON action responses must parse.
+        const data: unknown = text ? JSON.parse(text) : {};
         this.store.dispatch(actionSuccessAction());
         this.actionFinishedEmit(true, data);
       })

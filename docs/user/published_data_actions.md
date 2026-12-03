@@ -1,0 +1,76 @@
+# Published-data actions
+
+Published-data details use `publishedDataActionsEnabled` and `publishedDataActions`
+from the frontend configuration (whether supplied by the backend or local files).
+
+## Upgrade defaults
+
+If the enablement flag is missing, it defaults to `true`. If the action list is
+missing, SciCat supplies built-in Publish, Register, and Amend actions, preserving
+the legacy controls without requiring a configuration migration. These defaults
+are hidden when logged out and enabled for the appropriate publication status;
+the backend remains responsible for authorization.
+
+An explicit `publishedDataActionsEnabled: false` disables the controls. An explicit
+`publishedDataActions: []` leaves no buttons. Custom action lists are used as-is,
+not merged with the built-in actions. The bundled example configuration also
+includes an optional Private action and restricts its actions to creators/admins.
+
+## Published-data context
+
+| Token | Meaning |
+| --- | --- |
+| `#encodedDoi` | Current record's DOI encoded with `encodeURIComponent`; use this in URL path segments, not the raw DOI. |
+| `#PublishedData[n]Field[x]` | Field `x` of record `n` (zero-based), e.g. `#PublishedData[0]Field[status]`. Field names are simple property names, not nested paths. |
+| `#publisheddata[0].status` | Equivalent direct context lookup; context keys are case-sensitive. |
+| `#PublishedData0Doi` / `#PublishedData0Status` | Raw DOI / status of the first record. |
+| `#publishedDataOwner` | Condition token: a record's `createdBy` matches the current user's `username`. This is creator ownership, not dataset group membership. |
+| `#userIsAdmin` / `#userIsLoggedIn` | Condition tokens for administrator / login state. |
+| `#apiBaseUrl` | Configured SDK backend base URL (`lbBaseURL`), with trailing slashes removed. |
+
+Visibility and enablement are UI conveniences, not security boundaries. Backend
+permissions must still be enforced. Use `hidden: "!#userIsLoggedIn"` to hide
+controls from anonymous users and `enabled` for status/ownership conditions.
+
+## Register example
+
+```json
+{
+  "publishedDataActionsEnabled": true,
+  "publishedDataActions": [
+    {
+      "id": "register-published-data",
+      "order": 1,
+      "label": "Register",
+      "type": "dialog",
+      "onSuccess": "xhr",
+      "method": "POST",
+      "url": "{{ @baseUrl }}/api/v4/publisheddata/{{ @encodedDoi }}/register",
+      "authorization": [],
+      "hidden": "!#userIsLoggedIn",
+      "enabled": "(#publishedDataOwner || #userIsAdmin) && @status === 'public'",
+      "variables": {
+        "baseUrl": "#apiBaseUrl",
+        "encodedDoi": "#encodedDoi",
+        "status": "#PublishedData[0]Field[status]"
+      },
+      "headers": { "Authorization": "#tokenBearer" },
+      "dialog": {
+        "title": "Register published data",
+        "description": "Registration is irreversible. Continue?",
+        "fields": []
+      }
+    }
+  ]
+}
+```
+
+`type: "dialog"` shows the warning; `onSuccess: "xhr"` sends the request only
+after confirmation. Cancel sends no request. Successful requests refresh the
+record. XHR actions accept empty successful responses or valid JSON; malformed
+non-empty JSON responses are reported as failures.
+
+Publish and Amend use POST requests to the same record URL with `/publish` and
+`/amend`, enabled for `private` and `registered` records respectively. A Private
+action can PATCH the encoded record URL with `payload: "{\"status\":\"private\"}"`.
+Do not use a fixed localhost URL: use the configured API base as above.

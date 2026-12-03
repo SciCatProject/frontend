@@ -7,7 +7,7 @@ import {
 } from "@angular/core/testing";
 
 import { ConfigurableActionComponent } from "./configurable-action.component";
-import { NO_ERRORS_SCHEMA } from "@angular/core";
+import { NO_ERRORS_SCHEMA, SimpleChange } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
 import { MatTableModule } from "@angular/material/table";
@@ -62,7 +62,10 @@ import {
   actionFailureAction,
   actionSuccessAction,
 } from "state-management/actions/actions.actions";
-import { buildDefaultBatchActions } from "./configurable-actions.defaults";
+import {
+  buildDefaultBatchActions,
+  buildDefaultPublishedDataActions,
+} from "./configurable-actions.defaults";
 import { PublishedData } from "@scicatproject/scicat-sdk-ts-angular";
 
 describe("1000: ConfigurableActionComponent", () => {
@@ -148,6 +151,7 @@ describe("1000: ConfigurableActionComponent", () => {
     TestBed.compileComponents();
 
     store = TestBed.inject(MockStore);
+    store.overrideSelector(selectIsLoggedIn, false);
   }));
 
   // Narrow, structural views onto private members, used only to spy on/stub
@@ -1135,6 +1139,53 @@ describe("1000: ConfigurableActionComponent", () => {
     expect(component.variables["year"]).toBe("2026");
   });
 
+  describe("built-in published-data actions", () => {
+    const doi = "10.1234/record#part";
+    const items: ActionItems = {
+      datasets: [],
+      publisheddata: [{ doi, status: "public" } as PublishedData],
+      encodedDoi: encodeURIComponent(doi),
+    };
+
+    buildDefaultPublishedDataActions().forEach((action) => {
+      it(`${action.label} uses the configured backend and an encoded DOI`, fakeAsync(() => {
+        createComponent(action, items);
+        component["apiConfiguration"].basePath =
+          "https://catalog.example/backend/";
+        component.ngOnChanges({
+          actionItems: new SimpleChange(null, items, false),
+        });
+        if (action.type === "dialog") {
+          spyOn(component.dialog, "open").and.returnValue({
+            afterClosed: () => of({}),
+          } as MatDialogRef<unknown>);
+        }
+        const fetchSpy = spyOn(window, "fetch").and.returnValue(
+          Promise.resolve({
+            ok: true,
+            text: () => Promise.resolve(""),
+          } as Response),
+        );
+        component.performAction();
+        flushMicrotasks();
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(fetchSpy.calls.mostRecent().args[0]).toBe(
+          `https://catalog.example/backend/api/v4/publisheddata/${encodeURIComponent(doi)}/${action.label.toLowerCase()}`,
+        );
+      }));
+    });
+
+    it("does not register when confirmation is cancelled", () => {
+      createComponent(buildDefaultPublishedDataActions()[1], items);
+      spyOn(component.dialog, "open").and.returnValue({
+        afterClosed: () => of(undefined),
+      } as MatDialogRef<unknown>);
+      const fetchSpy = spyOn(window, "fetch");
+      component.performAction();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+  });
+
   it("1200: dialog action should open dialog with configured data", () => {
     selectTestCase({
       test: "n/a",
@@ -1256,7 +1307,9 @@ describe("1000: ConfigurableActionComponent", () => {
     component["typeXhr"]();
     flushMicrotasks();
 
-    expect(storeDispatchSpy).toHaveBeenCalledWith(actionFailureAction());
+    expect(storeDispatchSpy).toHaveBeenCalledWith(
+      actionFailureAction("Network failure"),
+    );
   }));
 
   it("1220: #datasetOwner token should enable action for owner", () => {
@@ -1728,13 +1781,19 @@ describe("1000: ConfigurableActionComponent", () => {
         component.actionFinished.subscribe(actionFinishedSpy);
 
         spyOn(window, "fetch").and.returnValue(
-          Promise.resolve(new Response(null, { status, statusText: "Error" })),
+          Promise.resolve({
+            ok: false,
+            status,
+            text: () => Promise.resolve(""),
+          } as Response),
         );
 
         component["typeXhr"]();
         flushMicrotasks();
 
-        expect(storeDispatchSpy).toHaveBeenCalledWith(actionFailureAction());
+        expect(storeDispatchSpy).toHaveBeenCalledWith(
+          actionFailureAction(`HTTP ${status}`),
+        );
         expect(actionFinishedSpy).toHaveBeenCalledWith(
           jasmine.objectContaining({ success: false }),
         );

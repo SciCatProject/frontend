@@ -17,6 +17,9 @@ Configurable actions can:
 - Change the publication status of datasets
 - Redirect users to custom links
 
+For published-data controls, upgrade defaults, DOI encoding, and confirmation
+examples, see [Published-data actions](../user/published_data_actions.md).
+
 ## Concepts
 
 ### 1. Action Object

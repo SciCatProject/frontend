@@ -437,6 +437,7 @@ describe("Datasets general", () => {
       cy.get('[data-cy="status"]').contains("public");
 
       cy.get("configurable-action button").contains("Register").click();
+      cy.get("mat-dialog-container").contains("button", "Ok").click();
 
       cy.get('[data-cy="status"]').contains("registered");
     });
