@@ -249,24 +249,27 @@
               (mouseenter)="onHoverCardTriggerEnter(row, column)"
               (mouseleave)="onHoverCardTriggerLeave(row, column)"
             />
-            <ng-template
-              cdkConnectedOverlay
-              [cdkConnectedOverlayOrigin]="thumbnailOrigin"
-              [cdkConnectedOverlayOpen]="
-                !!thumbnail && isHoverCardOpen(row, column)
-              "
-              [cdkConnectedOverlayPositions]="thumbnailPreviewPositions"
-              [cdkConnectedOverlayPush]="true"
-              [cdkConnectedOverlayViewportMargin]="8"
-              cdkConnectedOverlayPanelClass="thumbnail-preview-pane"
-            >
-              <img
-                class="thumbnail-preview"
-                data-cy="thumbnail-preview"
-                [src]="thumbnail"
-                alt=""
-              />
-            </ng-template>
+            <!-- the preview opens after the mouse stayed 700ms on the thumbnail -->
+            @if (!!thumbnail && isHoverCardOpen(row, column)) {
+              @defer (on timer(700ms)) {
+                <ng-template
+                  cdkConnectedOverlay
+                  [cdkConnectedOverlayOrigin]="thumbnailOrigin"
+                  [cdkConnectedOverlayOpen]="true"
+                  [cdkConnectedOverlayPositions]="thumbnailPreviewPositions"
+                  [cdkConnectedOverlayPush]="true"
+                  [cdkConnectedOverlayViewportMargin]="8"
+                  cdkConnectedOverlayPanelClass="thumbnail-preview-pane"
+                >
+                  <img
+                    class="thumbnail-preview"
+                    data-cy="thumbnail-preview"
+                    [src]="thumbnail"
+                    alt=""
+                  />
+                </ng-template>
+              }
+            }
           } @else {
             @if (column.customRender) {
               @if (
