@@ -40,6 +40,12 @@
       "editDatasetEnabled": { "type": "boolean" },
       "editDatasetSampleEnabled": { "type": "boolean" },
       "editMetadataEnabled": { "type": "boolean" },
+      "publishedDataLegacyActionsEnabled": {
+        "type": "boolean",
+        "title": "Published-data workflow buttons",
+        "description": "Show the existing Publish, Register, and Amend buttons on published-data details. Enabled when omitted; disabling does not add replacement actions or change backend permissions.",
+        "default": true
+      },
       "addSampleEnabled": { "type": "boolean" },
       "externalAuthEndpoint": { "type": "string" },
       "facility": { "type": "string" },
@@ -674,6 +680,10 @@
             "scope": "#/properties/editDatasetSampleEnabled"
           },
           { "type": "Control", "scope": "#/properties/editMetadataEnabled" },
+          {
+            "type": "Control",
+            "scope": "#/properties/publishedDataLegacyActionsEnabled"
+          },
           { "type": "Control", "scope": "#/properties/addSampleEnabled" },
           { "type": "Control", "scope": "#/properties/fileColorEnabled" },
           { "type": "Control", "scope": "#/properties/fileDownloadEnabled" },

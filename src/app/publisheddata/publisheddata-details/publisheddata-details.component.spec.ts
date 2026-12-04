@@ -176,6 +176,112 @@ describe("PublisheddataDetailsComponent", () => {
     });
   });
 
+  describe("workflow-button configuration", () => {
+    const buttons = {
+      private: "publishButton",
+      public: "registerButton",
+      registered: "amendButton",
+    };
+    const groupSelector = '[data-cy="publishedDataWorkflowActions"]';
+
+    for (const enabled of [undefined, true, false]) {
+      for (const loggedIn of [true, false]) {
+        for (const [status, button] of Object.entries(buttons)) {
+          it(`should preserve visibility for ${status}, loggedIn=${loggedIn}, enabled=${enabled}`, () => {
+            if (enabled === undefined) {
+              delete component.appConfig.publishedDataLegacyActionsEnabled;
+            } else {
+              component.appConfig.publishedDataLegacyActionsEnabled = enabled;
+            }
+            store.overrideSelector(selectIsLoggedIn, loggedIn);
+            store.overrideSelector(
+              selectCurrentPublishedData,
+              createPublishedData(status),
+            );
+            store.refreshState();
+            fixture.detectChanges();
+
+            const visible = loggedIn && enabled !== false;
+            const element = fixture.nativeElement as HTMLElement;
+            expect(!!element.querySelector(groupSelector)).toBe(visible);
+            for (const candidate of Object.values(buttons)) {
+              expect(!!element.querySelector(`[data-cy="${candidate}"]`)).toBe(
+                visible && candidate === button,
+              );
+            }
+            expect(
+              element.querySelector('[data-cy="status"]').textContent,
+            ).toContain(status);
+          });
+        }
+      }
+    }
+
+    it("should not introduce buttons for an unsupported status", () => {
+      store.overrideSelector(selectIsLoggedIn, true);
+      store.overrideSelector(
+        selectCurrentPublishedData,
+        createPublishedData("unknown"),
+      );
+      store.refreshState();
+      fixture.detectChanges();
+
+      expect(
+        fixture.nativeElement.querySelector(`${groupSelector} button`),
+      ).toBeNull();
+    });
+
+    it("should leave unrelated controls intact without dispatching workflow actions", () => {
+      const dispatch = spyOn(store, "dispatch");
+      component.appConfig.publishedDataLegacyActionsEnabled = false;
+      store.overrideSelector(selectIsLoggedIn, true);
+      store.overrideSelector(selectCurrentPublishedData, {
+        ...createPublishedData("private"),
+        datasetPids: [],
+      });
+      store.refreshState();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector(groupSelector)).toBeNull();
+      expect(fixture.nativeElement.querySelector("#editBtn")).not.toBeNull();
+      expect(
+        fixture.nativeElement.querySelector('[data-cy="editDatasetList"]'),
+      ).not.toBeNull();
+      expect(
+        fixture.nativeElement.querySelector('[data-cy="showHideMetadata"]'),
+      ).not.toBeNull();
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    for (const [status, button] of Object.entries(buttons)) {
+      it(`should retain the ${status} button handler when enabled`, () => {
+        component.appConfig.publishedDataLegacyActionsEnabled = true;
+        store.overrideSelector(selectIsLoggedIn, true);
+        store.overrideSelector(
+          selectCurrentPublishedData,
+          createPublishedData(status),
+        );
+        store.refreshState();
+        fixture.detectChanges();
+        const handlers = {
+          private: spyOn(component, "onPublishClick"),
+          public: spyOn(component, "onRegisterClick").and.callThrough(),
+          registered: spyOn(component, "onAmendClick"),
+        };
+        const confirm = spyOn(window, "confirm").and.returnValue(false);
+        const dispatch = spyOn(store, "dispatch");
+
+        fixture.nativeElement.querySelector(`[data-cy="${button}"]`).click();
+
+        expect(handlers[status]).toHaveBeenCalledOnceWith("10.1234/test-doi");
+        if (status === "public") {
+          expect(confirm).toHaveBeenCalledTimes(1);
+          expect(dispatch).not.toHaveBeenCalled();
+        }
+      });
+    }
+  });
+
   describe("published data not found", () => {
     it("should not show the error page when the published data is loaded", () => {
       const compiled = fixture.debugElement.nativeElement;

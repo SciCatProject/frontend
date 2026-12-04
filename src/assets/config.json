@@ -13,6 +13,7 @@
   "editDatasetSampleEnabled": true,
   "editMetadataEnabled": true,
   "editPublishedData": true,
+  "publishedDataLegacyActionsEnabled": true,
   "addSampleEnabled": true,
   "externalAuthEndpoint": "/auth/msad",
   "facility": "SciCat FE vanilla",

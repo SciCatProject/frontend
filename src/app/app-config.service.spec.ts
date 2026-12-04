@@ -266,6 +266,36 @@ describe("AppConfigService", () => {
   });
 
   describe("#loadAppConfig()", () => {
+    for (const source of ["backend", "local"]) {
+      for (const enabled of [undefined, true, false]) {
+        it(`should preserve workflow-button setting ${enabled} from ${source} config`, async () => {
+          const config = { ...appConfig };
+          if (enabled !== undefined) {
+            config.publishedDataLegacyActionsEnabled = enabled;
+          }
+          spyOn(service["http"], "get").and.callFake(
+            (url: string): Observable<any> => {
+              if (source === "local" && url === "/api/v3/admin/config") {
+                return throwError(() => new Error("No backend config"));
+              }
+              return of(config);
+            },
+          );
+
+          await service.loadAppConfig();
+
+          expect(service.getConfig().publishedDataLegacyActionsEnabled).toBe(
+            enabled,
+          );
+          if (enabled === undefined) {
+            expect(
+              "publishedDataLegacyActionsEnabled" in service.getConfig(),
+            ).toBeFalse();
+          }
+        });
+      }
+    }
+
     it("should load the config from the provided source", async () => {
       spyOn(service["http"], "get").and.returnValue(of(appConfig));
       await service.loadAppConfig();

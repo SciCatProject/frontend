@@ -6,6 +6,9 @@ import {
 import { Store } from "@ngrx/store";
 import { ActivatedRoute, Router } from "@angular/router";
 import {
+  amendPublishedDataAction,
+  publishPublishedDataAction,
+  registerPublishedDataAction,
   clearCurrentPublishedDataAction,
   deletePublishedDataAction,
   fetchPublishedDataAction,
@@ -20,6 +23,7 @@ import {
   selectCurrentUser,
   selectIsAdmin,
   selectIsLoading,
+  selectIsLoggedIn,
 } from "state-management/selectors/user.selectors";
 import {
   ActionItems,
@@ -35,6 +39,7 @@ import {
 export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
   currentData$ = this.store.select(selectCurrentPublishedData);
   isAdmin$ = this.store.select(selectIsAdmin);
+  isLoggedIn$ = this.store.select(selectIsLoggedIn);
   publishedData: (PublishedData & { metadata?: any }) | undefined;
   subscriptions: Subscription[] = [];
   loading$ = this.store.select(selectIsLoading);
@@ -104,6 +109,20 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
     if (event.success) {
       this.store.dispatch(fetchPublishedDataAction({ id: this.doi }));
     }
+  }
+
+  onPublishClick(doi: string) {
+    this.store.dispatch(publishPublishedDataAction({ doi }));
+  }
+
+  onRegisterClick(doi: string) {
+    if (confirm("Are you sure you want to register this published data? Keep in mind that no further changes can be made after this action.")) {
+      this.store.dispatch(registerPublishedDataAction({ doi }));
+    }
+  }
+
+  onAmendClick(doi: string) {
+    this.store.dispatch(amendPublishedDataAction({ doi }));
   }
 
   onDeleteClick(doi: string) {

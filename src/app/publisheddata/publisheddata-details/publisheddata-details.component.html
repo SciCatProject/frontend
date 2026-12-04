@@ -47,6 +47,43 @@
             ></configurable-actions>
           </mat-card-actions>
         }
+        @if (
+          appConfig.publishedDataLegacyActionsEnabled !== false &&
+          (isLoggedIn$ | async)
+        ) {
+          <mat-card-actions data-cy="publishedDataWorkflowActions">
+            @if (publishedData.status === "registered") {
+              <button
+                mat-raised-button
+                color="primary"
+                (click)="onAmendClick(publishedData.doi)"
+                data-cy="amendButton"
+              >
+                Amend
+              </button>
+            }
+            @if (publishedData.status === "public") {
+              <button
+                mat-raised-button
+                color="primary"
+                (click)="onRegisterClick(publishedData.doi)"
+                data-cy="registerButton"
+              >
+                Register
+              </button>
+            }
+            @if (publishedData.status === "private") {
+              <button
+                mat-raised-button
+                color="primary"
+                (click)="onPublishClick(publishedData.doi)"
+                data-cy="publishButton"
+              >
+                Publish
+              </button>
+            }
+          </mat-card-actions>
+        }
       </mat-card>
       <mat-card>
         <mat-card-header class="general-header">
