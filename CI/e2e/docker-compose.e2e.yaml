@@ -8,15 +8,18 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
   mongodb:
-    ## As of 2024-10-22 bitnami mongoDB still do not support ARM64
-    ## Change back to bitnami/mongodb when it supports ARM64
-    image: "mongo:latest" 
+    image: "mongo:8.0"
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
-      - "mongodb_data:/bitnami"
+      - "mongodb_data:/data/db"
     healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh mongodb:27017/test --quiet
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "quit(db.adminCommand({ ping: 1 }).ok === 1 ? 0 : 1)"
       interval: 10s
       timeout: 10s
       retries: 5
