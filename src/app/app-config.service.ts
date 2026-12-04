@@ -437,6 +437,9 @@ export class AppConfigService {
 
     const config: AppConfigInterface = this.appConfig as AppConfigInterface;
 
+    // the advanced search is off unless it is turned on, so upgrading keeps the old filter
+    config.advancedSearchEnabled = config.advancedSearchEnabled === true;
+
     setDatasetFields(
       config.advancedSearchFields?.datasets,
       config.labelsLocalization?.dataset,
