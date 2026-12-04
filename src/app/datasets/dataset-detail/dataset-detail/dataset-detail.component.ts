@@ -22,8 +22,11 @@ import { map } from "rxjs/operators";
 import {
   addDatasetFilterAction,
   clearFacetsAction,
+  setScientificConditionsAction,
   updatePropertyAction,
 } from "state-management/actions/datasets.actions";
+import { ConditionConfig } from "state-management/state/user.store";
+import { toActiveConditions } from "shared/modules/advanced-search/advanced-search.utils";
 import { Router } from "@angular/router";
 import { MatSlideToggleChange } from "@angular/material/slide-toggle";
 import { AppConfigService } from "app-config.service";
@@ -163,15 +166,32 @@ export class DatasetDetailComponent implements OnInit, OnDestroy {
   onClickKeyword(keyword: string) {
     this.store.dispatch(clearFacetsAction());
     if (this.appConfig.advancedSearchEnabled !== false) {
-      this.advancedSearchService.clear("dataset");
+      const configs: ConditionConfig[] = [
+        {
+          condition: {
+            lhs: "keywords",
+            relation: "IN",
+            rhs: [keyword],
+            unit: "",
+            source: "dataset",
+          },
+        },
+      ];
+      this.advancedSearchService.save("dataset", configs);
+      this.store.dispatch(
+        setScientificConditionsAction({
+          conditions: toActiveConditions(configs),
+        }),
+      );
+    } else {
+      this.store.dispatch(
+        addDatasetFilterAction({
+          filterType: "multiSelect",
+          key: "keywords",
+          value: keyword,
+        }),
+      );
     }
-    this.store.dispatch(
-      addDatasetFilterAction({
-        filterType: "multiSelect",
-        key: "keywords",
-        value: keyword,
-      }),
-    );
     this.router.navigateByUrl("/datasets");
   }
 
