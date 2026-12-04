@@ -154,6 +154,8 @@ export interface AppConfigInterface {
   editDatasetSampleEnabled: boolean;
   editMetadataEnabled: boolean;
   editPublishedData: boolean;
+  /** Show hardcoded Publish/Register/Amend buttons; enabled when omitted. */
+  publishedDataLegacyActionsEnabled?: boolean;
   addSampleEnabled: boolean;
   externalAuthEndpoint: string | null;
   facility: string | null;
