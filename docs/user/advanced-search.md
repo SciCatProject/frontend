@@ -15,7 +15,7 @@ Set `advancedSearchEnabled` in the frontend configuration:
 
 ```json
 {
-  "advancedSearchEnabled": false
+  "advancedSearchEnabled": true
 }
 ```
 
@@ -23,7 +23,7 @@ The option can also be edited in the admin configuration form.
 
 ## Default behavior
 
-If `advancedSearchEnabled` is not configured, the advanced filter is used. Only `false` brings the side panel and the old condition filter back.
+If `advancedSearchEnabled` is not configured, the side panel and the old condition filter are used, as before. Upgrading the frontend changes nothing until the facility sets `true`.
 
 ## What to know when switching
 

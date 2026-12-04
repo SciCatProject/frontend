@@ -16,11 +16,11 @@ The property is declared in `AppConfigInterface` as:
 advancedSearchEnabled?: boolean;
 ```
 
-It is optional. A missing value counts as `true`, only an explicit `false` turns the old filter on.
+It is optional. A missing value counts as `false`: the advanced filter is off and the old filter on. Only an explicit `true` turns the advanced filter on, so upgrading the frontend changes nothing until a facility does that. `app-config.service.ts` turns a missing value into `false` when the configuration is loaded.
 
 ## Frontend implementation
 
-| Where                             | `true` (default)                                      | `false`                                      |
+| Where                             | `true`                                                | `false` (default)                            |
 | --------------------------------- | ----------------------------------------------------- | -------------------------------------------- |
 | `dashboard.component.html`        | no `<datasets-filter>`, table at full width           | `<datasets-filter>` in the side column       |
 | `dataset-table.component.html`    | `<advanced-search-button>`, `<advanced-search-chips>` | neither                                      |
@@ -30,6 +30,8 @@ It is optional. A missing value counts as `true`, only an explicit `false` turns
 Both filters work on the same state. The applied conditions are `filters.scientific` (datasets) and `sampleFilters.characteristics` (samples), set with `setScientificConditionsAction` and `setCharacteristicsFilterAction`. The saved ones are the user settings `fe_dataset_table_conditions` and `fe_sample_table_conditions`. The old condition filter adds and removes single conditions through callbacks of its host (`addCondition`, `removeCondition`), which set the whole list. The queries are built by `advanced-search.utils.ts` in both cases.
 
 The predefined conditions of the configuration (`defaultDatasetsListSettings.conditions`, `defaultSamplesListSettings.conditions`) are only read when the advanced search is off, see `fetchUserSettings$` and `loadDefaultSettings$` in `user.effects.ts`.
+
+A keyword clicked on a dataset page becomes the saved advanced filter `keywords`, shown as a chip, when the advanced filter is on. With the old filter it is added to the side filters, see `onClickKeyword` in `dataset-detail.component.ts`.
 
 The side column of the datasets dashboard stays with the advanced filter when the Create Dataset card or the shopping cart card (`shoppingCartOnHeader: false`) is shown to a logged-in user.
 
