@@ -26,8 +26,10 @@ import { Store, StoreModule } from "@ngrx/store";
 import {
   addDatasetFilterAction,
   clearFacetsAction,
+  setScientificConditionsAction,
   updatePropertyAction,
 } from "state-management/actions/datasets.actions";
+import { toActiveConditions } from "shared/modules/advanced-search/advanced-search.utils";
 import {
   MatSlideToggle,
   MatSlideToggleChange,
@@ -36,6 +38,10 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { MockActivatedRoute, mockDataset } from "shared/MockStubs";
 import { DialogComponent } from "shared/modules/dialog/dialog.component";
 import { AppConfigService } from "app-config.service";
+import {
+  updateConditionsConfigs,
+  updateUserSettingsAction,
+} from "state-management/actions/user.actions";
 import { AttachmentService } from "shared/services/attachment.service";
 import { OutputDatasetDto } from "@scicatproject/scicat-sdk-ts-angular";
 import { TranslateService } from "@ngx-translate/core";
@@ -110,19 +116,70 @@ describe("DatasetDetailComponent", () => {
   });
 
   describe("#onClickKeyword()", () => {
-    it("should update datasets keyword filter and navigate to datasets table", () => {
+    it("should filter by the keyword with a visible advanced filter and go to the table", () => {
       const dispatchSpy = spyOn(store, "dispatch");
       const keyword = "test";
+      const configs = [
+        {
+          condition: {
+            lhs: "keywords",
+            relation: "IN" as const,
+            rhs: [keyword],
+            unit: "",
+            source: "dataset" as const,
+          },
+        },
+      ];
       component.dataset = mockDataset;
       component.onClickKeyword(keyword);
 
-      expect(dispatchSpy).toHaveBeenCalledTimes(2);
       expect(dispatchSpy).toHaveBeenCalledWith(clearFacetsAction());
+      // the keyword replaces the saved advanced filters, so it shows as their only chip
       expect(dispatchSpy).toHaveBeenCalledWith(
+        updateConditionsConfigs({
+          conditionConfigs: configs,
+          scope: "dataset",
+        }),
+      );
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        updateUserSettingsAction({
+          property: { fe_dataset_table_conditions: configs },
+        }),
+      );
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        setScientificConditionsAction({
+          conditions: toActiveConditions(configs),
+        }),
+      );
+      // no side filter, the advanced search has no panel to show or clear it
+      expect(dispatchSpy).not.toHaveBeenCalledWith(
         addDatasetFilterAction({
           filterType: "multiSelect",
           key: "keywords",
           value: keyword,
+        }),
+      );
+      expect(router.navigateByUrl).toHaveBeenCalledWith("/datasets");
+    });
+  });
+
+  describe("#onClickKeyword() with the old condition filter", () => {
+    it("should keep the saved conditions, as it always did", () => {
+      const dispatchSpy = spyOn(store, "dispatch");
+      component.appConfig = { advancedSearchEnabled: false } as never;
+      component.dataset = mockDataset;
+
+      component.onClickKeyword("test");
+
+      expect(dispatchSpy).toHaveBeenCalledWith(clearFacetsAction());
+      expect(dispatchSpy).not.toHaveBeenCalledWith(
+        updateConditionsConfigs({ conditionConfigs: [], scope: "dataset" }),
+      );
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        addDatasetFilterAction({
+          filterType: "multiSelect",
+          key: "keywords",
+          value: "test",
         }),
       );
       expect(router.navigateByUrl).toHaveBeenCalledWith("/datasets");
