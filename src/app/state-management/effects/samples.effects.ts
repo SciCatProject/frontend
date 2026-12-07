@@ -29,7 +29,8 @@ export class SampleEffects {
       ofType(fromActions.fetchSamplesAction),
       concatLatestFrom(() => this.fullqueryParams$),
       map(([action, params]) => params),
-      mergeMap(({ query, limits }) =>
+      // an older request that answers late must not replace the newer list
+      switchMap(({ query, limits }) =>
         this.sampleApi
           .samplesControllerFullqueryV3(
             JSON.stringify(limits),
@@ -51,7 +52,7 @@ export class SampleEffects {
       ofType(fromActions.fetchSamplesCountAction),
       concatLatestFrom(() => this.fullqueryParams$),
       map(([action, params]) => params),
-      mergeMap(({ query }) =>
+      switchMap(({ query }) =>
         this.sampleApi.samplesControllerCountV3(JSON.stringify(query)).pipe(
           map(({ count }) =>
             fromActions.fetchSamplesCountCompleteAction({
