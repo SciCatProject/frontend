@@ -672,9 +672,7 @@ describe("Datasets advanced search", () => {
     });
 
     it("should not come back after the user cleared it", () => {
-      cy.intercept("PATCH", "**/settings/external").as("saveSettings");
       cy.removeConditions();
-      cy.wait("@saveSettings");
 
       cy.reload();
       cy.wait("@getConfig", { timeout: 20000 });

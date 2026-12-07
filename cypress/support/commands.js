@@ -159,10 +159,18 @@ Cypress.Commands.add(
 /** Removes all conditions, they are saved with the user settings. */
 Cypress.Commands.add("removeConditions", () => {
   cy.openAdvancedSearch();
+  // only the next save, the one of an earlier filter must not count
+  cy.intercept({
+    method: "PATCH",
+    url: "**/settings/external",
+    times: 1,
+  }).as("conditionsCleared");
   // clearing applies at once and closes the dialog
   cy.get('[data-cy="condition-clear-all"]').click();
   cy.get("advanced-search-dialog").should("not.exist");
   cy.get('[data-cy="condition-chip"]').should("not.exist");
+  // a save that is still on its way would undo a reset of the settings
+  cy.wait("@conditionsCleared");
 });
 
 /**
