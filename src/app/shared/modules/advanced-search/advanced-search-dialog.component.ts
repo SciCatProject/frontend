@@ -98,6 +98,19 @@ const DATE_FORMATS = {
 
 export const DIALOG_WIDTH = "1200px";
 
+const toUnlistedOption = (condition: FilterCondition): FieldOption => ({
+  value: condition.lhs,
+  label: condition.lhs,
+  type: isDateRange(condition)
+    ? "date"
+    : condition.relation === "RANGE"
+      ? "number"
+      : condition.relation === "IN"
+        ? "list"
+        : "text",
+  dataCy: "condition-field-dataset",
+});
+
 const blankDraft = (): ConditionConfig => ({
   condition: {
     lhs: "",
@@ -131,6 +144,10 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
   readonly unitsEnabled = this.data.unitsEnabled;
   readonly datasetFields = this.advanced ? getDatasetFields() : [];
   readonly fieldOptions = getFieldOptions(this.datasetFields);
+  readonly unlistedOptions = this.data.configs
+    .map(({ condition }) => condition)
+    .filter(isDatasetCondition)
+    .map(toUnlistedOption);
   readonly rows = signal<Row[]>(this.createRows(this.data.configs));
   readonly touched = signal<ReadonlySet<number>>(new Set());
   readonly highlightId = signal<number | null>(null);
@@ -378,9 +395,11 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
       : METADATA_FIELD;
   }
 
-  getFieldOption(condition: FilterCondition): FieldOption | undefined {
+  getFieldOption(condition: FilterCondition): FieldOption {
     const value = this.getFieldValue(condition);
-    return this.fieldOptions.find((option) => option.value === value);
+    return [...this.fieldOptions, ...this.unlistedOptions].find(
+      (option) => option.value === value,
+    );
   }
 
   getOperatorText({ relation }: FilterCondition): string {

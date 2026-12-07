@@ -118,44 +118,12 @@
             />
           </label>
 
-          <mat-form-field
+          <advanced-search-field-picker
             class="cell-type"
-            appearance="outline"
-            subscriptSizing="dynamic"
-          >
-            <mat-select
-              panelClass="condition-panel"
-              placeholder="Field type"
-              aria-label="Field type"
-              [panelWidth]="250"
-              [value]="getFieldValue(condition)"
-              (selectionChange)="setField(row.id, $event.value)"
-              data-cy="condition-field"
-            >
-              <mat-select-trigger>
-                @let selected = getFieldOption(condition);
-                @if (selected) {
-                  <mat-icon class="field-icon">{{
-                    fieldTypes[selected.type].icon
-                  }}</mat-icon>
-                  {{ selected.label }}
-                }
-              </mat-select-trigger>
-              @for (field of fieldOptions; track field.value) {
-                <mat-option
-                  [value]="field.value"
-                  [attr.data-cy]="field.dataCy"
-                  [matTooltip]="fieldTypes[field.type].label"
-                  matTooltipPosition="right"
-                >
-                  <mat-icon class="field-icon">{{
-                    fieldTypes[field.type].icon
-                  }}</mat-icon>
-                  {{ field.label }}
-                </mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+            [options]="fieldOptions"
+            [selected]="getFieldOption(condition)"
+            (fieldChange)="setField(row.id, $event)"
+          ></advanced-search-field-picker>
         }
 
         @if (kind === "metadata") {

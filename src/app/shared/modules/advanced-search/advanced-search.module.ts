@@ -14,6 +14,7 @@ import { InfoPopupModule } from "shared/modules/info-popup/info-popup.module";
 import { AdvancedSearchButtonComponent } from "./advanced-search-button.component";
 import { AdvancedSearchDialogComponent } from "./advanced-search-dialog.component";
 import { AdvancedSearchChipsComponent } from "./advanced-search-chips.component";
+import { AdvancedSearchFieldPickerComponent } from "./advanced-search-field-picker.component";
 import { AdvancedSearchKeyPickerComponent } from "./advanced-search-key-picker.component";
 
 @NgModule({
@@ -21,6 +22,7 @@ import { AdvancedSearchKeyPickerComponent } from "./advanced-search-key-picker.c
     AdvancedSearchButtonComponent,
     AdvancedSearchChipsComponent,
     AdvancedSearchDialogComponent,
+    AdvancedSearchFieldPickerComponent,
     AdvancedSearchKeyPickerComponent,
   ],
   imports: [

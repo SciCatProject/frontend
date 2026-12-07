@@ -138,6 +138,7 @@
   }
 
   mat-form-field,
+  advanced-search-field-picker,
   advanced-search-key-picker {
     display: block;
     min-width: 0;
@@ -319,13 +320,6 @@
   margin: 0;
   font-size: 20px;
   color: var(--theme-primary-default);
-}
-
-mat-select-trigger {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  vertical-align: middle;
 }
 
 // opens outside the dialog
