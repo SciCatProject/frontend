@@ -126,12 +126,16 @@ A scientific metadata field always shows its key, for example `detector.distance
 
 ## Without the setting
 
-When `advancedSearchFields` is missing, or none of its entries is valid, the Advanced search uses its built-in fields:
+When `advancedSearchFields` is missing, `datasets` is an empty list (`[]`), or none of its entries is valid:
 
-- **field list:** PID, Group, Keywords, Proposal IDs, Sample IDs, Instrument IDs, Type, Creation time, Start time, End time, Location, Dataset name, Owner, Description
-- **rows of the dialog:** the fields the side panel has, all empty: Location, PID, Group, Type, Keywords and Creation time
+- **field list:** the built-in fields can be picked: PID, Group, Keywords, Proposal IDs, Sample IDs, Instrument IDs, Type, Creation time, Start time, End time, Location, Dataset name, Owner, Description
+- **rows of the dialog:** none, the dialog opens empty and the user adds filters with **Add filter**
 
-An entry without `key`, or a dataset field with a `relation` other than `CONTAINS`, `IN`, `DATE_RANGE` or `NUMBER_RANGE`, is left out. If every entry is left out, the built-in fields are used.
+An entry without `key`, or a dataset field with a `relation` other than `CONTAINS`, `IN`, `DATE_RANGE` or `NUMBER_RANGE`, is left out.
+
+## When the user removes all filters
+
+They are gone, also the next time the dialog opens. Only the fields of `advancedSearchFields` come back as rows, they are not applied until the user clicks Apply.
 
 ## Not used by the Advanced search
 
