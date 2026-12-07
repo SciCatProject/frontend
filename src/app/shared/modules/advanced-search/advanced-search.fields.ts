@@ -169,7 +169,8 @@ export function setDatasetFields(
   labels?: Record<string, string> | null,
 ): void {
   const valid = (Array.isArray(fields) ? fields : []).flatMap((field) => {
-    if (!field?.key) return [];
+    // the config is not checked anywhere else, a bad entry must not stop the app
+    if (typeof field?.key !== "string" || !field.key.trim()) return [];
     if (isMetadataField(field.key)) {
       // the user picks the key, so it has no value to start with
       return [{ key: METADATA_FIELD, relation: "EQUAL_TO" as FieldRelation }];

@@ -641,6 +641,26 @@ describe("condition filter utils", () => {
       });
     });
 
+    // a value that is written with an exponent or a minus must not end up in the unit
+    [
+      { rhs: 5, unit: "nm", value: 5e-9, si: "m" },
+      { rhs: 5, unit: "angstrom", value: 5e-10, si: "m" },
+      { rhs: 5, unit: "Å", value: 5e-10, si: "m" },
+      { rhs: -5, unit: "mm", value: -0.005, si: "m" },
+      { rhs: 1, unit: "bar", value: 100000, si: "kg / (m s^2)" },
+    ].forEach(({ rhs, unit, value, si }) =>
+      it(`should search ${rhs} ${unit} in the SI unit of the backend`, () => {
+        expect(
+          conditionsToQuery([
+            condition({ relation: "GREATER_THAN", rhs, unit }),
+          ]),
+        ).toEqual({
+          "scientificMetadata.temperature.valueSI": { $gt: value },
+          "scientificMetadata.temperature.unitSI": { $eq: si },
+        });
+      }),
+    );
+
     it("should compare text with a unit as typed, never as NaN", () => {
       // the backend stores text it cannot convert as valueSI and unitSI
       expect(
