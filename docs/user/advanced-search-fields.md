@@ -1,6 +1,6 @@
 # Advanced search fields
 
-This page explains how a facility chooses the filters the **Advanced search** on the datasets page starts with, and how to give them values. Users can always change these rows, remove them and pick any other field.
+This page explains how a facility chooses the filters the **Advanced search** on the datasets page starts with, and how to give them values. Users can always change these rows, remove them and pick another field of the field list.
 
 The setting is `advancedSearchFields` in the frontend configuration. It is used by the Advanced search only, so the Advanced search has to be on (`advancedSearchEnabled`). The side panel and its old condition filter do not read it.
 
@@ -23,7 +23,7 @@ With this configuration, a user who has no saved filters of their own:
 
 - sees four filters applied when the page loads, shown as chips: `keywords` is `neutron`, `creationTime` is from 2026-01-01 on, the run number is between 1 and 200, and the detector distance is greater than 5 mm.
 - gets a dialog that opens with a row for each of the six fields, in this order. The rows with a value are filled in, the others are empty and ready to be filled.
-- can pick every field in the field list of a row: the dataset fields above first, then the other built-in fields, and **Scientific metadata** for any metadata key.
+- can pick a field in the field list of a row, or type to find it: the dataset fields above first, then the other built-in fields, and **Scientific metadata** for any metadata key.
 
 ## Where to set it
 
@@ -42,7 +42,7 @@ Each entry of the list is one field:
 | `value`    | no                      | The value the field starts with. A field with a value is a filter as soon as the page loads, an empty value is the same as none |
 | `unit`     | no                      | Scientific metadata only: the unit of the value                                                                                 |
 
-The order of the list is the order of the rows in the dialog. The field list starts with these fields in the same order, each of them once. A field that is not built in is added to the field list this way.
+The order of the list is the order of the rows in the dialog. The field list starts with these fields in the same order, each of them once. A field that is not built in, such as `datasetName` or `startTime`, is added to the field list this way.
 
 ### Dataset fields
 
@@ -140,7 +140,7 @@ A scientific metadata field always shows its key, for example `detector.distance
 
 When `advancedSearchFields` is missing, `datasets` is an empty list (`[]`), or none of its entries is valid:
 
-- **field list:** the built-in fields, as always. These are all fields of a dataset that can be searched (`DATASET_FIELDS` in `advanced-search.fields.ts`): texts, lists, dates and numbers
+- **field list:** the built-in fields, as always: Location, PID, Group, Type, Keywords, Creation time and Run number (`DATASET_FIELDS` in `advanced-search.fields.ts`), and Scientific metadata
 - **rows of the dialog:** none, the dialog opens empty and the user adds filters with **Add filter**
 
 An entry without `key`, or a dataset field with a `relation` other than `CONTAINS`, `IN`, `DATE_RANGE` or `NUMBER_RANGE`, is left out.
