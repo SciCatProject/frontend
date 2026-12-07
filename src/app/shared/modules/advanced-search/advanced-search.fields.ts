@@ -147,6 +147,12 @@ export const DATASET_FIELDS: DatasetField[] = [
   { key: "description", label: "Description", relation: "CONTAINS" },
 ];
 
+/** The admin form saves an empty value, it is the same as none. */
+const isEmptyValue = (value: DatasetField["value"]): boolean =>
+  (Array.isArray(value) ? value : [value]).every(
+    (item) => !String(item ?? "").trim(),
+  );
+
 /** A range can be written as a text, "from, to": one value is the lower bound. */
 const toFieldValue = (
   relation: FieldRelation,
@@ -197,7 +203,14 @@ export function setDatasetFields(
     const { unit } = field;
     const key = metadata ? toMetadataFieldKey(field.key) : field.key;
     return [
-      { key, relation, value: toFieldValue(relation, field.value), unit },
+      {
+        key,
+        relation,
+        value: isEmptyValue(field.value)
+          ? undefined
+          : toFieldValue(relation, field.value),
+        unit,
+      },
     ];
   });
   const labelOf = (key: string): string =>

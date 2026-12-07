@@ -252,16 +252,14 @@ export function toActiveConditions(
  * of the dialog.
  */
 export function getConfiguredConditions(): ConditionConfig[] {
-  // scientific metadata without a key is only a blank row
-  const fields = getPrefilledFields().filter(
-    ({ key }) => key !== METADATA_FIELD,
-  );
+  const fields = getPrefilledFields();
   if (!fields.some(({ value }) => value !== undefined)) {
     return [];
   }
 
   return fields.map(({ key, relation: fieldRelation, value, unit }) => {
-    const metadata = isMetadataFieldKey(key);
+    // scientific metadata without a key is a blank row
+    const metadata = key === METADATA_FIELD || isMetadataFieldKey(key);
     const { relation, rangeType } = toConditionRelation(fieldRelation);
     return {
       condition: {
