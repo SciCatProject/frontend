@@ -90,6 +90,8 @@ For scientific metadata, `relation` is the operator the row starts with. The use
 | `NUMBER_RANGE`          | Between, with Min and Max: `value` is two numbers, `"1, 3"` or `[1, 3]`       |
 | `DATE_RANGE`            | Between, with a date picker: `value` is two dates, `"2026-01-01, 2026-02-01"` |
 
+Equals takes a number or a text. The greater than and less than operators take numbers only: the dialog asks for a number, and a `value` that is a text is not a filter.
+
 `DATE_RANGE` on scientific metadata compares the stored text with the dates. It works when every dataset writes the date the same way, as an ISO date such as `2026-01-15` or `2026-01-15T10:00:00Z`. It misses datasets that write dates in another format. A date range has no unit.
 
 `unit` is optional. With a unit, the value is converted to the base unit and compared with the base value that is stored with the metadata, so `5 mm` also finds `0.5 cm`. A unit that cannot be converted is compared as it is written, so it only finds metadata stored with exactly that unit.
@@ -103,7 +105,7 @@ A field with a `value` is applied when the datasets page loads, and shows as a c
 - a visitor who is not logged in, on every visit
 - a logged-in user, until they apply or clear filters themselves. From then on their own filters are used, also when they cleared them all.
 
-Fields without a value are not filters. They are empty rows in the dialog, they don't show as chips, and they are kept when the user applies the dialog.
+Fields without a value are not filters. They are empty rows in the dialog, they don't show as chips, and they are kept when the user applies the dialog. Once a dataset field is taken out of the configuration, its empty row is gone too, also for users who saved it.
 
 When no field has a value, nothing is applied and the dialog simply opens with an empty row for each field.
 
@@ -135,7 +137,9 @@ An entry without `key`, or a dataset field with a `relation` other than `CONTAIN
 
 ## When the user removes all filters
 
-They are gone, also the next time the dialog opens. Only the fields of `advancedSearchFields` come back as rows, they are not applied until the user clicks Apply.
+They are gone, also the next time the dialog opens. This is the same for **Clear**, for removing the chips, and for removing every row and clicking **Apply**.
+
+Only the fields of `advancedSearchFields` come back as rows. Their values are not applied until the user clicks **Apply**. A visitor who is not logged in starts with the configuration again on the next visit.
 
 ## Not used by the Advanced search
 
