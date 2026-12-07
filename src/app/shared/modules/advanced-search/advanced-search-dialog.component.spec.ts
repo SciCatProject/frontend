@@ -248,14 +248,40 @@ describe("AdvancedSearchDialogComponent", () => {
         expect(component.fieldOptions.map(({ value }) => value)).not.toContain(
           "scientificMetadata.thickness",
         );
-        expect(component.isFixedKey(row(0).condition)).toBeTrue();
       });
 
-      it("should leave the key of a free scientific metadata row to pick", () => {
-        createComponent([saved({ lhs: "pressure" })]);
+      it("should let the key of a row of the config change", () => {
+        createComponent();
+        expect(cells("[data-cy=condition-key]").length).toBe(2);
 
-        expect(component.getFieldValue(row().condition)).toBe(METADATA_FIELD);
-        expect(component.isFixedKey(row().condition)).toBeFalse();
+        component.setKey(id(0), "pressure");
+        component.setRelation(id(0), "LESS_THAN");
+        component.set(id(0), { rhs: "5" });
+        component.apply();
+
+        expect(closedWith()[0].condition).toEqual(
+          jasmine.objectContaining({ lhs: "pressure", relation: "LESS_THAN" }),
+        );
+      });
+
+      it("should have a range of dates only for a key the config says it for", () => {
+        setDatasetFields([
+          { key: "scientificMetadata.start_time", relation: "DATE_RANGE" },
+        ]);
+        createComponent();
+        component.setBound(id(), 0, "2026-01-01");
+        expect(component.isDateRange(row().condition)).toBeTrue();
+
+        component.setKey(id(), "temperature");
+        expect(component.isDateRange(row().condition)).toBeFalse();
+        expect(row().condition.rhs).toEqual(["", ""]);
+
+        component.setKey(id(), "start_time");
+        expect(component.isDateRange(row().condition)).toBeTrue();
+
+        component.setRelation(id(), "EQUAL_TO");
+        component.setRelation(id(), "RANGE");
+        expect(component.isDateRange(row().condition)).toBeTrue();
       });
 
       it("should save the rows without a value too and apply with a value", () => {
@@ -329,7 +355,6 @@ describe("AdvancedSearchDialogComponent", () => {
 
       expect(component.rows().length).toBe(2);
       expect(component.getKind(row().condition)).toBe("metadata");
-      expect(component.isFixedKey(row().condition)).toBeFalse();
       expect(
         component.fieldOptions.filter(({ type }) => type === "metadata").length,
       ).toBe(1);
