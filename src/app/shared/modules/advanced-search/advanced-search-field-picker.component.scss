@@ -1,0 +1,33 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+// the icon of the kind of filter, in the field and in the list
+.field-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+  color: var(--theme-primary-default);
+}
+
+.field-icon[matPrefix] {
+  margin: 0 8px 0 12px;
+}
+
+input {
+  text-overflow: ellipsis;
+}
+
+.dropdown-icon {
+  opacity: 0.6;
+}
+
+.chosen {
+  font-weight: 600;
+}
