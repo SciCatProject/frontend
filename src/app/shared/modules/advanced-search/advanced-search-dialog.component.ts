@@ -33,6 +33,7 @@ import {
 import { ConditionKeySource } from "./advanced-search.keys";
 import {
   RELATION_OPTIONS,
+  fieldToCondition,
   getBounds,
   getRangeType,
   getRelationOption,
@@ -323,14 +324,8 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
     const drafts = configs.length
       ? configs.map(toDraft)
       : this.advanced
-        ? getPrefilledFields().map(({ key, value, unit }) =>
-            toDraft({
-              condition: {
-                ...this.withField(blankDraft().condition, key),
-                ...(value !== undefined && { rhs: value }),
-                ...(unit && { unit }),
-              },
-            }),
+        ? getPrefilledFields().map((field) =>
+            toDraft({ condition: fieldToCondition(field) }),
           )
         : [blankDraft()];
 

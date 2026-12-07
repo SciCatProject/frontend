@@ -345,6 +345,8 @@ describe("condition filter fields", () => {
       setDatasetFields([
         { key: "runNumber", relation: "IN" },
         { relation: "IN" },
+        { key: 5 as never, relation: "IN" },
+        { key: " ", relation: "IN" },
         { key: "size", relation: "GREATER_THAN" as never },
       ]);
 

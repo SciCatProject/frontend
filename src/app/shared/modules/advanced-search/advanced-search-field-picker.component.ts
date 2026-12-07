@@ -45,13 +45,29 @@ export class AdvancedSearchFieldPickerComponent {
     this.trigger.autocompleteDisabled = !allow;
   }
 
-  /** Opening selects the name, so typing replaces it. The browser would put the cursor in it. */
+  pick(value: string): void {
+    this.term.set("");
+    if (value !== this.selected.value) {
+      this.fieldChange.emit(value);
+    }
+  }
+
+  /**
+   * A click anywhere in the box opens the list and selects the name, so typing replaces it. The
+   * browser would put the cursor in the name. With the list open the icons close it.
+   */
   onMousedown(event: MouseEvent): void {
-    this.allowOpen(true);
-    if (event.button === 0 && !this.trigger.panelOpen) {
-      event.preventDefault();
-      this.input.nativeElement.focus();
-      this.input.nativeElement.select();
+    const input = this.input.nativeElement;
+    const isOpen = this.trigger.panelOpen;
+    if (event.button !== 0 || (isOpen && event.target === input)) return;
+
+    event.preventDefault();
+    if (isOpen) {
+      this.trigger.closePanel();
+    } else {
+      input.focus();
+      input.select();
+      this.trigger.openPanel();
     }
   }
 
@@ -67,9 +83,13 @@ export class AdvancedSearchFieldPickerComponent {
     }
   }
 
-  /** A text that was not picked is not a field, the chosen one is shown again. */
+  /** The whole name of a field is enough, with any other text the chosen one is shown again. */
   onClosed(): void {
-    this.term.set("");
+    const term = this.term().trim().toLowerCase();
+    const typed = this.options.find(
+      ({ label }) => label.toLowerCase() === term,
+    );
     this.input.nativeElement.value = this.selected.label;
+    this.pick(typed?.value ?? this.selected.value);
   }
 }

@@ -1,4 +1,8 @@
-<mat-form-field appearance="outline" subscriptSizing="dynamic">
+<mat-form-field
+  appearance="outline"
+  subscriptSizing="dynamic"
+  (mousedown)="onMousedown($event)"
+>
   <mat-icon matPrefix class="field-icon">{{
     fieldTypes[selected.type].icon
   }}</mat-icon>
@@ -13,7 +17,6 @@
     [value]="selected.label"
     [matAutocomplete]="fields"
     [matAutocompleteDisabled]="true"
-    (mousedown)="onMousedown($event)"
     (focus)="input.select()"
     (blur)="allowOpen(false)"
     (keydown)="onKeydown($event)"
@@ -29,7 +32,7 @@
     [autoActiveFirstOption]="!!term()"
     [displayWith]="displayField"
     (closed)="onClosed()"
-    (optionSelected)="fieldChange.emit($event.option.value)"
+    (optionSelected)="pick($event.option.value)"
   >
     @for (field of getOptions(); track field.value) {
       <mat-option
