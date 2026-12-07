@@ -45,6 +45,16 @@ export class AdvancedSearchFieldPickerComponent {
     this.trigger.autocompleteDisabled = !allow;
   }
 
+  /** Opening selects the name, so typing replaces it. The browser would put the cursor in it. */
+  onMousedown(event: MouseEvent): void {
+    this.allowOpen(true);
+    if (event.button === 0 && !this.trigger.panelOpen) {
+      event.preventDefault();
+      this.input.nativeElement.focus();
+      this.input.nativeElement.select();
+    }
+  }
+
   onKeydown(event: KeyboardEvent): void {
     this.allowOpen(true);
     if (
