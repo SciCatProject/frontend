@@ -35,12 +35,12 @@ Only `datasets` is read. The keys `samples`, `proposals` and `instruments` are a
 
 Each entry of the list is one field:
 
-| Property   | Required                | What it is                                                                                                    |
-| ---------- | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `key`      | yes                     | The dataset field, for example `keywords`, or a scientific metadata key written as `scientificMetadata.<key>` |
-| `relation` | yes for a dataset field | How the field is matched, see below                                                                           |
-| `value`    | no                      | The value the field starts with. A field with a value is a filter as soon as the page loads, an empty value is the same as none                   |
-| `unit`     | no                      | Scientific metadata only: the unit of the value                                                               |
+| Property   | Required                | What it is                                                                                                                      |
+| ---------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `key`      | yes                     | The dataset field, for example `keywords`, or a scientific metadata key written as `scientificMetadata.<key>`                   |
+| `relation` | yes for a dataset field | How the field is matched, see below                                                                                             |
+| `value`    | no                      | The value the field starts with. A field with a value is a filter as soon as the page loads, an empty value is the same as none |
+| `unit`     | no                      | Scientific metadata only: the unit of the value                                                                                 |
 
 The order of the list is the order of the rows in the dialog. The field list starts with these fields in the same order, each of them once. A field that is not built in, such as `runNumber`, is added to the field list this way.
 
