@@ -427,6 +427,16 @@ describe("test dataset selectors", () => {
       ).toBeUndefined();
     });
 
+    it("should still send the other conditions when one is left out", () => {
+      expect(
+        facetFields([
+          plain,
+          { ...plain, lhs: "pressure", exclude: true },
+          { ...plain, lhs: "length", relation: "RANGE", rhs: [1, 2] },
+        ]).scientific,
+      ).toEqual([plain]);
+    });
+
     it("should leave out a range, the facets of the backend take both bounds as exclusive", () => {
       expect(
         facetFields([{ ...plain, relation: "RANGE", rhs: [1, undefined] }])
