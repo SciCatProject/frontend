@@ -573,7 +573,7 @@ describe("condition filter utils", () => {
 
       const applied = toActiveConditions(getConfiguredConditions());
 
-      expect(describeCondition(applied[0])).toBe("runNumber: 1 – 200");
+      expect(describeCondition(applied[0])).toBe("Run number: 1 – 200");
       expect(conditionsToQuery(applied)).toEqual({
         runNumber: { $gte: 1, $lte: 200 },
       });

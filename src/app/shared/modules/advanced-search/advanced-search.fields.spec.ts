@@ -48,11 +48,13 @@ describe("condition filter fields", () => {
     setDatasetFields();
   });
 
-  it("should give every field one of the four kinds of filter, each with an icon", () => {
+  it("should give every field one of the kinds of filter, each with an icon", () => {
     const options = getFieldOptions(DATASET_FIELDS);
     const kinds = new Set(options.map(({ type }) => type));
 
-    expect(kinds).toEqual(new Set(["text", "list", "date", "metadata"]));
+    expect(kinds).toEqual(
+      new Set(["text", "list", "date", "number", "metadata"]),
+    );
     expect(
       Object.values(FIELD_TYPES).every(({ icon, label }) => icon && label),
     ).toBeTrue();
@@ -71,14 +73,14 @@ describe("condition filter fields", () => {
 
     it("should only decide the rows, all fields can still be picked", () => {
       setDatasetFields([
-        { key: "runNumber", relation: "CONTAINS" },
+        { key: "ownField", relation: "CONTAINS" },
         { key: "pid", relation: "CONTAINS" },
         { key: "pid", relation: "CONTAINS" },
       ]);
 
       const keys = getDatasetFields().map(({ key }) => key);
 
-      expect(keys.slice(0, 2)).toEqual(["runNumber", "pid"]);
+      expect(keys.slice(0, 2)).toEqual(["ownField", "pid"]);
       expect(new Set(keys).size).toBe(keys.length);
       expect(keys.length).toBe(DATASET_FIELDS.length + 1);
       expect(getDatasetField("pid").relation).toBe("CONTAINS");
@@ -89,7 +91,7 @@ describe("condition filter fields", () => {
         [
           { key: "runNumber", relation: "CONTAINS" },
           { key: "keywords", relation: "IN" },
-          { key: "sourceFolder", relation: "CONTAINS" },
+          { key: "ownField", relation: "CONTAINS" },
         ],
         { runNumber: "Run Number" },
       );
@@ -97,7 +99,7 @@ describe("condition filter fields", () => {
       expect(getPrefilledFields().map(({ label }) => label)).toEqual([
         "Run Number",
         "Keywords",
-        "sourceFolder",
+        "ownField",
       ]);
     });
 
@@ -333,7 +335,7 @@ describe("condition filter fields", () => {
       ]);
 
       expect(getPrefilledFields()).toEqual([
-        { key: "runNumber", label: "runNumber", relation: "IN" },
+        { key: "runNumber", label: "Run number", relation: "IN" },
       ]);
     });
 
