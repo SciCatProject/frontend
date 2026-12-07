@@ -29,7 +29,7 @@ export class SampleEffects {
       ofType(fromActions.fetchSamplesAction),
       concatLatestFrom(() => this.fullqueryParams$),
       map(([action, params]) => params),
-      mergeMap(({ query, limits }) =>
+      switchMap(({ query, limits }) =>
         this.sampleApi
           .samplesControllerFullqueryV3(
             JSON.stringify(limits),
