@@ -83,6 +83,7 @@ export class AdvancedSearchButtonComponent implements OnInit {
     return withoutSwitchedOff(configs).filter(
       ({ condition }) =>
         !isConditionComplete(condition) &&
+        !!condition.lhs &&
         !isDatasetCondition(condition) &&
         !getDatasetField(`${METADATA_PREFIX}${condition.lhs}`),
     ).length;
