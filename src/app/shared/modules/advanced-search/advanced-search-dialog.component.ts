@@ -109,6 +109,20 @@ const DATE_FORMATS = {
 /** The width of the dialog, narrower windows get 95% of their width. */
 export const DIALOG_WIDTH = "1200px";
 
+/** A field that is not in the field list has its key as the name. */
+const toUnlistedOption = (condition: FilterCondition): FieldOption => ({
+  value: condition.lhs,
+  label: condition.lhs,
+  type: isDateRange(condition)
+    ? "date"
+    : condition.relation === "RANGE"
+      ? "number"
+      : condition.relation === "IN"
+        ? "list"
+        : "text",
+  dataCy: "condition-field-dataset",
+});
+
 /** A new filter is about scientific metadata, the field dropdown has the other fields. */
 const blankDraft = (): ConditionConfig => ({
   condition: {
@@ -145,6 +159,11 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
   readonly datasetFields = this.advanced ? getDatasetFields() : [];
   /** Scientific metadata is one of the fields, it only asks for more once chosen. */
   readonly fieldOptions = getFieldOptions(this.datasetFields);
+  /** The fields of saved filters that are not in the list, the rows still show them. */
+  readonly unlistedOptions = this.data.configs
+    .map(({ condition }) => condition)
+    .filter(isDatasetCondition)
+    .map(toUnlistedOption);
   /** One click starts a new row, the field dropdown has all other fields. */
   readonly rows = signal<Row[]>(this.createRows(this.data.configs));
   // value errors are only shown once the user left the value, not while typing
@@ -411,10 +430,12 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
       : METADATA_FIELD;
   }
 
-  /** The entry of the field dropdown a row shows. */
-  getFieldOption(condition: FilterCondition): FieldOption | undefined {
+  /** The entry of the field list a row shows. */
+  getFieldOption(condition: FilterCondition): FieldOption {
     const value = this.getFieldValue(condition);
-    return this.fieldOptions.find((option) => option.value === value);
+    return [...this.fieldOptions, ...this.unlistedOptions].find(
+      (option) => option.value === value,
+    );
   }
 
   /** A dataset field has one way of matching, shown where the operator would be. */
