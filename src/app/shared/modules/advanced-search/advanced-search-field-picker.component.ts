@@ -42,12 +42,26 @@ export class AdvancedSearchFieldPickerComponent {
     this.trigger.autocompleteDisabled = !allow;
   }
 
+  pick(value: string): void {
+    this.term.set("");
+    if (value !== this.selected.value) {
+      this.fieldChange.emit(value);
+    }
+  }
+
+  /** Selects the name, so typing replaces it. */
   onMousedown(event: MouseEvent): void {
-    this.allowOpen(true);
-    if (event.button === 0 && !this.trigger.panelOpen) {
-      event.preventDefault();
-      this.input.nativeElement.focus();
-      this.input.nativeElement.select();
+    const input = this.input.nativeElement;
+    const isOpen = this.trigger.panelOpen;
+    if (event.button !== 0 || (isOpen && event.target === input)) return;
+
+    event.preventDefault();
+    if (isOpen) {
+      this.trigger.closePanel();
+    } else {
+      input.focus();
+      input.select();
+      this.trigger.openPanel();
     }
   }
 
@@ -64,7 +78,11 @@ export class AdvancedSearchFieldPickerComponent {
   }
 
   onClosed(): void {
-    this.term.set("");
+    const term = this.term().trim().toLowerCase();
+    const typed = this.options.find(
+      ({ label }) => label.toLowerCase() === term,
+    );
     this.input.nativeElement.value = this.selected.label;
+    this.pick(typed?.value ?? this.selected.value);
   }
 }
