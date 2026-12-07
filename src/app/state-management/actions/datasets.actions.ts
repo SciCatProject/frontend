@@ -323,7 +323,7 @@ export const removeDatasetFilterAction = createAction(
 
 export const setScientificConditionsAction = createAction(
   "[Dataset] Set Scientific Conditions",
-  props<{ conditions: FilterCondition[] }>(),
+  props<{ conditions: FilterCondition[]; keepPage?: boolean }>(),
 );
 
 export const clearDatasetsStateAction = createAction("[Dataset] Clear State");

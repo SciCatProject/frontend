@@ -283,10 +283,13 @@ export const selectFullfacetParams = createSelector(
       ...pagination,
     };
     const fields: Record<string, unknown> = restrictFilter(theRest);
-    // the facets only understand conditions on scientific metadata,
+    // the facets only understand plain conditions on scientific metadata,
     // see selectConditionsCountQuery for the other ones
-    if (scientific?.length && isPlainConditionList(scientific)) {
-      fields.scientific = toFacetConditions(scientific);
+    const plain = (scientific ?? []).filter((condition) =>
+      isPlainConditionList([condition]),
+    );
+    if (plain.length) {
+      fields.scientific = toFacetConditions(plain);
     }
     const facets = userFilters
       .filter(
