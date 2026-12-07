@@ -162,6 +162,19 @@ describe("AdvancedSearchDialogComponent", () => {
       expect(component.canApply()).toBeTrue();
     });
 
+    it("should keep the operators of a field that is there twice", () => {
+      const key = "scientificMetadata.temperature";
+      setDatasetFields([
+        { key, relation: "GREATER_THAN", value: 5 },
+        { key, relation: "LESS_THAN", value: 10 },
+      ]);
+      createComponent();
+
+      expect(
+        component.rows().map(({ condition }) => condition.relation),
+      ).toEqual(["GREATER_THAN", "LESS_THAN"]);
+    });
+
     describe("kinds of range", () => {
       const rangeRow = (relation: string, key = "runNumber") => {
         setDatasetFields([{ key, relation } as never]);
