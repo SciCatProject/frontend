@@ -159,19 +159,13 @@
         }
 
         @if (kind === "metadata") {
-          @if (isFixedKey(condition)) {
-            <div class="static-cell cell-key" aria-disabled="true">
-              {{ condition.lhs }}
-            </div>
-          } @else {
-            <advanced-search-key-picker
-              class="cell-key"
-              [source]="keySource"
-              [key]="condition.lhs"
-              [error]="error?.key"
-              (keyChange)="setKey(row.id, $event)"
-            ></advanced-search-key-picker>
-          }
+          <advanced-search-key-picker
+            class="cell-key"
+            [source]="keySource"
+            [key]="condition.lhs"
+            [error]="error?.key"
+            (keyChange)="setKey(row.id, $event)"
+          ></advanced-search-key-picker>
 
           <mat-form-field
             class="cell-op"

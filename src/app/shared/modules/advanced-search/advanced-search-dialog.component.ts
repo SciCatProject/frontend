@@ -13,6 +13,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import {
   ConditionSettingScope,
   FilterCondition,
+  RangeType,
 } from "state-management/models";
 import { ConditionConfig } from "state-management/state/user.store";
 import { UnitsService } from "shared/services/units.service";
@@ -256,6 +257,11 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
       : `${METADATA_PREFIX}${condition.lhs}`;
   }
 
+  private rangeTypeOf(lhs: string): RangeType | undefined {
+    const field = this.advanced && getDatasetField(`${METADATA_PREFIX}${lhs}`);
+    return field ? toConditionRelation(field.relation).rangeType : undefined;
+  }
+
   private isEmptyPrefilled(condition: FilterCondition): boolean {
     const key = this.fieldKeyOf(condition);
     return (
@@ -372,14 +378,6 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
       : METADATA_FIELD;
   }
 
-  isFixedKey(condition: FilterCondition): boolean {
-    return (
-      this.advanced &&
-      this.getKind(condition) === "metadata" &&
-      !!getDatasetField(this.fieldKeyOf(condition))
-    );
-  }
-
   getFieldOption(condition: FilterCondition): FieldOption | undefined {
     const value = this.getFieldValue(condition);
     return this.fieldOptions.find((option) => option.value === value);
@@ -439,6 +437,10 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
   setKey(id: number, lhs: string): void {
     this.patchCondition(id, (condition) => {
       const { unit } = condition;
+      const rangeType = this.rangeTypeOf(lhs);
+      const otherRange =
+        condition.relation === "RANGE" &&
+        getRangeType(condition) !== (rangeType ?? "number");
       const keepUnit =
         this.unitsService.getUnits(lhs).includes(unit) ||
         !this.unitsService.getUnits("").includes(unit);
@@ -447,6 +449,7 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
         lhs,
         unit: keepUnit ? unit : "",
         unitsOptions: undefined,
+        ...(otherRange && { rangeType, rhs: ["", ""] }),
       };
     });
   }
@@ -462,6 +465,7 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
       return {
         ...condition,
         relation,
+        rangeType: isRange ? this.rangeTypeOf(condition.lhs) : undefined,
         rhs: isRange ? ["", ""] : wasRange ? "" : condition.rhs,
       };
     });
