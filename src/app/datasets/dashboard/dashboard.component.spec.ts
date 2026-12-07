@@ -18,6 +18,7 @@ import { of } from "rxjs";
 import {
   changePageAction,
   fetchMetadataKeysAction,
+  prefillFiltersAction,
 } from "state-management/actions/datasets.actions";
 import {
   MockStore as NgrxMockStore,
@@ -140,6 +141,45 @@ describe("DashboardComponent", () => {
 
     it("should not be fetched for the advanced search, it loads its own", () => {
       expect(fetchedOnInit()).toBeFalse();
+    });
+  });
+
+  describe("filters of an old link", () => {
+    const link = { keywords: ["CODA"], text: "beam", skip: 25, limit: 25 };
+
+    const openLink = (searchQuery = {}) => {
+      const dispatch = spyOn(TestBed.inject(Store), "dispatch");
+      fixture = TestBed.createComponent(DashboardComponent);
+      fixture.debugElement.injector.get(ActivatedRoute).queryParams = of({
+        args: JSON.stringify(link),
+        searchQuery: JSON.stringify(searchQuery),
+      });
+      fixture.detectChanges();
+      return dispatch;
+    };
+
+    it("should all be used with the side panel", () => {
+      config.advancedSearchEnabled = false;
+
+      expect(openLink()).toHaveBeenCalledWith(
+        prefillFiltersAction({ values: link }),
+      );
+    });
+
+    it("should leave out what the advanced search cannot show", () => {
+      expect(openLink()).toHaveBeenCalledWith(
+        prefillFiltersAction({ values: { text: "beam", skip: 25, limit: 25 } }),
+      );
+    });
+
+    it("should search the text of the search box again", () => {
+      const searchQuery = { text: "neutron", keywords: ["CODA"] };
+
+      expect(openLink(searchQuery)).toHaveBeenCalledWith(
+        prefillFiltersAction({
+          values: { text: "neutron", skip: 25, limit: 25 },
+        }),
+      );
     });
   });
 
