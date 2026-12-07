@@ -37,4 +37,4 @@ Users do not need to change any personal settings. The option is configured glob
 
 ## Choosing the fields
 
-Which fields the Advanced search offers, the rows its dialog opens with and the filters applied when the page loads are set with `advancedSearchFields`. Without it, or with an empty list, nothing is filled in: the dialog of the datasets page opens without filters, and the user picks from the built-in fields. See [Advanced search fields](advanced-search-fields.md).
+The rows its dialog opens with and the filters applied when the page loads are set with `advancedSearchFields`. Without it, or with an empty list, the dialog of the datasets page opens without filters. Users can always pick any field. See [Advanced search fields](advanced-search-fields.md).
