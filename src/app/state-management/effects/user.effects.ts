@@ -21,7 +21,6 @@ import {
   tap,
   distinctUntilChanged,
   mergeMap,
-  takeWhile,
   concatMap,
 } from "rxjs/operators";
 import { of } from "rxjs";
@@ -473,7 +472,7 @@ export class UserEffects {
     return this.actions$.pipe(
       ofType(fromActions.updateUserSettingsAction),
       concatLatestFrom(() => [this.user$]),
-      takeWhile(([action, user]) => !!user),
+      filter(([action, user]) => !!user),
       switchMap(([{ property }, user]) => {
         const settingsToNest = SETTINGS_CONFIG.map((s) => s.key);
         const propertyKeys = Object.keys(property);
