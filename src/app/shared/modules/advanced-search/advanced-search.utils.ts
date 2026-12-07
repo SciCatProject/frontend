@@ -10,6 +10,7 @@ import {
   METADATA_PREFIX,
   getDatasetField,
   getDatasetFields,
+  getPrefilledFields,
   hasConfiguredFields,
   isMetadataFieldKey,
   toConditionRelation,
@@ -122,6 +123,18 @@ export function withoutSwitchedOff(
   configs: ConditionConfig[],
 ): ConditionConfig[] {
   return configs.filter(({ enabled }) => enabled !== false);
+}
+
+/** Leaves out saved rows without a value of dataset fields that are not in the config. */
+export function withoutUnusedFields(
+  configs: ConditionConfig[],
+): ConditionConfig[] {
+  return configs.filter(
+    ({ condition }) =>
+      !isDatasetCondition(condition) ||
+      splitValues(condition.rhs).length > 0 ||
+      getPrefilledFields().some(({ key }) => key === condition.lhs),
+  );
 }
 
 const isActive = (config: ConditionConfig): boolean =>
