@@ -92,6 +92,20 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
   ) {}
 
+  private getLinkFilters(params: Params): Partial<DatasetFilters> {
+    const filters: Partial<DatasetFilters> = JSON.parse(params.args || "{}");
+    if (this.appConfig.advancedSearchEnabled === false) {
+      return filters;
+    }
+    const shown = ["text", "skip", "limit", "sortField"];
+    const { text } = JSON.parse(params.searchQuery || "{}");
+    return Object.fromEntries(
+      Object.entries({ ...filters, ...(text && { text }) }).filter(([key]) =>
+        shown.includes(key),
+      ),
+    );
+  }
+
   private getFacetFetchKey(): string {
     let loggedIn: boolean;
     let params: unknown;
@@ -247,20 +261,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
           this.store.dispatch(clearBatchAction());
         }
       }),
-    );
-  }
-
-  private getLinkFilters(params: Params): Partial<DatasetFilters> {
-    const filters: Partial<DatasetFilters> = JSON.parse(params.args || "{}");
-    if (this.appConfig.advancedSearchEnabled === false) {
-      return filters;
-    }
-    const shown = ["text", "skip", "limit", "sortField"];
-    const { text } = JSON.parse(params.searchQuery || "{}");
-    return Object.fromEntries(
-      Object.entries({ ...filters, ...(text && { text }) }).filter(([key]) =>
-        shown.includes(key),
-      ),
     );
   }
 
