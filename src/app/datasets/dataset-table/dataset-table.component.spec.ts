@@ -35,6 +35,7 @@ import {
   selectDatasets,
   selectDatasetsInBatch,
   selectSelectedDatasets,
+  selectTextFilter,
 } from "state-management/selectors/datasets.selectors";
 import { selectInstruments } from "state-management/selectors/instruments.selectors";
 import { MatTableModule } from "@angular/material/table";
@@ -335,6 +336,18 @@ describe("DatasetTableComponent", () => {
         setTextFilterAction({ text: "" }),
       );
       expect(dispatchSpy).toHaveBeenCalledWith(fetchDatasetsAction());
+    });
+
+    it("should show the typed text as searched when conditions are applied", () => {
+      const ngrxStore = store as unknown as NgrxMockStore;
+      component.onTextSearchApply("beam");
+      ngrxStore.overrideSelector(selectTextFilter, "neutron");
+      ngrxStore.refreshState();
+      expect(component.appliedText).toBe("beam");
+
+      component.onConditionsApplied([]);
+
+      expect(component.appliedText).toBe("neutron");
     });
 
     it("should clear the text and the advanced filters", () => {
