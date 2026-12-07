@@ -197,6 +197,25 @@ describe("condition filter fields", () => {
       expect(isMetadataFieldKey("scientificMetadata")).toBeFalse();
     });
 
+    it("should list scientific metadata once, also when the config has it", () => {
+      for (const key of [
+        "scientificMetadata",
+        "scientificmetadata",
+        "scientificMetadata.",
+      ]) {
+        setDatasetFields([{ key, relation: "NUMBER_RANGE", value: "1, 2" }], {
+          scientificMetadata: "Scientific Metadata",
+        });
+
+        expect(getFieldOptions(getDatasetFields()).map((o) => o.value))
+          .withContext(key)
+          .toEqual([METADATA_FIELD]);
+        expect(getPrefilledFields().map((field) => [field.key, field.value]))
+          .withContext(key)
+          .toEqual([[METADATA_FIELD, undefined]]);
+      }
+    });
+
     it("should read a range that is written as a text", () => {
       setDatasetFields([
         {

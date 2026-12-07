@@ -9,6 +9,11 @@ export const isMetadataFieldKey = (key: string): boolean =>
   key.slice(0, METADATA_PREFIX.length).toLowerCase() ===
     METADATA_PREFIX.toLowerCase();
 
+const isMetadataField = (key: string): boolean =>
+  [METADATA_FIELD, METADATA_PREFIX].some(
+    (field) => field.toLowerCase() === key.trim().toLowerCase(),
+  );
+
 const toMetadataFieldKey = (key: string): string =>
   `${METADATA_PREFIX}${key.slice(METADATA_PREFIX.length)}`;
 
@@ -127,6 +132,7 @@ const toFieldValue = (
 
 let datasetFields = DATASET_FIELDS;
 let hasConfig = false;
+let prefilledFields: DatasetField[] = [];
 
 /** Config fields are the first rows, all other fields can still be picked. */
 export function setDatasetFields(
@@ -135,6 +141,9 @@ export function setDatasetFields(
 ): void {
   const valid = (Array.isArray(fields) ? fields : []).flatMap((field) => {
     if (!field?.key) return [];
+    if (isMetadataField(field.key)) {
+      return [{ key: METADATA_FIELD, relation: "EQUAL_TO" as FieldRelation }];
+    }
     const metadata = isMetadataFieldKey(field.key);
     if ((field.relation as string) === "RANGE") {
       console.warn(
@@ -165,7 +174,7 @@ export function setDatasetFields(
     key;
 
   hasConfig = valid.length > 0;
-  datasetFields = (valid.length ? valid : DATASET_FIELDS).map(
+  const all = (hasConfig ? valid : DATASET_FIELDS).map(
     ({ key, relation, value, unit }: Partial<DatasetField>) => ({
       key,
       relation,
@@ -174,6 +183,8 @@ export function setDatasetFields(
       ...(unit && { unit }),
     }),
   );
+  prefilledFields = hasConfig ? all : [];
+  datasetFields = all.filter(({ key }) => key !== METADATA_FIELD);
 }
 
 export const getDatasetFields = (): DatasetField[] => datasetFields;
@@ -183,8 +194,7 @@ export const hasConfiguredFields = (): boolean => hasConfig;
 export const getDatasetField = (key: string): DatasetField | undefined =>
   datasetFields.find((field) => field.key === key);
 
-export const getPrefilledFields = (): DatasetField[] =>
-  hasConfig ? datasetFields : [];
+export const getPrefilledFields = (): DatasetField[] => prefilledFields;
 
 export interface FieldOption {
   value: string;
