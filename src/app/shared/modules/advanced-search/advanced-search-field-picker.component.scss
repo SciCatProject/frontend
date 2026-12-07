@@ -16,7 +16,8 @@ mat-form-field {
 }
 
 .field-icon[matPrefix] {
-  margin: 0 8px 0 12px;
+  margin: 0 4px 0 14px;
+  padding: 0;
 }
 
 input {
@@ -29,4 +30,8 @@ input {
 
 .chosen {
   font-weight: 600;
+}
+
+::ng-deep .field-panel.mat-mdc-autocomplete-panel {
+  max-height: 340px;
 }

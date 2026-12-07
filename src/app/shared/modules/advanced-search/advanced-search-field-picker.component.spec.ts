@@ -36,8 +36,7 @@ describe("AdvancedSearchFieldPickerComponent", () => {
   };
 
   const click = () => {
-    input.dispatchEvent(new MouseEvent("mousedown"));
-    input.focus();
+    input.dispatchEvent(new MouseEvent("mousedown", { cancelable: true }));
     input.click();
     fixture.detectChanges();
   };
@@ -66,9 +65,11 @@ describe("AdvancedSearchFieldPickerComponent", () => {
     expect(listed()).toEqual([]);
   });
 
-  it("should list all fields on a click", () => {
+  it("should list all fields on a click and select the name", () => {
     click();
 
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe("Keywords".length);
     expect(listed()).toEqual(options.map(({ label }) => label));
   });
 

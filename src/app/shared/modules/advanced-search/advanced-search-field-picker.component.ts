@@ -42,6 +42,15 @@ export class AdvancedSearchFieldPickerComponent {
     this.trigger.autocompleteDisabled = !allow;
   }
 
+  onMousedown(event: MouseEvent): void {
+    this.allowOpen(true);
+    if (event.button === 0 && !this.trigger.panelOpen) {
+      event.preventDefault();
+      this.input.nativeElement.focus();
+      this.input.nativeElement.select();
+    }
+  }
+
   onKeydown(event: KeyboardEvent): void {
     this.allowOpen(true);
     if (
