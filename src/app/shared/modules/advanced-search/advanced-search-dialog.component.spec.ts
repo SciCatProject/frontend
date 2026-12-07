@@ -17,10 +17,9 @@ import {
   AdvancedSearchDialogData,
 } from "./advanced-search-dialog.component";
 import {
+  DATASET_FIELDS,
   METADATA_FIELD,
-  SIDE_PANEL_FIELDS,
   setDatasetFields,
-  setPrefilledFields,
 } from "./advanced-search.fields";
 
 describe("AdvancedSearchDialogComponent", () => {
@@ -71,6 +70,13 @@ describe("AdvancedSearchDialogComponent", () => {
     fixture.detectChanges();
   };
 
+  /** The dialog without saved filters, with a blank row the user added. */
+  const createWithRow = () => {
+    createComponent();
+    component.addRow();
+    fixture.detectChanges();
+  };
+
   const row = (index = 0) => component.rows()[index];
   const id = (index = 0) => row(index).id;
   const closedWith = () => dialogRef.close.calls.mostRecent().args[0];
@@ -85,8 +91,8 @@ describe("AdvancedSearchDialogComponent", () => {
 
   beforeEach(() => {
     dialogRef.close.calls.reset();
-    // the dialog starts with one empty row, the prefilled fields have their own tests
-    setPrefilledFields([]);
+    // no fields in the config, the prefilled fields have their own tests
+    setDatasetFields();
 
     TestBed.configureTestingModule({
       imports: [AdvancedSearchModule, NoopAnimationsModule],
@@ -316,13 +322,35 @@ describe("AdvancedSearchDialogComponent", () => {
       ]);
     });
 
-    it("should open with the side panel fields without a config", () => {
-      setDatasetFields();
-      createComponent();
+    it("should open without rows when the config has no fields", () => {
+      for (const fields of [undefined, []]) {
+        setDatasetFields(fields);
+        createComponent();
 
-      expect(component.rows().map(({ condition }) => condition.lhs)).toEqual(
-        SIDE_PANEL_FIELDS,
-      );
+        expect(component.rows()).toEqual([]);
+        expect(cells("[data-cy=condition-empty]").length).toBe(1);
+        // the built-in fields can still be picked
+        expect(component.fieldOptions.length).toBe(DATASET_FIELDS.length + 1);
+      }
+    });
+
+    it("should be gone once all rows are removed, unless they are in the config", () => {
+      const removeAll = () => {
+        component.rows().forEach((each) => component.removeRow(each.id));
+        component.apply();
+        expect(closedWith()).toEqual([]);
+      };
+
+      createComponent();
+      removeAll();
+      createComponent();
+      expect(component.rows().length).toBe(3);
+
+      setDatasetFields([]);
+      createWithRow();
+      removeAll();
+      createComponent();
+      expect(component.rows()).toEqual([]);
     });
 
     it("should save the rows without a value too", () => {
@@ -370,8 +398,8 @@ describe("AdvancedSearchDialogComponent", () => {
     });
   });
 
-  it("should start with one empty row that does not block applying", () => {
-    createComponent();
+  it("should add a blank row that does not block applying", () => {
+    createWithRow();
 
     expect(component.rows().length).toBe(1);
     expect(component.getKind(row().condition)).toBe("metadata");
@@ -398,7 +426,7 @@ describe("AdvancedSearchDialogComponent", () => {
   });
 
   describe("kinds of fields", () => {
-    beforeEach(() => createComponent());
+    beforeEach(() => createWithRow());
 
     it("should start a new row on scientific metadata", () => {
       expect(component.getFieldValue(row().condition)).toBe(METADATA_FIELD);
@@ -608,7 +636,7 @@ describe("AdvancedSearchDialogComponent", () => {
     });
 
     it("should say how each kind of dataset field is matched", () => {
-      createComponent();
+      createWithRow();
 
       const operatorOf = (field: string) => {
         component.setField(id(), field);
@@ -818,7 +846,7 @@ describe("AdvancedSearchDialogComponent", () => {
   });
 
   describe("validation", () => {
-    beforeEach(() => createComponent());
+    beforeEach(() => createWithRow());
 
     it("should not apply a range of scientific metadata that is the wrong way round", () => {
       setMetadata(0, "temperature");
@@ -914,7 +942,7 @@ describe("AdvancedSearchDialogComponent", () => {
   });
 
   describe("editing", () => {
-    beforeEach(() => createComponent());
+    beforeEach(() => createWithRow());
 
     it("should reset the value when switching to and from a range", () => {
       setMetadata(0, "temperature");
@@ -958,7 +986,7 @@ describe("AdvancedSearchDialogComponent", () => {
   describe("keeping edits", () => {
     it("should tell the host about edits but not about the rows it opened with", () => {
       const draftChange = jasmine.createSpy("draftChange");
-      createComponent([], "dataset", true, draftChange);
+      createComponent([saved()], "dataset", true, draftChange);
       expect(draftChange).not.toHaveBeenCalled();
 
       setMetadata(0, "temperature");
@@ -972,7 +1000,7 @@ describe("AdvancedSearchDialogComponent", () => {
 
   describe("applying", () => {
     it("should close with the normalized conditions and without empty rows", () => {
-      createComponent();
+      createWithRow();
       setMetadata(0, "temperature");
       component.set(id(), { rhs: "5" });
       component.set(id(), { unit: "celsius" });
@@ -1001,7 +1029,7 @@ describe("AdvancedSearchDialogComponent", () => {
     });
 
     it("should convert the bounds of a range", () => {
-      createComponent();
+      createWithRow();
       setMetadata(0, "temperature");
       component.setRelation(id(), "RANGE");
       component.setBound(id(), 1, "9");
@@ -1012,7 +1040,7 @@ describe("AdvancedSearchDialogComponent", () => {
     });
 
     it("should close with the values of a dataset field as a list", () => {
-      createComponent();
+      createWithRow();
       component.setField(id(), "keywords");
       component.set(id(), { rhs: "beam, test" });
 
@@ -1028,7 +1056,7 @@ describe("AdvancedSearchDialogComponent", () => {
     });
 
     it("should close with exclude only on the filters that have it", () => {
-      createComponent();
+      createWithRow();
       setMetadata(0, "temperature");
       component.set(id(), { rhs: "5" });
       component.addRow();

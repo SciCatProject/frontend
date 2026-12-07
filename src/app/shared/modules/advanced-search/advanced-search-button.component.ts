@@ -29,6 +29,7 @@ import {
   isDatasetCondition,
   toActiveConditions,
   withoutSwitchedOff,
+  withoutUnusedFields,
 } from "./advanced-search.utils";
 
 /** "Advanced search" button, it owns the saved filters and opens the dialog. */
@@ -89,11 +90,12 @@ export class AdvancedSearchButtonComponent implements OnInit {
 
   /**
    * Opens the dialog, with the edits that were not applied if there are any. A filter that older
-   * settings switched off is left out, one that has no value yet is shown to be filled in.
+   * settings switched off is left out, one that has no value yet is shown to be filled in. An
+   * empty row of a dataset field is only shown when the field is in the config.
    */
   open(configs: ConditionConfig[], highlight?: ConditionConfig): void {
     const draft = this.draft();
-    const shown = withoutSwitchedOff(configs);
+    const shown = withoutUnusedFields(withoutSwitchedOff(configs));
     // the position of a saved filter is not the one in edits
     const highlightIndex = draft ? -1 : shown.indexOf(highlight);
 
@@ -114,7 +116,13 @@ export class AdvancedSearchButtonComponent implements OnInit {
         },
         width: DIALOG_WIDTH,
         maxWidth: "95vw",
-        autoFocus: highlightIndex >= 0 ? false : "[data-cy=condition-field]",
+        // the first row, or the button to add one when a dataset dialog opens without rows
+        autoFocus:
+          highlightIndex >= 0
+            ? false
+            : this.scope === "dataset"
+              ? "[data-cy=condition-field], [data-cy=condition-add]"
+              : "[data-cy=condition-field]",
       })
       .afterClosed()
       .subscribe((result) => {

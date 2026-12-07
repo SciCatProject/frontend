@@ -279,8 +279,8 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
   }
 
   /**
-   * The saved filters, without them an empty row for every prefilled field (samples and
-   * visitors without saved filters start with the fields of the config).
+   * The saved filters, without them a row for every field of the config. Datasets without
+   * configured fields start with no rows, samples with a blank one.
    */
   private createRows(configs: ConditionConfig[]): Row[] {
     const drafts = configs.length
@@ -295,11 +295,9 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
               },
             }),
           )
-        : [];
+        : [blankDraft()];
 
-    return (drafts.length ? drafts : [blankDraft()]).map((draft) =>
-      this.createRow(draft),
-    );
+    return drafts.map((draft) => this.createRow(draft));
   }
 
   private createRow(draft: ConditionConfig): Row {
