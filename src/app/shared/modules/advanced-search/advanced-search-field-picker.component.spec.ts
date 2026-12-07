@@ -36,7 +36,9 @@ describe("AdvancedSearchFieldPickerComponent", () => {
   };
 
   const click = () => {
-    input.dispatchEvent(new MouseEvent("mousedown", { cancelable: true }));
+    input.dispatchEvent(
+      new MouseEvent("mousedown", { cancelable: true, bubbles: true }),
+    );
     input.click();
     fixture.detectChanges();
   };
@@ -71,6 +73,35 @@ describe("AdvancedSearchFieldPickerComponent", () => {
     expect(input.selectionStart).toBe(0);
     expect(input.selectionEnd).toBe("Keywords".length);
     expect(listed()).toEqual(options.map(({ label }) => label));
+  });
+
+  it("should open and close the list with the arrow icon", () => {
+    const icon = fixture.nativeElement.querySelector(".dropdown-icon");
+    const clickIcon = () => {
+      icon.dispatchEvent(
+        new MouseEvent("mousedown", { cancelable: true, bubbles: true }),
+      );
+      icon.click();
+      fixture.detectChanges();
+    };
+
+    // also when the dialog already put the cursor in the field
+    input.focus();
+    clickIcon();
+    expect(listed().length).toBe(options.length);
+
+    clickIcon();
+    expect(listed()).toEqual([]);
+  });
+
+  it("should take the whole name of a field without Enter", async () => {
+    input.focus();
+    await type("run number");
+
+    input.blur();
+    document.body.click();
+
+    expect(changed).toHaveBeenCalledOnceWith("runNumber");
   });
 
   it("should open the list with the arrow keys", () => {

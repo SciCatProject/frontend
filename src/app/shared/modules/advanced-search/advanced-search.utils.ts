@@ -7,6 +7,7 @@ import {
 } from "state-management/models";
 import { ConditionConfig } from "state-management/state/user.store";
 import {
+  DatasetField,
   METADATA_FIELD,
   METADATA_PREFIX,
   getDatasetField,
@@ -246,6 +247,26 @@ export function toActiveConditions(
   );
 }
 
+/** The condition a field of the config starts with. */
+export function fieldToCondition({
+  key,
+  relation: fieldRelation,
+  value,
+  unit,
+}: DatasetField): FilterCondition {
+  // scientific metadata without a key is a blank row
+  const metadata = key === METADATA_FIELD || isMetadataFieldKey(key);
+  const { relation, rangeType } = toConditionRelation(fieldRelation);
+  return {
+    lhs: metadata ? key.slice(METADATA_PREFIX.length) : key,
+    relation,
+    rhs: value ?? (relation === "RANGE" ? ["", ""] : ""),
+    unit: unit ?? "",
+    source: metadata ? "scientificMetadata" : "dataset",
+    ...(rangeType && { rangeType }),
+  };
+}
+
 /**
  * The fields of the config as conditions, when at least one of them has a value. They are the
  * filters of a user who has none saved: the ones with a value are applied, the others are rows
@@ -257,21 +278,7 @@ export function getConfiguredConditions(): ConditionConfig[] {
     return [];
   }
 
-  return fields.map(({ key, relation: fieldRelation, value, unit }) => {
-    // scientific metadata without a key is a blank row
-    const metadata = key === METADATA_FIELD || isMetadataFieldKey(key);
-    const { relation, rangeType } = toConditionRelation(fieldRelation);
-    return {
-      condition: {
-        lhs: metadata ? key.slice(METADATA_PREFIX.length) : key,
-        relation,
-        rhs: value ?? (relation === "RANGE" ? ["", ""] : ""),
-        unit: unit ?? "",
-        source: metadata ? "scientificMetadata" : "dataset",
-        ...(rangeType && { rangeType }),
-      },
-    };
-  });
+  return fields.map((field) => ({ condition: fieldToCondition(field) }));
 }
 
 /** Short readable form, used for the chips: `temperature ≥ 20 celsius`. */
@@ -316,16 +323,13 @@ export function convertToSIUnit(
   unit: string,
 ): { value: number; siUnit: string } {
   try {
-    const sourceQuantity = Math.unit(rhs, unit);
+    // the same conversion as the backend, which also knows Å
+    const source = unit.normalize("NFC").replace("Å", "angstrom");
+    const si = Math.unit(rhs, source)
+      .to(Math.unit(source).toSI().toJSON().unit)
+      .toJSON();
 
-    const siQuantity = sourceQuantity.toSI();
-    const siValue = siQuantity.value;
-
-    const siString = siQuantity.toString();
-
-    const siUnit = siString.replace(/^[\d.\s]+/, "").trim();
-
-    return { value: siValue, siUnit };
+    return { value: Number(si.value), siUnit: si.unit };
   } catch (error) {
     console.warn(
       `Could not convert unit "${unit}" for parameter "${lhs}": ${error}`,

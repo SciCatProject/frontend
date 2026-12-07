@@ -174,3 +174,23 @@ describe("AdminConfigEditComponent datafiles action conditions", () => {
     expect(action.config.datafilesActions[0].disabled).toBeUndefined();
   });
 });
+
+describe("AdminConfigEditComponent advanced search values", () => {
+  const { withTextValue } = AdminConfigEditComponent.prototype;
+
+  it("should show numbers and lists as text", () => {
+    const toText = (value: unknown) => withTextValue({ value }).value;
+
+    expect(toText(5)).toBe("5");
+    expect(toText(["beam", "test"])).toBe("beam, test");
+    expect(toText([1, 200])).toBe("1, 200");
+    expect(toText("beam")).toBe("beam");
+    expect(toText(undefined)).toBeUndefined();
+  });
+
+  it("should keep a list that has a comma in a value", () => {
+    const field = { value: ["neutron, polarised"] };
+
+    expect(withTextValue(field)).toBe(field);
+  });
+});
