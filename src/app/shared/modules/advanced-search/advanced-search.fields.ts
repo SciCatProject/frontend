@@ -121,6 +121,11 @@ export const DATASET_FIELDS: DatasetField[] = [
   { key: "description", label: "Description", relation: "CONTAINS" },
 ];
 
+const isEmptyValue = (value: DatasetField["value"]): boolean =>
+  (Array.isArray(value) ? value : [value]).every(
+    (item) => !String(item ?? "").trim(),
+  );
+
 const toFieldValue = (
   relation: FieldRelation,
   value: DatasetField["value"],
@@ -162,7 +167,14 @@ export function setDatasetFields(
     const { unit } = field;
     const key = metadata ? toMetadataFieldKey(field.key) : field.key;
     return [
-      { key, relation, value: toFieldValue(relation, field.value), unit },
+      {
+        key,
+        relation,
+        value: isEmptyValue(field.value)
+          ? undefined
+          : toFieldValue(relation, field.value),
+        unit,
+      },
     ];
   });
   const labelOf = (key: string): string =>

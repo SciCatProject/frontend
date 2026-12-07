@@ -227,15 +227,13 @@ export function toActiveConditions(
 }
 
 export function getConfiguredConditions(): ConditionConfig[] {
-  const fields = getPrefilledFields().filter(
-    ({ key }) => key !== METADATA_FIELD,
-  );
+  const fields = getPrefilledFields();
   if (!fields.some(({ value }) => value !== undefined)) {
     return [];
   }
 
   return fields.map(({ key, relation: fieldRelation, value, unit }) => {
-    const metadata = isMetadataFieldKey(key);
+    const metadata = key === METADATA_FIELD || isMetadataFieldKey(key);
     const { relation, rangeType } = toConditionRelation(fieldRelation);
     return {
       condition: {

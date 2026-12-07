@@ -336,6 +336,23 @@ describe("condition filter utils", () => {
   describe("getConfiguredConditions", () => {
     afterEach(() => setDatasetFields());
 
+    it("should keep the blank row of scientific metadata next to a field with a value", () => {
+      setDatasetFields([
+        { key: "scientificMetadata" },
+        { key: "keywords", relation: "IN", value: "beam" },
+      ]);
+
+      const configs = getConfiguredConditions();
+
+      expect(configs.map((config) => config.condition.lhs)).toEqual([
+        "",
+        "keywords",
+      ]);
+      expect(configs[0].condition.source).toBe("scientificMetadata");
+      expect(toActiveConditions(configs).length).toBe(1);
+      setDatasetFields();
+    });
+
     it("should be empty without fields of the config or without a value", () => {
       expect(getConfiguredConditions()).toEqual([]);
 
