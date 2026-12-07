@@ -71,7 +71,17 @@ A `key` that is not a field of the dataset makes the backend reject the query, a
 
 ### Scientific metadata
 
-A metadata key is written with the prefix `scientificMetadata.` and the key after it. A dot goes one level down, so a nested key is written with dots:
+**Scientific metadata** is always in the field list, once, and a user can add as many filters with it as they like. To offer nothing else, list it without a key:
+
+```json
+"advancedSearchFields": {
+  "datasets": [{ "key": "scientificMetadata" }]
+}
+```
+
+The dialog then opens with one blank row, where the user picks the key. List it again for another blank row. `relation`, `value` and `unit` are not used for this entry.
+
+To open with a certain metadata key, write the key as well. A metadata key is written with the prefix `scientificMetadata.` and the key after it. A dot goes one level down, so a nested key is written with dots:
 
 | Stored in the dataset                                      | `key` in the configuration             |
 | ---------------------------------------------------------- | -------------------------------------- |
