@@ -54,6 +54,7 @@ export interface AdvancedSearchDialogData {
 
 interface Row extends ConditionConfig {
   id: number;
+  invalidDates?: [boolean, boolean];
 }
 
 interface RowError {
@@ -72,7 +73,10 @@ const toDraft = ({ condition }: ConditionConfig): ConditionConfig => {
       rhs:
         condition.relation === "RANGE"
           ? [String(min ?? ""), String(max ?? "")]
-          : getText(condition.rhs),
+          : condition.relation === "IN" && Array.isArray(condition.rhs)
+            ? // a list stays one until it is edited, a value can have a comma
+              condition.rhs
+            : getText(condition.rhs),
     },
   };
 };
@@ -120,6 +124,7 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
   readonly advanced = this.data.scope === "dataset";
   readonly relationOptions = RELATION_OPTIONS;
   readonly isDateRange = isDateRange;
+  readonly getText = getText;
   readonly fieldTypes = FIELD_TYPES;
   readonly fieldGuide = FIELD_GUIDE;
   readonly unitsEnabled = this.data.unitsEnabled;
@@ -133,7 +138,12 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
     const rows = this.rows();
     const errors = new Map<number, RowError>();
 
-    for (const { id, condition } of rows) {
+    for (const { id, condition, invalidDates } of rows) {
+      if (invalidDates?.includes(true) && isDateRange(condition)) {
+        errors.set(id, { value: DATE_HELP });
+        continue;
+      }
+
       const hasKey = !!condition.lhs.trim();
       const isBlank = !hasKey && !this.hasValue(condition);
       if (isBlank || this.isEmptyPrefilled(condition)) continue;
@@ -335,9 +345,14 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
     change: (condition: FilterCondition) => FilterCondition,
   ): void {
     this.rows.update((rows) =>
-      rows.map((row) =>
-        row.id === id ? { ...row, condition: change(row.condition) } : row,
-      ),
+      rows.map((row) => {
+        if (row.id !== id) return row;
+        const condition = change(row.condition);
+        // a new value clears the date errors
+        return condition.rhs === row.condition.rhs
+          ? { ...row, condition }
+          : { ...row, condition, invalidDates: undefined };
+      }),
     );
   }
 
@@ -421,6 +436,21 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
     this.patchCondition(id, (condition) => ({ ...condition, ...change }));
   }
 
+  setKey(id: number, lhs: string): void {
+    this.patchCondition(id, (condition) => {
+      const { unit } = condition;
+      const keepUnit =
+        this.unitsService.getUnits(lhs).includes(unit) ||
+        !this.unitsService.getUnits("").includes(unit);
+      return {
+        ...condition,
+        lhs,
+        unit: keepUnit ? unit : "",
+        unitsOptions: undefined,
+      };
+    });
+  }
+
   setField(id: number, field: string): void {
     this.patchCondition(id, (condition) => this.withField(condition, field));
   }
@@ -443,8 +473,24 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
     return this.dates.get(value);
   }
 
-  setDate(id: number, index: 0 | 1, date: DateTime | null): void {
-    this.setBound(id, index, date?.toISODate() ?? "");
+  setDate(id: number, index: 0 | 1, date: DateTime | null, typed = ""): void {
+    const { invalidDates } = this.rows().find((row) => row.id === id);
+    const isInvalid = !date && !!typed.trim();
+    if (!isInvalid) {
+      this.setBound(id, index, date?.toISODate() ?? "");
+    }
+
+    const [from, to] = invalidDates ?? [false, false];
+    this.rows.update((rows) =>
+      rows.map((row) =>
+        row.id === id
+          ? {
+              ...row,
+              invalidDates: index === 0 ? [isInvalid, to] : [from, isInvalid],
+            }
+          : row,
+      ),
+    );
   }
 
   setBound(id: number, index: 0 | 1, value: string): void {

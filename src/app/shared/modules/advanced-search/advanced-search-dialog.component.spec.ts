@@ -144,7 +144,7 @@ describe("AdvancedSearchDialogComponent", () => {
       ]);
       createComponent();
 
-      expect(row(0).condition.rhs).toBe("neutron, beam");
+      expect(row(0).condition.rhs).toEqual(["neutron", "beam"]);
       expect(row(1).condition.rhs).toEqual(["2026-01-01", ""]);
       const { condition } = row(2);
       expect(condition).toEqual(
@@ -284,7 +284,7 @@ describe("AdvancedSearchDialogComponent", () => {
       expect(
         component.rows().map(({ condition }) => [condition.lhs, condition.rhs]),
       ).toEqual([
-        ["keywords", "neutron"],
+        ["keywords", ["neutron"]],
         ["pid", ""],
         ["creationTime", ["2026-01-01", ""]],
       ]);
@@ -415,8 +415,17 @@ describe("AdvancedSearchDialogComponent", () => {
   it("should show the list of a dataset field as text", () => {
     createComponent([savedDatasetField()]);
 
-    expect(row().condition.rhs).toBe("beam, test");
+    const [input] = cells("[data-cy=condition-value]") as HTMLInputElement[];
+    expect(input.value).toBe("beam, test");
     expect(component.getKind(row().condition)).toBe("dataset");
+  });
+
+  it("should keep a saved list value that has a comma", () => {
+    createComponent([savedDatasetField({ rhs: ["neutron, polarised"] })]);
+
+    component.apply();
+
+    expect(closedWith()[0].condition.rhs).toEqual(["neutron, polarised"]);
   });
 
   describe("kinds of fields", () => {
@@ -516,6 +525,58 @@ describe("AdvancedSearchDialogComponent", () => {
 
       component.setBound(id(), 1, "2026-03-01");
       expect(component.canApply()).toBeTrue();
+    });
+
+    describe("a text that is not a date", () => {
+      const type = (name: string, text: string) => {
+        const [input] = cells(`[data-cy=${name}]`) as HTMLInputElement[];
+        input.value = text;
+        input.dispatchEvent(new Event("input"));
+        input.dispatchEvent(new Event("change"));
+        fixture.detectChanges();
+        return input;
+      };
+
+      beforeEach(() => {
+        component.setField(id(), "creationTime");
+        fixture.detectChanges();
+      });
+
+      it("should block applying instead of dropping that date", () => {
+        type("condition-date-from", "2026-01-01");
+        expect(component.canApply()).toBeTrue();
+
+        const to = type("condition-date-to", "2026-13-40");
+        expect(component.canApply()).toBeFalse();
+        expect(component.firstError()).toContain("yyyy-mm-dd");
+        expect(to.value).toBe("2026-13-40");
+
+        type("condition-date-to", "2026-02-01");
+        expect(component.canApply()).toBeTrue();
+        expect(row().condition.rhs).toEqual(["2026-01-01", "2026-02-01"]);
+      });
+
+      it("should keep the text when there was a date, and take an empty one as no date", () => {
+        type("condition-date-from", "2026-01-01");
+        type("condition-date-to", "2026-02-01");
+
+        const to = type("condition-date-to", "abc");
+        expect(to.value).toBe("abc");
+        expect(component.canApply()).toBeFalse();
+
+        type("condition-date-to", "");
+        expect(component.canApply()).toBeTrue();
+        expect(row().condition.rhs).toEqual(["2026-01-01", ""]);
+      });
+
+      it("should be forgotten when the row gets another field", () => {
+        type("condition-date-from", "abc");
+        component.setField(id(), "keywords");
+        component.setField(id(), "creationTime");
+        component.setBound(id(), 0, "2026-01-01");
+
+        expect(component.canApply()).toBeTrue();
+      });
     });
 
     it("should apply creation time with one date", () => {
@@ -736,6 +797,21 @@ describe("AdvancedSearchDialogComponent", () => {
       );
     });
 
+    it("should not keep a unit of another kind when the key changes", () => {
+      createComponent([saved()]);
+
+      component.setKey(id(), "temp");
+      expect(row().condition.unit).toBe("celsius");
+
+      component.setKey(id(), "pressure");
+      expect(row().condition.unit).toBe("");
+      expect(row().condition.rhs).toBe("5");
+
+      component.set(id(), { unit: "mbar" });
+      component.setKey(id(), "length");
+      expect(row().condition.unit).toBe("mbar");
+    });
+
     it("should apply a value without a unit", () => {
       createComponent([saved()]);
       component.set(id(), { unit: "" });
@@ -828,6 +904,7 @@ describe("AdvancedSearchDialogComponent", () => {
       createComponent([mk("a")]);
       const added = jasmine.createSpy("scrollIntoView");
       Element.prototype.scrollIntoView = added;
+      const focused = spyOn(HTMLElement.prototype, "focus");
 
       component.addRow();
       fixture.detectChanges();
@@ -836,6 +913,9 @@ describe("AdvancedSearchDialogComponent", () => {
       const [, second] = cells("[data-cy=condition-row]");
       expect(added).toHaveBeenCalled();
       expect(second.getAttribute("data-row-id")).toBe(String(id(1)));
+      expect(focused.calls.mostRecent().object).toBe(
+        second.querySelector("[data-cy=condition-field]"),
+      );
     }));
   });
 

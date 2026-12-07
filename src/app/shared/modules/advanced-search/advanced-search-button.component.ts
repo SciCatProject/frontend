@@ -107,9 +107,7 @@ export class AdvancedSearchButtonComponent implements OnInit {
         autoFocus:
           highlightIndex >= 0
             ? false
-            : this.scope === "dataset"
-              ? "[data-cy=condition-field], [data-cy=condition-add]"
-              : "[data-cy=condition-field]",
+            : "[data-cy=condition-field], [data-cy=condition-key], [data-cy=condition-add]",
       })
       .afterClosed()
       .subscribe((result) => {

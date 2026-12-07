@@ -169,7 +169,7 @@
               [source]="keySource"
               [key]="condition.lhs"
               [error]="error?.key"
-              (keyChange)="set(row.id, { lhs: $event })"
+              (keyChange)="setKey(row.id, $event)"
             ></advanced-search-key-picker>
           }
 
@@ -209,7 +209,7 @@
                 autocomplete="off"
                 aria-label="Value"
                 [placeholder]="getValuePlaceholder(condition)"
-                [value]="condition.rhs"
+                [value]="getText(condition.rhs)"
                 (input)="set(row.id, { rhs: $any($event.target).value })"
                 (blur)="markTouched(row.id)"
                 data-cy="condition-value"
@@ -276,7 +276,14 @@
                   placeholder="yyyy-mm-dd"
                   aria-label="Start date"
                   [value]="toDate(condition.rhs[0])"
-                  (dateChange)="setDate(row.id, 0, $event.value)"
+                  (dateChange)="
+                    setDate(
+                      row.id,
+                      0,
+                      $event.value,
+                      $any($event.targetElement).value
+                    )
+                  "
                   (blur)="markTouched(row.id)"
                   data-cy="condition-date-from"
                 />
@@ -285,7 +292,14 @@
                   placeholder="yyyy-mm-dd"
                   aria-label="End date"
                   [value]="toDate(condition.rhs[1])"
-                  (dateChange)="setDate(row.id, 1, $event.value)"
+                  (dateChange)="
+                    setDate(
+                      row.id,
+                      1,
+                      $event.value,
+                      $any($event.targetElement).value
+                    )
+                  "
                   (blur)="markTouched(row.id)"
                   data-cy="condition-date-to"
                 />
