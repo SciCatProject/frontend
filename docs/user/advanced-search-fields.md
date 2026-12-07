@@ -42,7 +42,7 @@ Each entry of the list is one field:
 | `value`    | no                      | The value the field starts with. A field with a value is a filter as soon as the page loads, an empty value is the same as none |
 | `unit`     | no                      | Scientific metadata only: the unit of the value                                                                                 |
 
-The order of the list is the order of the rows in the dialog. The field list starts with these fields in the same order, each of them once. A field that is not built in, such as `runNumber`, is added to the field list this way.
+The order of the list is the order of the rows in the dialog. The field list starts with these fields in the same order, each of them once. A field that is not built in is added to the field list this way.
 
 ### Dataset fields
 
@@ -140,7 +140,7 @@ A scientific metadata field always shows its key, for example `detector.distance
 
 When `advancedSearchFields` is missing, `datasets` is an empty list (`[]`), or none of its entries is valid:
 
-- **field list:** the built-in fields, as always: PID, Group, Keywords, Proposal IDs, Sample IDs, Instrument IDs, Type, Creation time, Start time, End time, Location, Dataset name, Owner, Description
+- **field list:** the built-in fields, as always. These are all fields of a dataset that can be searched (`DATASET_FIELDS` in `advanced-search.fields.ts`): texts, lists, dates and numbers
 - **rows of the dialog:** none, the dialog opens empty and the user adds filters with **Add filter**
 
 An entry without `key`, or a dataset field with a `relation` other than `CONTAINS`, `IN`, `DATE_RANGE` or `NUMBER_RANGE`, is left out.
