@@ -281,6 +281,17 @@ describe("condition filter utils", () => {
       expect(kept()).toEqual(["keywords", "temperature"]);
     });
 
+    it("should leave out scientific metadata that was saved as a dataset field", () => {
+      setDatasetFields([{ key: "scientificMetadata" }]);
+      const lhs = "scientificMetadata";
+
+      expect(
+        withoutUnusedFields([
+          { condition: datasetCondition({ lhs, rhs: "" }) },
+        ]),
+      ).toEqual([]);
+    });
+
     it("should keep the empty fields of the config", () => {
       setDatasetFields([{ key: "pid", relation: "IN" }]);
 
