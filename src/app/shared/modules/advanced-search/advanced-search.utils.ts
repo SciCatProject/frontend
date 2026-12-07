@@ -87,9 +87,8 @@ export const getText = (rhs: FilterCondition["rhs"]): string =>
   Array.isArray(rhs) ? rhs.join(", ") : String(rhs ?? "");
 
 export function splitValues(rhs: FilterCondition["rhs"]): string[] {
-  return getText(rhs)
-    .split(",")
-    .map((value) => value.trim())
+  return (Array.isArray(rhs) ? rhs : getText(rhs).split(","))
+    .map((value) => String(value ?? "").trim())
     .filter(Boolean);
 }
 

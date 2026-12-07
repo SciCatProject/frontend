@@ -48,6 +48,9 @@ describe("condition filter utils", () => {
 
     it("should keep a list as it is", () => {
       expect(splitValues(["a", "b"])).toEqual(["a", "b"]);
+      expect(splitValues(["neutron, polarised", " "])).toEqual([
+        "neutron, polarised",
+      ]);
     });
   });
 
