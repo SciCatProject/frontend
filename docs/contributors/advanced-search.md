@@ -31,6 +31,8 @@ Both filters work on the same state. The applied conditions are `filters.scienti
 
 The predefined conditions of the configuration (`defaultDatasetsListSettings.conditions`, `defaultSamplesListSettings.conditions`) are only read when the advanced search is off, see `fetchUserSettings$` and `loadDefaultSettings$` in `user.effects.ts`.
 
+The datasets dialog opens with the saved filters, without them with a row for each field of `advancedSearchFields` (`getPrefilledFields` in `advanced-search.fields.ts`). Without configured fields it opens with no rows, the field list then has the built-in `DATASET_FIELDS`. Empty rows are saved with the filters, `withoutUnusedFields` leaves out the ones of dataset fields that are not in the configuration. The samples dialog has no configured fields and opens with one blank row.
+
 A keyword clicked on a dataset page becomes the saved advanced filter `keywords`, shown as a chip, when the advanced filter is on. With the old filter it is added to the side filters, see `onClickKeyword` in `dataset-detail.component.ts`.
 
 The side column of the datasets dashboard stays with the advanced filter when the Create Dataset card or the shopping cart card (`shoppingCartOnHeader: false`) is shown to a logged-in user.
@@ -50,6 +52,8 @@ Relevant files:
 
 - `dashboard.component.spec.ts`, "side filter": the panel when the advanced filter is off, no panel otherwise.
 - `dataset-table.component.spec.ts`, "advanced search": shown when it is on, gone when it is off.
+- `advanced-search-dialog.component.spec.ts`, "prefilled fields": the rows the dialog opens with, with and without configured fields.
+- `cypress/e2e/datasets/datasets-advanced-search.cy.js`: the advanced search on the datasets page, end to end.
 - `datasets-filter.component.spec.ts` and `sample-dashboard.component.spec.ts`, "old condition filter": adding and removing a condition.
 
 The configuration is read once when the application starts. Changing it afterwards does not update an application that is already loaded.

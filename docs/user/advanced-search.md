@@ -31,9 +31,10 @@ If `advancedSearchEnabled` is not configured, the side panel and the old conditi
 - Filters that only the side panel has, such as My data and Public data, are not available with the advanced filter.
 - The predefined conditions of the configuration (`conditions` in `defaultDatasetsListSettings` and `defaultSamplesListSettings`) are for the old condition filter only. The Advanced search does not use them, it has its own fields and start values, see below.
 - Both filters save the user's conditions in the same place. Filters on dataset fields and filters with Exclude are made by the Advanced search only, the old condition filter does not understand them.
+- A keyword clicked on a dataset page becomes a **Keywords** filter of the Advanced search, shown above the table. It replaces the other filters.
 
 Users do not need to change any personal settings. The option is configured globally by the facility and applies to all users.
 
 ## Choosing the fields
 
-Which fields the Advanced search offers, the rows its dialog opens with and the filters applied when the page loads are set with `advancedSearchFields`. See [Advanced search fields](advanced-search-fields.md).
+Which fields the Advanced search offers, the rows its dialog opens with and the filters applied when the page loads are set with `advancedSearchFields`. Without it, or with an empty list, nothing is filled in: the dialog of the datasets page opens without filters, and the user picks from the built-in fields. See [Advanced search fields](advanced-search-fields.md).
