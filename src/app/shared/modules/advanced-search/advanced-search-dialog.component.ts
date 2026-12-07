@@ -13,6 +13,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import {
   ConditionSettingScope,
   FilterCondition,
+  RangeType,
 } from "state-management/models";
 import { ConditionConfig } from "state-management/state/user.store";
 import { UnitsService } from "shared/services/units.service";
@@ -279,6 +280,12 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
       : `${METADATA_PREFIX}${condition.lhs}`;
   }
 
+  /** What a range of a metadata key compares: what the config says for that key, else numbers. */
+  private rangeTypeOf(lhs: string): RangeType | undefined {
+    const field = this.advanced && getDatasetField(`${METADATA_PREFIX}${lhs}`);
+    return field ? toConditionRelation(field.relation).rangeType : undefined;
+  }
+
   /** A prefilled field without a value is not a filter yet, it is saved but not an error. */
   private isEmptyPrefilled(condition: FilterCondition): boolean {
     const key = this.fieldKeyOf(condition);
@@ -322,7 +329,7 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
   ): FilterCondition {
     const datasetField = getDatasetField(field);
 
-    // a field of scientific metadata of the config: the key is set, the operator can change
+    // a field of scientific metadata of the config, the row starts with its key and operator
     if (datasetField && isMetadataFieldKey(datasetField.key)) {
       const { relation, rangeType } = toConditionRelation(
         datasetField.relation,
@@ -404,15 +411,6 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
       : METADATA_FIELD;
   }
 
-  /** The key of scientific metadata is part of the field of the config, it can't be changed. */
-  isFixedKey(condition: FilterCondition): boolean {
-    return (
-      this.advanced &&
-      this.getKind(condition) === "metadata" &&
-      !!getDatasetField(this.fieldKeyOf(condition))
-    );
-  }
-
   /** The entry of the field dropdown a row shows. */
   getFieldOption(condition: FilterCondition): FieldOption | undefined {
     const value = this.getFieldValue(condition);
@@ -479,6 +477,11 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
   setKey(id: number, lhs: string): void {
     this.patchCondition(id, (condition) => {
       const { unit } = condition;
+      const rangeType = this.rangeTypeOf(lhs);
+      // a range of dates does not fit a key with numbers, and the other way round
+      const otherRange =
+        condition.relation === "RANGE" &&
+        getRangeType(condition) !== (rangeType ?? "number");
       const keepUnit =
         this.unitsService.getUnits(lhs).includes(unit) ||
         !this.unitsService.getUnits("").includes(unit);
@@ -487,6 +490,7 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
         lhs,
         unit: keepUnit ? unit : "",
         unitsOptions: undefined,
+        ...(otherRange && { rangeType, rhs: ["", ""] }),
       };
     });
   }
@@ -503,6 +507,7 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
       return {
         ...condition,
         relation,
+        rangeType: isRange ? this.rangeTypeOf(condition.lhs) : undefined,
         rhs: isRange ? ["", ""] : wasRange ? "" : condition.rhs,
       };
     });

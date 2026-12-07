@@ -257,6 +257,16 @@ describe("AdvancedSearchButtonComponent", () => {
       expect(find("[data-cy=condition-count]").textContent).toBe("1");
     });
 
+    it("should not wait for a blank row of scientific metadata", () => {
+      setDatasetFields([
+        { key: "scientificMetadata" },
+        { key: "keywords", relation: "IN", value: "beam" },
+      ]);
+
+      expect(component.getWaiting(getConfiguredConditions())).toBe(0);
+      setDatasetFields();
+    });
+
     it("should not wait for a field of scientific metadata of the config", () => {
       setDatasetFields([{ key: "scientificMetadata.humidity" }]);
       const empty = withoutValue("humidity");

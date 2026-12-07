@@ -250,6 +250,24 @@ describe("condition filter fields", () => {
       ]);
     });
 
+    it("should take an empty value as none, the admin form saves them", () => {
+      for (const value of ["", "  ", [], ["", ""], null]) {
+        setDatasetFields([{ key: "keywords", relation: "IN", value }]);
+
+        expect("value" in getPrefilledFields()[0])
+          .withContext(JSON.stringify(value))
+          .toBeFalse();
+      }
+    });
+
+    it("should keep 0 as a value", () => {
+      setDatasetFields([
+        { key: "scientificMetadata.speed", relation: "GREATER_THAN", value: 0 },
+      ]);
+
+      expect(getPrefilledFields()[0].value).toBe(0);
+    });
+
     it("should keep the value of a dataset field", () => {
       setDatasetFields([
         { key: "keywords", relation: "IN", value: ["neutron"] },
