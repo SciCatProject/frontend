@@ -14,6 +14,7 @@ import {
   splitValues,
   toActiveConditions,
   withoutSwitchedOff,
+  withoutUnusedFields,
   toFacetConditions,
   withPlainDates,
 } from "./advanced-search.utils";
@@ -250,6 +251,37 @@ describe("condition filter utils", () => {
       const [missing, on, off] = [config(), config(true), config(false)];
 
       expect(withoutSwitchedOff([missing, on, off])).toEqual([missing, on]);
+    });
+  });
+
+  describe("withoutUnusedFields", () => {
+    afterEach(() => setDatasetFields());
+
+    const saved: ConditionConfig[] = [
+      { condition: datasetCondition({ rhs: "beam" }) },
+      { condition: datasetCondition({ lhs: "pid", rhs: "" }) },
+      {
+        condition: datasetCondition({
+          lhs: "creationTime",
+          relation: "RANGE",
+          rhs: ["", ""],
+        }),
+      },
+      { condition: condition({ rhs: "" }) },
+    ];
+    const kept = () =>
+      withoutUnusedFields(saved).map((config) => config.condition.lhs);
+
+    it("should leave out empty dataset fields without a config", () => {
+      setDatasetFields([]);
+
+      expect(kept()).toEqual(["keywords", "temperature"]);
+    });
+
+    it("should keep the empty fields of the config", () => {
+      setDatasetFields([{ key: "pid", relation: "IN" }]);
+
+      expect(kept()).toEqual(["keywords", "pid", "temperature"]);
     });
   });
 

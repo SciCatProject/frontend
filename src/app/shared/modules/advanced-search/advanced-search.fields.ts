@@ -116,15 +116,6 @@ export const DATASET_FIELDS: DatasetField[] = [
   { key: "description", label: "Description", relation: "CONTAINS" },
 ];
 
-export const SIDE_PANEL_FIELDS = [
-  "creationLocation",
-  "pid",
-  "ownerGroup",
-  "type",
-  "keywords",
-  "creationTime",
-];
-
 const toFieldValue = (
   relation: FieldRelation,
   value: DatasetField["value"],
@@ -136,7 +127,6 @@ const toFieldValue = (
 
 let datasetFields = DATASET_FIELDS;
 let hasConfig = false;
-let prefilledKeys = SIDE_PANEL_FIELDS;
 
 /** Config fields are the first rows, all other fields can still be picked. */
 export function setDatasetFields(
@@ -184,9 +174,6 @@ export function setDatasetFields(
       ...(unit && { unit }),
     }),
   );
-  setPrefilledFields(
-    valid.length ? valid.map(({ key }) => key) : SIDE_PANEL_FIELDS,
-  );
 }
 
 export const getDatasetFields = (): DatasetField[] => datasetFields;
@@ -196,12 +183,8 @@ export const hasConfiguredFields = (): boolean => hasConfig;
 export const getDatasetField = (key: string): DatasetField | undefined =>
   datasetFields.find((field) => field.key === key);
 
-export function setPrefilledFields(keys: string[]): void {
-  prefilledKeys = keys;
-}
-
 export const getPrefilledFields = (): DatasetField[] =>
-  prefilledKeys.map(getDatasetField).filter((field) => !!field);
+  hasConfig ? datasetFields : [];
 
 export interface FieldOption {
   value: string;

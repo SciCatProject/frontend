@@ -8,7 +8,6 @@ import {
   getPrefilledFields,
   isMetadataFieldKey,
   setDatasetFields,
-  SIDE_PANEL_FIELDS,
 } from "./advanced-search.fields";
 
 describe("condition filter fields", () => {
@@ -119,21 +118,14 @@ describe("condition filter fields", () => {
       ]);
     });
 
-    it("should prefill the fields the side panel had without a config", () => {
-      setDatasetFields([{ key: "runNumber", relation: "IN" }]);
-      setDatasetFields();
+    it("should prefill nothing without fields in the config, the defaults are offered", () => {
+      for (const fields of [undefined, []]) {
+        setDatasetFields([{ key: "runNumber", relation: "IN" }]);
+        setDatasetFields(fields);
 
-      expect(getPrefilledFields().map(({ key }) => key)).toEqual(
-        SIDE_PANEL_FIELDS,
-      );
-      expect(SIDE_PANEL_FIELDS).toEqual([
-        "creationLocation",
-        "pid",
-        "ownerGroup",
-        "type",
-        "keywords",
-        "creationTime",
-      ]);
+        expect(getPrefilledFields()).toEqual([]);
+        expect(getDatasetFields()).toEqual(DATASET_FIELDS);
+      }
     });
 
     it("should take scientific metadata with dots, its operator, value and unit", () => {
