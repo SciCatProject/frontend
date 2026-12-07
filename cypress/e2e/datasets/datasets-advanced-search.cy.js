@@ -313,7 +313,7 @@ describe("Datasets advanced search", () => {
       rows()
         .last()
         .find('[data-cy="condition-field"]')
-        .should("contain", "Scientific metadata");
+        .should("have.value", "Scientific metadata");
       rows().last().find('[data-cy="condition-key"]').should("exist");
       rows().last().find('[data-cy="condition-operator"]').should("exist");
       rows().last().find('[data-cy="condition-value"]').should("exist");
@@ -575,7 +575,7 @@ describe("Datasets advanced search", () => {
         (label, index) =>
           row(index)
             .find('[data-cy="condition-field"]')
-            .should("contain", label),
+            .should("have.value", label),
       );
       // empty rows are not filters and do not stop applying
       cy.get('[data-cy="condition-apply"]').click();
@@ -700,6 +700,21 @@ describe("Datasets advanced search", () => {
       cy.get('[data-cy="condition-draft"]').should("not.exist");
 
       cy.removeConditions();
+    });
+
+    it("should find a field by typing its name", () => {
+      cy.openAdvancedSearch();
+      cy.get('[data-cy="condition-field"]').first().should("have.focus");
+
+      row(0).find('[data-cy="condition-field"]').clear().type("keyw");
+      cy.get("mat-option").should("have.length", 1);
+      row(0).find('[data-cy="condition-field"]').type("{enter}");
+
+      row(0)
+        .find('[data-cy="condition-field"]')
+        .should("have.value", "Keywords");
+
+      cy.get('[data-cy="condition-cancel"]').click();
     });
 
     it("should start the value over when the kind of field changes", () => {
