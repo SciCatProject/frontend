@@ -18,6 +18,18 @@ describe("condition filter fields", () => {
     expect(DATASET_FIELDS.every(({ label }) => !!label)).toBeTrue();
   });
 
+  it("should have the fields of the old filter and the run number", () => {
+    expect(DATASET_FIELDS.map(({ label }) => label)).toEqual([
+      "Location",
+      "PID",
+      "Group",
+      "Type",
+      "Keywords",
+      "Creation time",
+      "Run number",
+    ]);
+  });
+
   it("should find a dataset field by its key", () => {
     expect(getDatasetField("creationTime").relation).toBe("DATE_RANGE");
     expect(getDatasetField("unknown")).toBeUndefined();
@@ -52,14 +64,12 @@ describe("condition filter fields", () => {
     const options = getFieldOptions(DATASET_FIELDS);
     const kinds = new Set(options.map(({ type }) => type));
 
-    expect(kinds).toEqual(
-      new Set(["text", "list", "date", "number", "metadata"]),
-    );
+    expect(kinds).toEqual(new Set(["text", "list", "date", "metadata"]));
     expect(
       Object.values(FIELD_TYPES).every(({ icon, label }) => icon && label),
     ).toBeTrue();
     expect(options.find(({ value }) => value === "keywords").type).toBe("list");
-    expect(options.find(({ value }) => value === "owner").type).toBe("text");
+    expect(options.find(({ value }) => value === "runNumber").type).toBe("text");
     expect(options.find(({ value }) => value === "creationTime").type).toBe(
       "date",
     );
