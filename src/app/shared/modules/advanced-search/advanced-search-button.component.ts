@@ -29,6 +29,7 @@ import {
   isDatasetCondition,
   toActiveConditions,
   withoutSwitchedOff,
+  withoutUnusedFields,
 } from "./advanced-search.utils";
 
 @Component({
@@ -82,7 +83,7 @@ export class AdvancedSearchButtonComponent implements OnInit {
 
   open(configs: ConditionConfig[], highlight?: ConditionConfig): void {
     const draft = this.draft();
-    const shown = withoutSwitchedOff(configs);
+    const shown = withoutUnusedFields(withoutSwitchedOff(configs));
     // unapplied edits have other positions
     const highlightIndex = draft ? -1 : shown.indexOf(highlight);
 
@@ -103,7 +104,12 @@ export class AdvancedSearchButtonComponent implements OnInit {
         },
         width: DIALOG_WIDTH,
         maxWidth: "95vw",
-        autoFocus: highlightIndex >= 0 ? false : "[data-cy=condition-field]",
+        autoFocus:
+          highlightIndex >= 0
+            ? false
+            : this.scope === "dataset"
+              ? "[data-cy=condition-field], [data-cy=condition-add]"
+              : "[data-cy=condition-field]",
       })
       .afterClosed()
       .subscribe((result) => {

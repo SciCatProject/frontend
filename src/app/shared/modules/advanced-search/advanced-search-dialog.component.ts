@@ -268,11 +268,9 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
               },
             }),
           )
-        : [];
+        : [blankDraft()];
 
-    return (drafts.length ? drafts : [blankDraft()]).map((draft) =>
-      this.createRow(draft),
-    );
+    return drafts.map((draft) => this.createRow(draft));
   }
 
   private createRow(draft: ConditionConfig): Row {
