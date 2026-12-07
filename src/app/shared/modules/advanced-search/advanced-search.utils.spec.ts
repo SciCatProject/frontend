@@ -448,12 +448,12 @@ describe("condition filter utils", () => {
       expect(
         describeCondition(
           datasetCondition({
-            lhs: "datasetName",
+            lhs: "creationLocation",
             relation: "CONTAINS",
             rhs: "ref",
           }),
         ),
-      ).toBe('Dataset name contains "ref"');
+      ).toBe('Location contains "ref"');
     });
 
     it("should start with not for a condition with NOT", () => {

@@ -503,6 +503,26 @@ describe("AdvancedSearchDialogComponent", () => {
     expect(closedWith()[0].condition.rhs).toEqual(["neutron, polarised"]);
   });
 
+  it("should show a saved filter on a field that is not in the list", () => {
+    createComponent([
+      {
+        condition: {
+          lhs: "owner",
+          relation: "CONTAINS",
+          rhs: "ESS",
+          unit: "",
+          source: "dataset",
+        },
+      },
+    ]);
+
+    const [field] = cells("[data-cy=condition-field]") as HTMLInputElement[];
+    expect(field.value).toBe("owner");
+    expect(component.fieldOptions.map(({ value }) => value)).not.toContain(
+      "owner",
+    );
+  });
+
   describe("kinds of fields", () => {
     beforeEach(() => createWithRow());
 
@@ -520,7 +540,7 @@ describe("AdvancedSearchDialogComponent", () => {
 
       expect(component.getFieldOption(row().condition).type).toBe("list");
       expect(
-        cells("[data-cy=condition-field] .field-icon")[0].textContent,
+        cells("advanced-search-field-picker .field-icon")[0].textContent,
       ).toContain("data_array");
     });
 
@@ -672,7 +692,7 @@ describe("AdvancedSearchDialogComponent", () => {
         }),
       );
 
-      component.setField(id(), "datasetName");
+      component.setField(id(), "creationLocation");
       expect(row().condition.relation).toBe("CONTAINS");
     });
 
@@ -733,9 +753,9 @@ describe("AdvancedSearchDialogComponent", () => {
     it("should keep the value when another dataset field of the same kind is picked", () => {
       component.setField(id(), "keywords");
       component.set(id(), { rhs: "beam" });
-      component.setField(id(), "proposalIds");
+      component.setField(id(), "ownerGroup");
 
-      expect(row().condition.lhs).toBe("proposalIds");
+      expect(row().condition.lhs).toBe("ownerGroup");
       expect(row().condition.rhs).toBe("beam");
     });
 
@@ -745,7 +765,7 @@ describe("AdvancedSearchDialogComponent", () => {
         "separated by commas",
       );
 
-      component.setField(id(), "datasetName");
+      component.setField(id(), "creationLocation");
       expect(component.getValuePlaceholder(row().condition)).toContain(
         "Contains",
       );
@@ -774,7 +794,7 @@ describe("AdvancedSearchDialogComponent", () => {
       };
 
       expect(operatorOf("keywords")).toBe("Any of");
-      expect(operatorOf("datasetName")).toBe("Contains");
+      expect(operatorOf("creationLocation")).toBe("Contains");
       expect(operatorOf("creationTime")).toBe("Between");
     });
 
