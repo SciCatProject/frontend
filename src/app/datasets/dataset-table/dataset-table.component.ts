@@ -16,6 +16,7 @@ import {
   combineLatest,
   combineLatestWith,
   filter,
+  take,
 } from "rxjs";
 import { Store } from "@ngrx/store";
 import {
@@ -497,6 +498,10 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
   }
 
   onConditionsApplied(conditions: FilterCondition[]) {
+    this.store
+      .select(selectTextFilter)
+      .pipe(take(1))
+      .subscribe((text) => (this.appliedText = text));
     this.store.dispatch(setScientificConditionsAction({ conditions }));
     this.onTextSearchAction();
   }
