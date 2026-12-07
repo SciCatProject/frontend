@@ -146,12 +146,13 @@
   }
 
   mat-form-field,
+  advanced-search-field-picker,
   advanced-search-key-picker {
     display: block;
     min-width: 0;
   }
 
-  // no room is kept for a hint or error, also in the key picker
+  // no room is kept for a hint or error, also in the pickers
   ::ng-deep .mat-mdc-form-field-subscript-wrapper {
     min-height: 0;
   }
@@ -337,14 +338,6 @@
   margin: 0;
   font-size: 20px;
   color: var(--theme-primary-default);
-}
-
-// the icon and the name of the field close together, in the field and in its list
-mat-select-trigger {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  vertical-align: middle;
 }
 
 // the panels of the selects and the autocompletes are not inside the dialog:
