@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
+import { Component, OnInit, OnDestroy } from "@angular/core";
 import { ENTER, COMMA, SPACE } from "@angular/cdk/keycodes";
 import { MatChipInputEvent } from "@angular/material/chips";
 
@@ -7,7 +7,6 @@ import { DialogComponent } from "shared/modules/dialog/dialog.component";
 import { combineLatest, Observable, Subscription } from "rxjs";
 import { Store } from "@ngrx/store";
 
-import { showMessageAction } from "state-management/actions/user.actions";
 import {
   selectCurrentAttachments,
   selectCurrentDataset,
@@ -26,11 +25,8 @@ import {
   updatePropertyAction,
 } from "state-management/actions/datasets.actions";
 import { Router } from "@angular/router";
-import { selectCurrentProposal } from "state-management/selectors/proposals.selectors";
 import { MatSlideToggleChange } from "@angular/material/slide-toggle";
 import { AppConfigService } from "app-config.service";
-import { selectCurrentSample } from "state-management/selectors/samples.selectors";
-import { selectCurrentInstrument } from "state-management/selectors/instruments.selectors";
 import {
   FormArray,
   FormBuilder,
@@ -38,16 +34,18 @@ import {
   FormGroup,
   Validators,
 } from "@angular/forms";
-import { Message, MessageType } from "state-management/models";
-import { DOCUMENT } from "@angular/common";
 import {
   Instrument,
-  OutputDatasetObsoleteDto,
   ProposalClass,
   ReturnedUserDto,
   OutputSampleDto,
 } from "@scicatproject/scicat-sdk-ts-angular";
 import { AttachmentService } from "shared/services/attachment.service";
+import { ClipboardService } from "shared/services/clipboard.service";
+import { CurrentDataset } from "state-management/state/datasets.store";
+import { selectCurrentDatasetInstruments } from "state-management/selectors/instruments.selectors";
+import { selectCurrentDatasetProposals } from "state-management/selectors/proposals.selectors";
+import { selectCurrentDatasetSamples } from "state-management/selectors/samples.selectors";
 
 /**
  * Component to show details for a data set, using the
@@ -74,13 +72,13 @@ export class DatasetDetailComponent implements OnInit, OnDestroy {
   appConfig = this.appConfigService.getConfig();
 
   localization = "dataset";
-  dataset: OutputDatasetObsoleteDto | undefined;
+  dataset: CurrentDataset | undefined;
   datasetWithout$ = this.store.select(selectCurrentDatasetWithoutFileInfo);
   attachments$ = this.store.select(selectCurrentAttachments);
   loading$ = this.store.select(selectIsLoading);
-  instrument: Instrument | undefined;
-  proposal: ProposalClass | undefined;
-  sample: OutputSampleDto | undefined;
+  instruments: Instrument[];
+  proposals: ProposalClass[];
+  samples: OutputSampleDto[];
   user: ReturnedUserDto | undefined;
   editingAllowed = false;
   editEnabled = false;
@@ -88,13 +86,13 @@ export class DatasetDetailComponent implements OnInit, OnDestroy {
   readonly separatorKeyCodes: number[] = [ENTER, COMMA, SPACE];
 
   constructor(
-    @Inject(DOCUMENT) private document: Document,
     public appConfigService: AppConfigService,
     public dialog: MatDialog,
     private attachmentService: AttachmentService,
     private store: Store,
     private router: Router,
     private fb: FormBuilder,
+    private clipboardService: ClipboardService,
   ) {}
 
   ngOnInit() {
@@ -121,20 +119,24 @@ export class DatasetDetailComponent implements OnInit, OnDestroy {
     );
 
     this.subscriptions.push(
-      this.store.select(selectCurrentInstrument).subscribe((instrument) => {
-        this.instrument = instrument;
-      }),
+      this.store
+        .select(selectCurrentDatasetInstruments)
+        .subscribe((instruments) => {
+          this.instruments = instruments;
+        }),
     );
 
     this.subscriptions.push(
-      this.store.select(selectCurrentProposal).subscribe((proposal) => {
-        this.proposal = proposal;
-      }),
+      this.store
+        .select(selectCurrentDatasetProposals)
+        .subscribe((proposals) => {
+          this.proposals = proposals;
+        }),
     );
 
     this.subscriptions.push(
-      this.store.select(selectCurrentSample).subscribe((sample) => {
-        this.sample = sample;
+      this.store.select(selectCurrentDatasetSamples).subscribe((samples) => {
+        this.samples = samples;
       }),
     );
 
@@ -272,24 +274,11 @@ export class DatasetDetailComponent implements OnInit, OnDestroy {
   }
 
   onCopy(pid: string) {
-    const selectionBox = this.document.createElement("textarea");
-    selectionBox.style.position = "fixed";
-    selectionBox.style.left = "0";
-    selectionBox.style.top = "0";
-    selectionBox.style.opacity = "0";
-    selectionBox.value = pid;
-    this.document.body.appendChild(selectionBox);
-    selectionBox.focus();
-    selectionBox.select();
-    this.document.execCommand("copy");
-    this.document.body.removeChild(selectionBox);
-
-    const message = new Message(
+    this.clipboardService.copyToClipboard(
+      pid,
       "Dataset PID has been copied to your clipboard",
-      MessageType.Success,
       5000,
     );
-    this.store.dispatch(showMessageAction({ message }));
   }
   base64MimeType(encoded: string): string {
     return this.attachmentService.base64MimeType(encoded);

@@ -5,6 +5,25 @@ import {
 import { IngestorAutodiscovery } from "ingestor/ingestor-page/helper/ingestor.component-helper";
 import { FieldSort } from "shared/modules/dynamic-material-table/models/table-field.model";
 
+export interface DateRange {
+  begin?: string;
+  end?: string;
+}
+
+export interface DateRangeFilter {
+  $gte?: { $date: string };
+  $lte?: { $date: string };
+}
+
+export interface FacetCount {
+  _id: string;
+  label?: string;
+  count: number;
+}
+export interface FacetCounts {
+  [field: string]: FacetCount[];
+}
+
 export interface Settings {
   tapeCopies: string;
   datasetCount: number;
@@ -77,26 +96,44 @@ interface AttachmentOptions {
 }
 type viewModeOptions = "table" | "json" | "tree";
 
+type themePalette =
+  | "primary"
+  | "accent"
+  | "warn"
+  | "header-1"
+  | "header-2"
+  | "header-3"
+  | "header-4"
+  | "header-5";
+
 export interface CustomizationItem {
   type: CustomizationType;
   label: string;
   order: number;
   row: number;
   col: number;
-  fields?: Field[];
+  fields?: ComputedField[];
   source?: string;
   options?: AttachmentOptions;
   viewMode?: viewModeOptions;
   authorization?: string[];
   visible?: boolean;
   restrictedIconVisible?: boolean;
+  icon?: string;
+  headerColor?: themePalette;
 }
+
+export type ComputedField = Field & {
+  value: string | string[] | { id: string; label: string }[];
+  isEmpty: boolean;
+};
 
 export interface Field {
   element: FieldType;
   source: string;
   order: number;
   path?: string;
+  internalLinkLabel?: string;
 }
 
 // Type alias for allowed customization types
@@ -108,7 +145,7 @@ type CustomizationType =
   | "statusBanner";
 
 // Type alias for allowed field types
-type FieldType = "text" | "copy" | "linky" | "tag" | "date";
+type FieldType = "text" | "copy" | "linky" | "tag" | "date" | "internalLink";
 
 export interface ListSettings {
   columns?: TableColumn[];
@@ -144,6 +181,25 @@ export enum ArchViewMode {
   system_error = "system error",
   user_error = "user error",
 }
+
+/**
+ * A named query preset for the dataset list, configured via
+ * `datasetViews.modes`. `id` is stored in the filters (`modeToggle`) and is
+ * what batch action `hidden` expressions match `#currentArchViewMode`
+ * against, so it should stay stable; `label` is only for display.
+ */
+export interface DatasetViewMode {
+  id: string;
+  label: string;
+  // Mongo query, as the where of the v4 dataset filter
+  where: Record<string, unknown>;
+  tooltip?: string;
+}
+
+// the dataset list view modes
+export interface DatasetViewsConfig {
+  modes?: DatasetViewMode[];
+}
 export enum JobViewMode {
   myJobs = "my jobs",
   allJobs = "all jobs",
@@ -175,11 +231,11 @@ export interface GenericFilters {
 }
 
 export interface DatasetFilters extends GenericFilters {
-  modeToggle: ArchViewMode;
+  modeToggle: string;
   text: string;
   ownerGroup: string[];
   type: string[];
-  creationTime: { begin: string; end: string } | null;
+  creationTime: DateRangeFilter | null;
   creationLocation: string[];
   keywords: string[];
   mode: Record<string, unknown>;

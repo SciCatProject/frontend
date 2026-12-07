@@ -1,10 +1,13 @@
 import { TestBed } from "@angular/core/testing";
 import { provideMockActions } from "@ngrx/effects/testing";
-import { provideMockStore } from "@ngrx/store/testing";
+import { MockStore, provideMockStore } from "@ngrx/store/testing";
+import { Action, MemoizedSelector } from "@ngrx/store";
+import { Observable, Subject, of } from "rxjs";
+import { selectFilesFilters } from "state-management/selectors/files.selectors";
 import { cold, hot } from "jasmine-marbles";
 import * as fromActions from "../actions/datasets.actions";
 import { DatasetEffects } from "./datasets.effects";
-import { FacetCounts } from "state-management/state/datasets.store";
+import { FacetCounts } from "state-management/models";
 import {
   selectFullqueryParams,
   selectFullfacetParams,
@@ -19,26 +22,30 @@ import {
 import { ScientificCondition } from "state-management/models";
 import { Type } from "@angular/core";
 import {
-  DatasetsControllerCreateV3Request,
   DatasetsService,
-  OutputDatasetObsoleteDto,
+  OrigdatablocksV4Service,
+  OrigdatablocksPublicV4Service,
   MetadataKeysV4Service,
+  OutputDatasetDto,
+  OrigDatablock,
+  DatasetsV4Service,
+  DatasetsPublicV4Service,
+  AttachmentsV4Service,
 } from "@scicatproject/scicat-sdk-ts-angular";
 import { TestObservable } from "jasmine-marbles/src/test-observables";
-import {
-  createMock,
-  mockAttachment as attachment,
-  mockDataset,
-} from "shared/MockStubs";
+import { createMock, mockAttachmentV4, mockDataset } from "shared/MockStubs";
 import { AppConfigService } from "app-config.service";
 import {
   provideHttpClient,
   withInterceptorsFromDi,
 } from "@angular/common/http";
+import { selectCurrentUser } from "state-management/selectors/user.selectors";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 
-const derivedData = createMock<OutputDatasetObsoleteDto>({
-  investigator: "",
+const attachment = mockAttachmentV4;
+const attachmentToAdd = { ...mockAttachmentV4, datasetId: "testId" };
+
+const derivedData = createMock<OutputDatasetDto>({
   inputDatasets: [],
   usedSoftware: [],
   owner: "",
@@ -47,22 +54,29 @@ const derivedData = createMock<OutputDatasetObsoleteDto>({
   creationTime: new Date().toString(),
   type: "derived",
   ownerGroup: "",
+  datasetName: "test name",
   createdAt: "",
   createdBy: "",
   creationLocation: "",
   numberOfFilesArchived: 0,
-  principalInvestigator: "",
+  principalInvestigators: [],
   updatedAt: "",
   updatedBy: "",
 });
 const derivedDataset = { pid: "testPid", ...derivedData };
-const dataset = { pid: "testPid", ...mockDataset };
+
+const dataset = { pid: "testPid", datasetName: "test name", ...mockDataset };
 
 describe("DatasetEffects", () => {
   let actions: TestObservable;
   let effects: DatasetEffects;
   let datasetApi: jasmine.SpyObj<DatasetsService>;
+  let origdatablocksApi: jasmine.SpyObj<OrigdatablocksV4Service>;
+  let origdatablocksPublicApi: jasmine.SpyObj<OrigdatablocksPublicV4Service>;
   let metadataKeysApi: jasmine.SpyObj<MetadataKeysV4Service>;
+  let datasetsV4Service: jasmine.SpyObj<DatasetsV4Service>;
+  let datasetsPublicV4Service: jasmine.SpyObj<DatasetsPublicV4Service>;
+  let attachmentsV4Service: jasmine.SpyObj<AttachmentsV4Service>;
 
   const getConfig = () => ({});
 
@@ -81,28 +95,60 @@ describe("DatasetEffects", () => {
             {
               selector: selectFullqueryParams,
               value: {
-                query: JSON.stringify({ isPublished: false }),
-                limits: { skip: 0, limit: 25, order: "test asc" },
+                query: {},
+                limits: { skip: 0, limit: 25, sort: {} },
               },
             },
             { selector: selectFullfacetParams, value: {} },
+            { selector: selectCurrentUser, value: { id: "testUser" } },
           ],
         }),
         {
           provide: DatasetsService,
           useValue: jasmine.createSpyObj("datasetApi", [
-            "datasetsControllerCreateV3",
-            "datasetsControllerFullqueryV3",
-            "datasetsControllerFullfacetV3",
-            "datasetsControllerMetadataKeysV3",
-            "datasetsControllerFindAllV3",
-            "datasetsControllerFindByIdV3",
-            "datasetsControllerFindByIdAndUpdateV3",
-            "datasetsControllerCreateAttachmentV3",
-            "datasetsControllerFindOneAttachmentAndUpdateV3",
-            "datasetsControllerFindOneAttachmentAndRemoveV3",
             "datasetsControllerAppendToArrayFieldV3",
-            "datasetsControllerCountV3",
+          ]),
+        },
+        {
+          provide: AttachmentsV4Service,
+          useValue: jasmine.createSpyObj("attachmentsV4Service", [
+            "attachmentsV4ControllerCreateAttachmentV4",
+            "attachmentsV4ControllerFindOneAndUpdateV4",
+            "attachmentsV4ControllerFindOneAttachmentAndRemoveV4",
+          ]),
+        },
+        {
+          provide: DatasetsV4Service,
+          useValue: jasmine.createSpyObj("datasetsV4Service", [
+            "datasetsV4ControllerFindAllV4",
+            "datasetsV4ControllerFindByIdV4",
+            "datasetsV4ControllerCreateV4",
+            "datasetsV4ControllerCountV4",
+            "datasetsV4ControllerFullfacetV4",
+            "datasetsV4ControllerFindByIdAndUpdateV4",
+          ]),
+        },
+        {
+          provide: DatasetsPublicV4Service,
+          useValue: jasmine.createSpyObj("datasetsPublicV4Service", [
+            "datasetsPublicV4ControllerFindAllPublicV4",
+            "datasetsPublicV4ControllerFindByIdPublicV4",
+            "datasetsPublicV4ControllerCountPublicV4",
+            "datasetsPublicV4ControllerFullfacetV4",
+          ]),
+        },
+        {
+          provide: OrigdatablocksV4Service,
+          useValue: jasmine.createSpyObj("origdatablocksService", [
+            "origDatablocksV4ControllerFindAllFilesV4",
+            "origDatablocksV4ControllerCountFilesV4",
+          ]),
+        },
+        {
+          provide: OrigdatablocksPublicV4Service,
+          useValue: jasmine.createSpyObj("origdatablocksPublicService", [
+            "origDatablocksPublicV4ControllerFindAllFilesPublicV4",
+            "origDatablocksPublicV4ControllerCountFilesPublicV4",
           ]),
         },
         {
@@ -119,7 +165,12 @@ describe("DatasetEffects", () => {
 
     effects = TestBed.inject(DatasetEffects);
     datasetApi = injectedStub(DatasetsService);
+    origdatablocksApi = injectedStub(OrigdatablocksV4Service);
+    origdatablocksPublicApi = injectedStub(OrigdatablocksPublicV4Service);
     metadataKeysApi = injectedStub(MetadataKeysV4Service);
+    datasetsV4Service = injectedStub(DatasetsV4Service);
+    datasetsPublicV4Service = injectedStub(DatasetsPublicV4Service);
+    attachmentsV4Service = injectedStub(AttachmentsV4Service);
   });
 
   const injectedStub = <S>(service: Type<S>): jasmine.SpyObj<S> =>
@@ -133,7 +184,7 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-a|", { a: datasets });
-      datasetApi.datasetsControllerFullqueryV3.and.returnValue(response);
+      datasetsV4Service.datasetsV4ControllerFindAllV4.and.returnValue(response);
 
       const expected = cold("--b", { b: outcome });
       expect(effects.fetchDatasets$).toBeObservable(expected);
@@ -145,9 +196,44 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-#", {});
-      datasetApi.datasetsControllerFullqueryV3.and.returnValue(response);
+      datasetsV4Service.datasetsV4ControllerFindAllV4.and.returnValue(response);
 
       const expected = cold("--b", { b: outcome });
+      expect(effects.fetchDatasets$).toBeObservable(expected);
+    });
+
+    it("should cancel a previous in-flight request when a new action is dispatched", () => {
+      const datasets = [dataset];
+      const action = fromActions.fetchDatasetsAction();
+      const outcome = fromActions.fetchDatasetsCompleteAction({ datasets });
+
+      // Second action at frame 3 cancels the first request (which would complete at frame 3).
+      // Only the response to the second action, arriving at frame 5, is emitted.
+      actions = hot("-a-b", { a: action, b: action });
+      const response = cold("--a|", { a: datasets });
+      datasetsV4Service.datasetsV4ControllerFindAllV4.and.returnValue(response);
+
+      const expected = cold("-----b", { b: outcome });
+      expect(effects.fetchDatasets$).toBeObservable(expected);
+    });
+
+    it("should only emit the response of the latest query", () => {
+      const older = [{ ...dataset, pid: "older" }];
+      const latest = [{ ...dataset, pid: "latest" }];
+
+      actions = hot("-ab", {
+        a: fromActions.fetchDatasetsAction(),
+        b: fromActions.fetchDatasetsAction(),
+      });
+      // the older request is slower and would finish last
+      datasetsV4Service.datasetsV4ControllerFindAllV4.and.returnValues(
+        cold("---a|", { a: older }),
+        cold("-a|", { a: latest }),
+      );
+
+      const expected = cold("---b", {
+        b: fromActions.fetchDatasetsCompleteAction({ datasets: latest }),
+      });
       expect(effects.fetchDatasets$).toBeObservable(expected);
     });
   });
@@ -180,7 +266,9 @@ describe("DatasetEffects", () => {
       ];
       actions = hot("-a", { a: action });
       const response = cold("-a|", { a: responseArray });
-      datasetApi.datasetsControllerFullfacetV3.and.returnValue(response);
+      datasetsV4Service.datasetsV4ControllerFullfacetV4.and.returnValue(
+        response,
+      );
 
       const expected = cold("--b", { b: outcome });
       expect(effects.fetchFacetCounts$).toBeObservable(expected);
@@ -192,9 +280,85 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-#", {});
-      datasetApi.datasetsControllerFullfacetV3.and.returnValue(response);
+      datasetsV4Service.datasetsV4ControllerFullfacetV4.and.returnValue(
+        response,
+      );
 
       const expected = cold("--b", { b: outcome });
+      expect(effects.fetchFacetCounts$).toBeObservable(expected);
+    });
+
+    it("should cancel a previous in-flight request when a new action is dispatched", () => {
+      const facetCounts: FacetCounts = {
+        creationLocation: [],
+        creationTime: [],
+        keywords: [],
+        ownerGroup: [],
+        type: [],
+      };
+      const action = fromActions.fetchFacetCountsAction();
+      const outcome = fromActions.fetchFacetCountsCompleteAction({
+        facetCounts,
+        allCounts: 0,
+      });
+      const responseArray = [
+        {
+          all: [{ totalSets: 0 }],
+          creationLocation: [],
+          creationTime: [],
+          keywords: [],
+          ownerGroup: [],
+          type: [],
+        },
+      ];
+
+      actions = hot("-a-b", { a: action, b: action });
+      const response = cold("--a|", { a: responseArray });
+      datasetsV4Service.datasetsV4ControllerFullfacetV4.and.returnValue(
+        response,
+      );
+
+      const expected = cold("-----b", { b: outcome });
+      expect(effects.fetchFacetCounts$).toBeObservable(expected);
+    });
+
+    it("should refetch the counts when the archive view changes", () => {
+      actions = hot("-a", {
+        a: fromActions.setArchiveViewModeAction({
+          modeToggle: "on-tape",
+          mode: { "datasetlifecycle.retrievable": true },
+        }),
+      });
+      datasetsV4Service.datasetsV4ControllerFullfacetV4.and.returnValue(
+        cold("-a|", { a: [{ all: [{ totalSets: 2 }] }] }),
+      );
+
+      const expected = cold("--b", {
+        b: fromActions.fetchFacetCountsCompleteAction({
+          facetCounts: {},
+          allCounts: 2,
+        }),
+      });
+      expect(effects.fetchFacetCounts$).toBeObservable(expected);
+    });
+
+    it("should only emit the counts of the latest query", () => {
+      actions = hot("-ab", {
+        a: fromActions.fetchFacetCountsAction(),
+        b: fromActions.fetchFacetCountsAction(),
+      });
+      // the older request is slower and would finish last
+      datasetsV4Service.datasetsV4ControllerFullfacetV4.and.returnValues(
+        cold("---a|", { a: [{ all: [{ totalSets: 1 }] }] }),
+        cold("-a|", { a: [{ all: [{ totalSets: 2 }] }] }),
+      );
+
+      const expected = cold("---b", {
+        b: fromActions.fetchFacetCountsCompleteAction({
+          facetCounts: {},
+          allCounts: 2,
+        }),
+      });
       expect(effects.fetchFacetCounts$).toBeObservable(expected);
     });
   });
@@ -229,6 +393,25 @@ describe("DatasetEffects", () => {
       );
 
       const expected = cold("--b", { b: outcome });
+      expect(effects.fetchMetadataKeys$).toBeObservable(expected);
+    });
+
+    it("should cancel a previous in-flight request when a new action is dispatched", () => {
+      const metadataKeys = ["test"];
+      const action = fromActions.fetchMetadataKeysAction({});
+      const outcome = fromActions.fetchMetadataKeysCompleteAction({
+        metadataKeys,
+      });
+
+      actions = hot("-a-b", { a: action, b: action });
+      const response = cold("--a|", {
+        a: [{ key: "test", humanReadable: "Test" }],
+      });
+      metadataKeysApi.metadataKeysV4ControllerFindAllV4.and.returnValue(
+        response,
+      );
+
+      const expected = cold("-----b", { b: outcome });
       expect(effects.fetchMetadataKeys$).toBeObservable(expected);
     });
   });
@@ -309,7 +492,9 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-a|", { a: dataset });
-      datasetApi.datasetsControllerFindByIdV3.and.returnValue(response);
+      datasetsV4Service.datasetsV4ControllerFindByIdV4.and.returnValue(
+        response,
+      );
 
       const expected = cold("--b", { b: outcome });
       expect(effects.fetchDataset$).toBeObservable(expected);
@@ -321,35 +506,212 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-#", {});
-      datasetApi.datasetsControllerFindByIdV3.and.returnValue(response);
+      datasetsV4Service.datasetsV4ControllerFindByIdV4.and.returnValue(
+        response,
+      );
 
       const expected = cold("--b", { b: outcome });
       expect(effects.fetchDataset$).toBeObservable(expected);
     });
   });
 
+  describe("effects waiting for the dataset", () => {
+    let store: MockStore;
+    let selectCurrentDatasetMo: MemoizedSelector<object, unknown>;
+    const origdatablocks = [{ _id: "odb1" }] as unknown as OrigDatablock[];
+
+    beforeEach(() => {
+      store = TestBed.inject(MockStore);
+      selectCurrentDatasetMo = store.overrideSelector(
+        selectCurrentDataset,
+        undefined,
+      );
+      store.overrideSelector(selectFilesFilters, {
+        skip: 0,
+        limit: 25,
+        sortField: undefined,
+      });
+      origdatablocksApi.origDatablocksV4ControllerFindAllFilesV4.and.returnValue(
+        of(origdatablocks) as never,
+      );
+      origdatablocksApi.origDatablocksV4ControllerCountFilesV4.and.returnValue(
+        of({ count: 3 }) as never,
+      );
+    });
+
+    const run = (effect$: Observable<unknown>) => {
+      const emitted: unknown[] = [];
+      effect$.subscribe((action) => emitted.push(action));
+      return emitted;
+    };
+
+    it("fetchOrigDatablocksOfDataset$ should fetch right away when the dataset is loaded", () => {
+      selectCurrentDatasetMo.setResult(dataset);
+      store.refreshState();
+      actions = of(
+        fromActions.fetchOrigDatablocksAction({ pid: dataset.pid }),
+      ) as unknown as TestObservable;
+
+      expect(run(effects.fetchOrigDatablocksOfDataset$)).toEqual([
+        fromActions.fetchOrigDatablocksCompleteAction({ origdatablocks }),
+      ]);
+    });
+
+    it("fetchOrigDatablocksOfDataset$ should wait until the dataset of the pid is loaded", () => {
+      selectCurrentDatasetMo.setResult({ ...dataset, pid: "previousPid" });
+      store.refreshState();
+      actions = of(
+        fromActions.fetchOrigDatablocksAction({ pid: dataset.pid }),
+      ) as unknown as TestObservable;
+
+      const emitted = run(effects.fetchOrigDatablocksOfDataset$);
+      expect(emitted).toEqual([]);
+      expect(
+        origdatablocksApi.origDatablocksV4ControllerFindAllFilesV4,
+      ).not.toHaveBeenCalled();
+
+      selectCurrentDatasetMo.setResult(dataset);
+      store.refreshState();
+      expect(emitted).toEqual([
+        fromActions.fetchOrigDatablocksCompleteAction({ origdatablocks }),
+      ]);
+    });
+
+    it("fetchOrigDatablocksOfDataset$ should give up when the dataset state is cleared", () => {
+      const actions$ = new Subject<Action>();
+      actions = actions$ as unknown as TestObservable;
+      const emitted = run(effects.fetchOrigDatablocksOfDataset$);
+
+      actions$.next(
+        fromActions.fetchOrigDatablocksAction({ pid: dataset.pid }),
+      );
+      actions$.next(fromActions.clearCurrentDatasetStateAction());
+      selectCurrentDatasetMo.setResult(dataset);
+      store.refreshState();
+
+      expect(emitted).toEqual([]);
+      expect(
+        origdatablocksApi.origDatablocksV4ControllerFindAllFilesV4,
+      ).not.toHaveBeenCalled();
+    });
+
+    it("fetchOrigDatablocksCount$ should wait until the dataset of the pid is loaded", () => {
+      actions = of(
+        fromActions.fetchOrigDatablocksCountAction({ pid: dataset.pid }),
+      ) as unknown as TestObservable;
+
+      const emitted = run(effects.fetchOrigDatablocksCount$);
+      expect(emitted).toEqual([]);
+
+      selectCurrentDatasetMo.setResult(dataset);
+      store.refreshState();
+      expect(emitted).toEqual([
+        fromActions.fetchOrigDatablocksCountCompleteAction({ count: 3 }),
+      ]);
+    });
+
+    // the race of the details page: the related datasets are requested before
+    // the dataset of the pid is in the store
+    const notReadyStates = [
+      { name: "no dataset is loaded yet", selected: undefined },
+      {
+        name: "another dataset is still selected",
+        selected: {
+          ...derivedDataset,
+          pid: "previousPid",
+          inputDatasets: ["previousInput"],
+        },
+      },
+    ];
+    const awaitedDataset = { ...dataset, type: "raw" };
+    const queryOf = (spy: jasmine.Spy) =>
+      JSON.parse(spy.calls.mostRecent().args[0] as string);
+
+    notReadyStates.forEach(({ name, selected }) => {
+      describe(`when ${name}`, () => {
+        beforeEach(() => {
+          selectCurrentDatasetMo.setResult(selected);
+          store.refreshState();
+        });
+
+        it("fetchRelatedDatasets$ should wait for the dataset of the pid and query from it", () => {
+          const relatedDatasets = [derivedDataset];
+          const findAll = datasetsV4Service.datasetsV4ControllerFindAllV4;
+          findAll.and.returnValue(of(relatedDatasets) as never);
+          actions = of(
+            fromActions.fetchRelatedDatasetsAction({ pid: dataset.pid }),
+          ) as unknown as TestObservable;
+
+          const emitted = run(effects.fetchRelatedDatasets$);
+          expect(emitted).toEqual([]);
+          expect(findAll).not.toHaveBeenCalled();
+
+          selectCurrentDatasetMo.setResult(awaitedDataset);
+          store.refreshState();
+
+          expect(findAll).toHaveBeenCalledTimes(1);
+          expect(queryOf(findAll).where).toEqual({
+            type: "derived",
+            inputDatasets: dataset.pid,
+          });
+          expect(emitted).toEqual([
+            fromActions.fetchRelatedDatasetsCompleteAction({ relatedDatasets }),
+          ]);
+        });
+
+        it("fetchRelatedDatasetsCount$ should wait for the dataset of the pid and query from it", () => {
+          const count = datasetsV4Service.datasetsV4ControllerCountV4;
+          count.and.returnValue(of({ count: 2 }) as never);
+          actions = of(
+            fromActions.fetchRelatedDatasetsCountAction({ pid: dataset.pid }),
+          ) as unknown as TestObservable;
+
+          const emitted = run(effects.fetchRelatedDatasetsCount$);
+          expect(emitted).toEqual([]);
+          expect(count).not.toHaveBeenCalled();
+
+          selectCurrentDatasetMo.setResult(awaitedDataset);
+          store.refreshState();
+
+          expect(count).toHaveBeenCalledTimes(1);
+          expect(queryOf(count).where).toEqual({
+            type: "derived",
+            inputDatasets: dataset.pid,
+          });
+          expect(emitted).toEqual([
+            fromActions.fetchRelatedDatasetsCountCompleteAction({ count: 2 }),
+          ]);
+        });
+      });
+    });
+  });
+
   describe("fetchRelatedDatasets$", () => {
     it("should result in a fetchRelatedDatasetsCompleteAction", () => {
       const relatedDatasets = [dataset];
-      const action = fromActions.fetchRelatedDatasetsAction();
+      const action = fromActions.fetchRelatedDatasetsAction({
+        pid: dataset.pid,
+      });
       const outcome = fromActions.fetchRelatedDatasetsCompleteAction({
         relatedDatasets,
       });
 
       actions = hot("-a", { a: action });
       const response = cold("-a|", { a: relatedDatasets });
-      datasetApi.datasetsControllerFindAllV3.and.returnValue(response);
+      datasetsV4Service.datasetsV4ControllerFindAllV4.and.returnValue(response);
 
       const expected = cold("--b", { b: outcome });
       expect(effects.fetchRelatedDatasets$).toBeObservable(expected);
     });
     it("should result in a fetchRelatedDatasetsFailedAction", () => {
-      const action = fromActions.fetchRelatedDatasetsAction();
+      const action = fromActions.fetchRelatedDatasetsAction({
+        pid: dataset.pid,
+      });
       const outcome = fromActions.fetchRelatedDatasetsFailedAction();
 
       actions = hot("-a", { a: action });
       const response = cold("-#", {});
-      datasetApi.datasetsControllerFindAllV3.and.returnValue(response);
+      datasetsV4Service.datasetsV4ControllerFindAllV4.and.returnValue(response);
 
       const expected = cold("--b", { b: outcome });
       expect(effects.fetchRelatedDatasets$).toBeObservable(expected);
@@ -359,25 +721,29 @@ describe("DatasetEffects", () => {
   describe("fetchRelatedDatasetsCount$", () => {
     it("should result in a fetchRelatedDatasetsCountCompleteAction", () => {
       const count = 3;
-      const action = fromActions.fetchRelatedDatasetsAction();
+      const action = fromActions.fetchRelatedDatasetsCountAction({
+        pid: dataset.pid,
+      });
       const outcome = fromActions.fetchRelatedDatasetsCountCompleteAction({
         count,
       });
 
       actions = hot("-a", { a: action });
       const response = cold("-a|", { a: { count } });
-      datasetApi.datasetsControllerCountV3.and.returnValue(response);
+      datasetsV4Service.datasetsV4ControllerCountV4.and.returnValue(response);
 
       const expected = cold("--b", { b: outcome });
       expect(effects.fetchRelatedDatasetsCount$).toBeObservable(expected);
     });
     it("should result in a fetchRelatedDatasetsCountFailedAction", () => {
-      const action = fromActions.fetchRelatedDatasetsAction();
+      const action = fromActions.fetchRelatedDatasetsCountAction({
+        pid: dataset.pid,
+      });
       const outcome = fromActions.fetchRelatedDatasetsCountFailedAction();
 
       actions = hot("-a", { a: action });
       const response = cold("-#", {});
-      datasetApi.datasetsControllerCountV3.and.returnValue(response);
+      datasetsV4Service.datasetsV4ControllerCountV4.and.returnValue(response);
 
       const expected = cold("--b", { b: outcome });
       expect(effects.fetchRelatedDatasetsCount$).toBeObservable(expected);
@@ -387,7 +753,7 @@ describe("DatasetEffects", () => {
   describe("addDataset$", () => {
     it("should result in an addDatasetCompleteAction, a fetchDatasetsAction and a fetchDatasetAction", () => {
       const action = fromActions.addDatasetAction({
-        dataset: derivedDataset as DatasetsControllerCreateV3Request,
+        dataset: derivedDataset as OutputDatasetDto,
       });
       const outcome1 = fromActions.addDatasetCompleteAction({
         dataset: derivedDataset,
@@ -399,7 +765,7 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-a|", { a: derivedDataset });
-      datasetApi.datasetsControllerCreateV3.and.returnValue(response);
+      datasetsV4Service.datasetsV4ControllerCreateV4.and.returnValue(response);
 
       const expected = cold("--(bcd)", {
         b: outcome1,
@@ -411,13 +777,13 @@ describe("DatasetEffects", () => {
 
     it("should result in an addDatasetFailedAction", () => {
       const action = fromActions.addDatasetAction({
-        dataset: derivedDataset as DatasetsControllerCreateV3Request,
+        dataset: derivedDataset as OutputDatasetDto,
       });
       const outcome = fromActions.addDatasetFailedAction();
 
       actions = hot("-a", { a: action });
       const response = cold("-#", {});
-      datasetApi.datasetsControllerCreateV3.and.returnValue(response);
+      datasetsV4Service.datasetsV4ControllerCreateV4.and.returnValue(response);
 
       const expected = cold("--b", { b: outcome });
       expect(effects.addDataset$).toBeObservable(expected);
@@ -437,7 +803,7 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-a|", { a: dataset });
-      datasetApi.datasetsControllerFindByIdAndUpdateV3.and.returnValue(
+      datasetsV4Service.datasetsV4ControllerFindByIdAndUpdateV4.and.returnValue(
         response,
       );
 
@@ -454,7 +820,7 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-#", {});
-      datasetApi.datasetsControllerFindByIdAndUpdateV3.and.returnValue(
+      datasetsV4Service.datasetsV4ControllerFindByIdAndUpdateV4.and.returnValue(
         response,
       );
 
@@ -476,7 +842,7 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-a|", { a: dataset });
-      datasetApi.datasetsControllerFindByIdAndUpdateV3.and.returnValue(
+      datasetsV4Service.datasetsV4ControllerFindByIdAndUpdateV4.and.returnValue(
         response,
       );
 
@@ -493,7 +859,7 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-#", {});
-      datasetApi.datasetsControllerFindByIdAndUpdateV3.and.returnValue(
+      datasetsV4Service.datasetsV4ControllerFindByIdAndUpdateV4.and.returnValue(
         response,
       );
 
@@ -504,24 +870,32 @@ describe("DatasetEffects", () => {
 
   describe("addAttachment$", () => {
     it("should result in a addAttachmentCompleteAction", () => {
-      const action = fromActions.addAttachmentAction({ attachment });
+      const action = fromActions.addAttachmentAction({
+        attachment: attachmentToAdd,
+      });
       const outcome = fromActions.addAttachmentCompleteAction({ attachment });
 
       actions = hot("-a", { a: action });
       const response = cold("-a|", { a: attachment });
-      datasetApi.datasetsControllerCreateAttachmentV3.and.returnValue(response);
+      attachmentsV4Service.attachmentsV4ControllerCreateAttachmentV4.and.returnValue(
+        response,
+      );
 
       const expected = cold("--b", { b: outcome });
       expect(effects.addAttachment$).toBeObservable(expected);
     });
 
     it("should result in a addAttachmentFailedAction", () => {
-      const action = fromActions.addAttachmentAction({ attachment });
+      const action = fromActions.addAttachmentAction({
+        attachment: attachmentToAdd,
+      });
       const outcome = fromActions.addAttachmentFailedAction();
 
       actions = hot("-a", { a: action });
       const response = cold("-#", {});
-      datasetApi.datasetsControllerCreateAttachmentV3.and.returnValue(response);
+      attachmentsV4Service.attachmentsV4ControllerCreateAttachmentV4.and.returnValue(
+        response,
+      );
 
       const expected = cold("--b", { b: outcome });
       expect(effects.addAttachment$).toBeObservable(expected);
@@ -547,7 +921,7 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-a|", { a: attachment });
-      datasetApi.datasetsControllerFindOneAttachmentAndUpdateV3.and.returnValue(
+      attachmentsV4Service.attachmentsV4ControllerFindOneAndUpdateV4.and.returnValue(
         response,
       );
 
@@ -566,7 +940,7 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-#", {});
-      datasetApi.datasetsControllerFindOneAttachmentAndUpdateV3.and.returnValue(
+      attachmentsV4Service.attachmentsV4ControllerFindOneAndUpdateV4.and.returnValue(
         response,
       );
 
@@ -576,12 +950,10 @@ describe("DatasetEffects", () => {
   });
 
   describe("removeAttachment$", () => {
-    const datasetId = "testPid";
     const attachmentId = "testId";
 
     it("should result in a removeAttachmentCompleteAction", () => {
       const action = fromActions.removeAttachmentAction({
-        datasetId,
         attachmentId,
       });
       const outcome = fromActions.removeAttachmentCompleteAction({
@@ -590,7 +962,7 @@ describe("DatasetEffects", () => {
 
       actions = hot("-a", { a: action });
       const response = cold("-a|", { a: attachmentId });
-      datasetApi.datasetsControllerFindOneAttachmentAndRemoveV3.and.returnValue(
+      attachmentsV4Service.attachmentsV4ControllerFindOneAttachmentAndRemoveV4.and.returnValue(
         response,
       );
 
@@ -600,14 +972,13 @@ describe("DatasetEffects", () => {
 
     it("should result in a removeAttachmentFailedAction", () => {
       const action = fromActions.removeAttachmentAction({
-        datasetId,
         attachmentId,
       });
       const outcome = fromActions.removeAttachmentFailedAction();
 
       actions = hot("-a", { a: action });
       const response = cold("-#", {});
-      datasetApi.datasetsControllerFindOneAttachmentAndRemoveV3.and.returnValue(
+      attachmentsV4Service.attachmentsV4ControllerFindOneAttachmentAndRemoveV4.and.returnValue(
         response,
       );
 
@@ -713,7 +1084,7 @@ describe("DatasetEffects", () => {
     describe("ofType addDatasetAction", () => {
       it("should dispatch a loadingAction", () => {
         const action = fromActions.addDatasetAction({
-          dataset: derivedDataset as DatasetsControllerCreateV3Request,
+          dataset: derivedDataset as OutputDatasetDto,
         });
         const outcome = loadingAction();
 
@@ -743,7 +1114,9 @@ describe("DatasetEffects", () => {
 
     describe("ofType addAttachmentAction", () => {
       it("should dispatch a loadingAction", () => {
-        const action = fromActions.addAttachmentAction({ attachment });
+        const action = fromActions.addAttachmentAction({
+          attachment: attachmentToAdd,
+        });
         const outcome = loadingAction();
 
         actions = hot("-a", { a: action });
@@ -777,10 +1150,8 @@ describe("DatasetEffects", () => {
 
     describe("ofType removeAttachmentAction", () => {
       it("should dispatch a loadingAction", () => {
-        const datasetId = "testId";
         const attachmentId = "testId";
         const action = fromActions.removeAttachmentAction({
-          datasetId,
           attachmentId,
         });
         const outcome = loadingAction();

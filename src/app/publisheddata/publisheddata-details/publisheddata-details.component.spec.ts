@@ -14,13 +14,19 @@ import { MatCardModule } from "@angular/material/card";
 import { MatIconModule } from "@angular/material/icon";
 import { MatButtonModule } from "@angular/material/button";
 import { AppConfigService } from "app-config.service";
+import { ClipboardService } from "shared/services/clipboard.service";
 import {
   PublishedData,
   PublishedDataService,
 } from "@scicatproject/scicat-sdk-ts-angular";
 import { selectCurrentPublishedData } from "state-management/selectors/published-data.selectors";
 import {
+  clearCurrentPublishedDataAction,
+  fetchPublishedDataAction,
+} from "state-management/actions/published-data.actions";
+import {
   selectIsAdmin,
+  selectIsLoading,
   selectIsLoggedIn,
 } from "state-management/selectors/user.selectors";
 
@@ -42,6 +48,7 @@ describe("PublisheddataDetailsComponent", () => {
   let component: PublisheddataDetailsComponent;
   let fixture: ComponentFixture<PublisheddataDetailsComponent>;
   let store: MockStore;
+  let clipboardService: jasmine.SpyObj<ClipboardService>;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -60,16 +67,26 @@ describe("PublisheddataDetailsComponent", () => {
         { provide: ActivatedRoute, useClass: MockActivatedRoute },
         { provide: PublishedDataService, useClass: MockPublishedDataApi },
         { provide: AppConfigService, useValue: { getConfig } },
+        {
+          provide: ClipboardService,
+          useValue: jasmine.createSpyObj("ClipboardService", [
+            "copyToClipboard",
+          ]),
+        },
       ],
     }).compileComponents();
 
     store = TestBed.inject(MockStore);
+    clipboardService = TestBed.inject(
+      ClipboardService,
+    ) as jasmine.SpyObj<ClipboardService>;
     store.overrideSelector(
       selectCurrentPublishedData,
       createPublishedData("public"),
     );
     store.overrideSelector(selectIsAdmin, false);
     store.overrideSelector(selectIsLoggedIn, false);
+    store.overrideSelector(selectIsLoading, false);
   }));
 
   beforeEach(() => {
@@ -80,6 +97,43 @@ describe("PublisheddataDetailsComponent", () => {
 
   it("should create", () => {
     expect(component).toBeTruthy();
+  });
+
+  describe("#ngOnInit()", () => {
+    it("should clear the current published data before fetching", () => {
+      const dispatchSpy = spyOn(store, "dispatch");
+
+      component.ngOnInit();
+
+      const id = component.doi;
+      expect(dispatchSpy.calls.allArgs()).toEqual([
+        [clearCurrentPublishedDataAction()],
+        [fetchPublishedDataAction({ id })],
+      ]);
+    });
+  });
+
+  describe("#ngOnDestroy()", () => {
+    it("should dispatch a clearCurrentPublishedDataAction", () => {
+      const dispatchSpy = spyOn(store, "dispatch");
+
+      component.ngOnDestroy();
+
+      expect(dispatchSpy).toHaveBeenCalledOnceWith(
+        clearCurrentPublishedDataAction(),
+      );
+    });
+  });
+
+  describe("copy DOI", () => {
+    it("should delegate copying the DOI to ClipboardService", () => {
+      component.onCopyClick("10.1234/test-doi");
+
+      expect(clipboardService.copyToClipboard).toHaveBeenCalledWith(
+        "10.1234/test-doi",
+        "copied to your clipboard.",
+      );
+    });
   });
 
   describe("login state", () => {
@@ -97,6 +151,54 @@ describe("PublisheddataDetailsComponent", () => {
       expect(
         compiled.querySelector('[data-cy="registerButton"]'),
       ).not.toBeNull();
+    });
+  });
+
+  describe("published data not found", () => {
+    it("should not show the error page when the published data is loaded", () => {
+      const compiled = fixture.debugElement.nativeElement;
+      expect(
+        compiled.querySelector('[data-cy="published-data-not-found"]'),
+      ).toBeNull();
+    });
+
+    it("should show the error page when the published data is cleared", () => {
+      store.overrideSelector(selectCurrentPublishedData, undefined);
+      store.refreshState();
+      fixture.detectChanges();
+
+      const compiled = fixture.debugElement.nativeElement;
+      expect(
+        compiled.querySelector('[data-cy="published-data-not-found"]'),
+      ).not.toBeNull();
+    });
+
+    describe("without published data", () => {
+      beforeEach(() => {
+        store.overrideSelector(selectCurrentPublishedData, undefined);
+        store.refreshState();
+        fixture = TestBed.createComponent(PublisheddataDetailsComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+      });
+
+      it("should show the error page once loading has finished", () => {
+        const compiled = fixture.debugElement.nativeElement;
+        expect(
+          compiled.querySelector('[data-cy="published-data-not-found"]'),
+        ).not.toBeNull();
+      });
+
+      it("should not show the error page while loading", () => {
+        store.overrideSelector(selectIsLoading, true);
+        store.refreshState();
+        fixture.detectChanges();
+
+        const compiled = fixture.debugElement.nativeElement;
+        expect(
+          compiled.querySelector('[data-cy="published-data-not-found"]'),
+        ).toBeNull();
+      });
     });
   });
 

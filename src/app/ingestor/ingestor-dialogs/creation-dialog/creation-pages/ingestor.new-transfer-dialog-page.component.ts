@@ -30,6 +30,7 @@ import {
   selectIngestorExtractionMethods,
   selectIngestorRenderView,
   selectUpdateEditorFromThirdParty,
+  selectIngestorStatus,
 } from "state-management/selectors/ingestor.selectors";
 import * as fromActions from "state-management/actions/ingestor.actions";
 import { selectUserSettingsPageViewModel } from "state-management/selectors/user.selectors";
@@ -52,6 +53,8 @@ export class IngestorNewTransferDialogPageComponent
   facilityBackend$ = this.store.select(selectIngestorEndpoint);
   ingestionObject$ = this.store.select(selectIngestionObject);
   vm$ = this.store.select(selectUserSettingsPageViewModel);
+  status$ = this.store.select(selectIngestorStatus);
+
   ingestorExtractionMethods$ = this.store.select(
     selectIngestorExtractionMethods,
   );
@@ -70,6 +73,10 @@ export class IngestorNewTransferDialogPageComponent
   extractionMethodsInitialized = false;
 
   userProfile: ReturnedUserDto | null = null;
+  userGroups: string[] = [];
+
+  creationLocations: string[] = [];
+
   uiNextButtonReady = false;
 
   renderView$ = this.store.select(selectIngestorRenderView);
@@ -98,6 +105,13 @@ export class IngestorNewTransferDialogPageComponent
     this.subscriptions.push(
       this.vm$.subscribe((settings) => {
         this.userProfile = settings.user;
+        this.userGroups = settings.profile?.accessGroups ?? [];
+      }),
+    );
+
+    this.subscriptions.push(
+      this.status$.subscribe((status) => {
+        this.creationLocations = status.configurations?.creationLocations ?? [];
       }),
     );
 
@@ -170,6 +184,7 @@ export class IngestorNewTransferDialogPageComponent
           }
         }),
       );
+      this.generateExampleDataForSciCatHeader();
     }
   }
 
@@ -231,14 +246,19 @@ export class IngestorNewTransferDialogPageComponent
     this.createNewTransferData.scicatHeader["license"] = "MIT License";
     this.createNewTransferData.scicatHeader["type"] = "raw";
     this.createNewTransferData.scicatHeader["dataFormat"] = "root";
-    this.createNewTransferData.scicatHeader["owner"] = "User";
 
+    this.createNewTransferData.scicatHeader["owner"] =
+      this.userProfile?.username;
     this.createNewTransferData.scicatHeader["principalInvestigator"] =
-      this.userProfile.username;
+      this.userProfile?.username;
     this.createNewTransferData.scicatHeader["ownerEmail"] =
-      this.userProfile.email;
+      this.userProfile?.email;
     this.createNewTransferData.scicatHeader["contactEmail"] =
-      this.userProfile.email;
+      this.userProfile?.email;
+    this.createNewTransferData.scicatHeader["creationLocation"] =
+      this.creationLocations?.length == 1
+        ? this.creationLocations[0]
+        : undefined;
 
     const creationTime = new Date();
     const formattedCreationTime = creationTime.toISOString();
@@ -284,7 +304,12 @@ export class IngestorNewTransferDialogPageComponent
         ingestionObject: this.createNewTransferData,
       }),
     );
-    this.generateExampleDataForSciCatHeader();
+    if (
+      this.createNewTransferData.editorMode === "INGESTION" ||
+      this.createNewTransferData.editorMode === "EDITOR"
+    ) {
+      this.generateExampleDataForSciCatHeader();
+    }
     this.prepareSchemaForProcessing();
 
     // Emit once to go to next step

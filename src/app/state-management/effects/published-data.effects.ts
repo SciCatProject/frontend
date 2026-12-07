@@ -3,7 +3,7 @@ import { Actions, createEffect, ofType } from "@ngrx/effects";
 import { concatLatestFrom } from "@ngrx/operators";
 import {
   DatasetsV4Service,
-  OutputDatasetObsoleteDto,
+  OutputDatasetDto,
   PublishedData,
   PublishedDataV4Service,
 } from "@scicatproject/scicat-sdk-ts-angular";
@@ -25,6 +25,7 @@ import {
 } from "rxjs/operators";
 import { of } from "rxjs";
 import { MessageType } from "state-management/models";
+import { BATCH_ADDED_FROM_PUBLISHED_DATA } from "state-management/state/datasets.store";
 import {
   showMessageAction,
   loadingAction,
@@ -372,9 +373,11 @@ export class PublishedDataEffects {
             mergeMap((datasets) => [
               datasetActions.clearBatchAction(),
               datasetActions.selectDatasetsAction({
-                datasets: datasets as OutputDatasetObsoleteDto[],
+                datasets: datasets as OutputDatasetDto[],
               }),
-              datasetActions.addToBatchAction(),
+              datasetActions.addToBatchAction({
+                addedFrom: BATCH_ADDED_FROM_PUBLISHED_DATA,
+              }),
               fromActions.fetchRelatedDatasetsAndAddToBatchCompleteAction({
                 publishedDataDoi,
               }),

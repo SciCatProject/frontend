@@ -8,6 +8,7 @@ import {
   GetBrowseDatasetResponse,
   GetExtractorResponse,
   GetTransferResponse,
+  OtherConfigurationsResponse,
   OtherHealthResponse,
   OtherVersionResponse,
   PostDatasetRequest,
@@ -18,8 +19,8 @@ import {
 
 import { renderView } from "ingestor/ingestor-metadata-editor/ingestor-metadata-editor.component";
 import {
-  DatasetsControllerCreateV3Request,
-  OutputDatasetObsoleteDto,
+  CreateDatasetDto,
+  OutputDatasetDto,
 } from "@scicatproject/scicat-sdk-ts-angular";
 
 export const setIngestorEndpoint = createAction(
@@ -36,6 +37,7 @@ export const connectIngestorSuccess = createAction(
     userInfoResponse: UserInfo;
     authIsDisabled: boolean;
     healthResponse: OtherHealthResponse;
+    configurations: OtherConfigurationsResponse;
   }>(),
 );
 
@@ -116,6 +118,11 @@ export const getExtractionMethodsFailure = createAction(
   props<{ err: Error }>(),
 );
 
+export const getConfigurationFailure = createAction(
+  "[Ingestor] Get Configuration Failure",
+  props<{ err: Error }>(),
+);
+
 export const getBrowseFilePath = createAction(
   "[Ingestor] Get Browse File Path",
   props<{ path: string; page: number; pageNumber: number }>(),
@@ -176,10 +183,10 @@ export const setNoRightsError = createAction(
 
 export const createDatasetAction = createAction(
   "[Ingestor] Create Dataset",
-  props<{ dataset: DatasetsControllerCreateV3Request }>(),
+  props<{ dataset: CreateDatasetDto }>(),
 );
 
 export const createDatasetSuccess = createAction(
   "[Ingestor] Create Dataset Success",
-  props<{ dataset: OutputDatasetObsoleteDto }>(),
+  props<{ dataset: OutputDatasetDto }>(),
 );

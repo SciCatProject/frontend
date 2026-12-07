@@ -1,5 +1,8 @@
 import { JsonSchema, JsonSchema7 } from "@jsonforms/core";
-import { CreateRawDatasetObsoleteDto } from "@scicatproject/scicat-sdk-ts-angular";
+import {
+  CreateDatasetDto,
+  CreateRawDatasetObsoleteDto,
+} from "@scicatproject/scicat-sdk-ts-angular";
 import { isArray } from "mathjs";
 import { PostDatasetResponse } from "shared/sdk/models/ingestor/postDatasetResponse";
 import { UserInfo } from "shared/sdk/models/ingestor/userInfo";
@@ -121,12 +124,12 @@ export class IngestorHelper {
       selectedResolvedDecodedSchema: {},
       scicatHeader: {},
       userMetaData: {
-        organizational: {},
-        sample: {},
+        organizational: null,
+        sample: null,
       },
       extractorMetaData: {
-        instrument: {},
-        acquisition: {},
+        instrument: null,
+        acquisition: null,
       },
       customMetaData: {},
       mergedMetaDataString: "",
@@ -198,7 +201,7 @@ export const getJsonSchemaFromDto = (sourceFolderEditable?: boolean) => {
   // 0 => number
   // -1 => skip number
   // -2 => optional number
-  const emptyDatasetForSchema: CreateRawDatasetObsoleteDto = {
+  const emptyDatasetForSchema: CreateDatasetDto = {
     ownerGroup: "--string",
     accessGroups: [],
     isPublished: false,
@@ -217,7 +220,7 @@ export const getJsonSchemaFromDto = (sourceFolderEditable?: boolean) => {
     description: "--string --optional",
     license: "--string --optional",
     keywords: [],
-    principalInvestigator: "--string", // skip [],
+    principalInvestigators: [], // skip [],
     scientificMetadata: {},
     ownerEmail: "--mail --optional",
 
@@ -236,9 +239,9 @@ export const getJsonSchemaFromDto = (sourceFolderEditable?: boolean) => {
     runNumber: "--optional",
     datasetlifecycle: undefined,
 
-    proposalId: "--string --optional",
-    sampleId: "--string --optional",
-    instrumentId: "--string --optional",
+    proposalIds: [],
+    sampleIds: [],
+    instrumentIds: [],
     inputDatasets: [],
     usedSoftware: [],
     jobLogData: "--string --optional",
@@ -254,7 +257,7 @@ export const getJsonSchemaFromDto = (sourceFolderEditable?: boolean) => {
     updatedAt:
       "Date and time when this record was updated last. This field is managed by mongoose with through the timestamp settings. The field should be a string containing a date in ISO 8601 format (2024-02-27T12:26:57.313Z).",
     ownerGroup:
-      "Defines the group which owns the data, and therefore has unrestricted access to this data. Usually a pgroup like p12151.",
+      "Defines the group which owns the data, and therefore has unrestricted access to this data.",
     accessGroups:
       "Optional additional groups which have read access to the data. Users which are members in one of the groups listed here are allowed to access this data. The special group 'public' makes data available to all users.",
     instrumentGroup:
@@ -308,14 +311,14 @@ export const getJsonSchemaFromDto = (sourceFolderEditable?: boolean) => {
       "Short comment provided by the user about a given dataset. This is additional to the description field.",
     dataQualityMetrics:
       "Data Quality Metrics given by the user to rate the dataset.",
-    principalInvestigator:
+    principalInvestigators:
       "First name and last name of principal investigator(s). If multiple PIs are present, use a semicolon separated list. This field is required if the dataset is a Raw dataset.",
     startTime:
       "Start time of data acquisition for the current dataset. It is expected to be in ISO8601 format according to specifications for internet date/time format in RFC 3339, chapter 5.6.",
     endTime:
       "End time of data acquisition for the current dataset. It is expected to be in ISO8601 format according to specifications for internet date/time format in RFC 3339, chapter 5.6.",
     creationLocation:
-      "Unique location identifier where data was acquired. Usually in the form /Site-name/facility-name/instrumentOrBeamline-name.",
+      "Unique location identifier where data was acquired. Usually in the form /Site-name/facility-name.",
     dataFormat:
       "Defines the format of the data files in this dataset, e.g Nexus Version x.y.",
     runNumber:
@@ -384,7 +387,9 @@ export const getJsonSchemaFromDto = (sourceFolderEditable?: boolean) => {
           schema.properties[key].pattern = regExFQDN.source;
         }
         if (value.includes("--optional")) {
-          schema.properties[key].type = "string";
+          schema.properties[key].type = value.includes("--dateTime")
+            ? ["string", "null"]
+            : "string";
         }
         if (value.includes("--type")) {
           schema.properties[key].type = "string";

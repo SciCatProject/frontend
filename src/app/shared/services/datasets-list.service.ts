@@ -9,11 +9,22 @@ import { FormatNumberPipe } from "shared/pipes/format-number.pipe";
 import {
   DatasetClass,
   Instrument,
-  OutputDatasetObsoleteDto,
+  OutputDatasetDto,
 } from "@scicatproject/scicat-sdk-ts-angular";
 import { selectInstruments } from "state-management/selectors/instruments.selectors";
 import { Subscription } from "rxjs";
 import { Store } from "@ngrx/store";
+
+export function isMetadataGroup(
+  value: unknown,
+): value is Record<string, unknown> {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    !("value" in value)
+  );
+}
 
 @Injectable()
 export class DatasetsListService implements OnDestroy {
@@ -39,13 +50,13 @@ export class DatasetsListService implements OnDestroy {
     );
   }
 
-  private getInstrumentName(row: OutputDatasetObsoleteDto): string {
-    const instrument = this.instrumentMap.get(row.instrumentId);
+  private getInstrumentName(row: OutputDatasetDto): string {
+    const instrument = this.instrumentMap.get(row.instrumentIds?.[0] || "");
     if (instrument?.name) {
       return instrument.name;
     }
-    if (row.instrumentId != null) {
-      return row.instrumentId === "" ? "-" : row.instrumentId;
+    if (row.instrumentIds?.[0] != null) {
+      return row.instrumentIds[0] === "" ? "-" : row.instrumentIds[0];
     }
     return "-";
   }
@@ -110,6 +121,50 @@ export class DatasetsListService implements OnDestroy {
       return true;
     }
     return false;
+  }
+
+  prepareCsvExportColumns(
+    columns: TableField<any>[],
+    rows: object[],
+  ): TableField<any>[] {
+    return columns
+      .filter(
+        (column) =>
+          column.display !== "hidden" &&
+          column.exportable !== false &&
+          column.name !== "scientificMetadata" &&
+          column.name !== "metadata",
+      )
+      .flatMap((column) => {
+        if (!column.name.startsWith("scientificMetadata.")) {
+          return [column];
+        }
+
+        const groups = rows
+          .map((row) => lodashGet(row, column.name))
+          .filter(isMetadataGroup);
+        if (!groups.length) {
+          return [column];
+        }
+
+        const members = new Set(
+          groups.flatMap((group) =>
+            Object.keys(group).filter((key) => !isMetadataGroup(group[key])),
+          ),
+        );
+        return Array.from(members, (member) => ({
+          ...column,
+          name: `${column.name}.${member}`,
+          header: `${column.name.slice("scientificMetadata.".length)}.${member}`,
+          toExport: (row) => {
+            const group = lodashGet(row, column.name);
+            const value = isMetadataGroup(group) ? group[member] : undefined;
+            return value == null || isMetadataGroup(value)
+              ? ""
+              : this.formatNumberPipe.transform(value as any);
+          },
+        }));
+      });
   }
 
   convertSavedDatasetColumns(columns: TableColumn[]): TableField<any>[] {

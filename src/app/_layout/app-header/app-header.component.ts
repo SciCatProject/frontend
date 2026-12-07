@@ -1,5 +1,4 @@
-import { DOCUMENT } from "@angular/common";
-import { Component, OnInit, Inject } from "@angular/core";
+import { Component, OnInit, Inject, DOCUMENT } from "@angular/core";
 import { APP_CONFIG, AppConfig } from "app-config.module";
 import { Store } from "@ngrx/store";
 import { logoutAction } from "state-management/actions/user.actions";
@@ -111,6 +110,19 @@ export class AppHeaderComponent implements OnInit {
 
   ngOnInit() {
     this.oAuth2Endpoints = this.config.oAuth2Endpoints;
+  }
+
+  getSelectionLink(): string {
+    const currentUrl = (this.router.url ?? "").split("?")[0];
+
+    // while editing a published dataset list the selection page is the edit route
+    if (
+      localStorage.getItem("editingDatasetList") === "true" &&
+      currentUrl.endsWith("datasetList")
+    ) {
+      return currentUrl + "/edit";
+    }
+    return "/datasets/selection";
   }
 
   isFullUrl(url: string): boolean {

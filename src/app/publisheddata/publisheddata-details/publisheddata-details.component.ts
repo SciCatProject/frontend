@@ -4,6 +4,7 @@ import { Store } from "@ngrx/store";
 import { ActivatedRoute, Router } from "@angular/router";
 import {
   amendPublishedDataAction,
+  clearCurrentPublishedDataAction,
   deletePublishedDataAction,
   fetchPublishedDataAction,
   fetchRelatedDatasetsAndAddToBatchAction,
@@ -11,11 +12,13 @@ import {
   registerPublishedDataAction,
 } from "state-management/actions/published-data.actions";
 import { Subscription } from "rxjs";
+import { ClipboardService } from "shared/services/clipboard.service";
 import { pluck } from "rxjs/operators";
 import { selectCurrentPublishedData } from "state-management/selectors/published-data.selectors";
 import { AppConfigService } from "app-config.service";
 import {
   selectIsAdmin,
+  selectIsLoading,
   selectIsLoggedIn,
 } from "state-management/selectors/user.selectors";
 
@@ -31,6 +34,7 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
   publishedData: PublishedData & { metadata?: any };
   subscriptions: Subscription[] = [];
   isLoggedIn$ = this.store.select(selectIsLoggedIn);
+  loading$ = this.store.select(selectIsLoading);
   appConfig = this.appConfigService.getConfig();
   show = false;
   landingPageUrl = "";
@@ -41,31 +45,32 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private store: Store,
+    private clipboardService: ClipboardService,
   ) {}
 
   ngOnInit() {
     this.subscriptions.push(
       this.route.params.pipe(pluck("id")).subscribe((id: string) => {
         this.doi = id;
+        this.store.dispatch(clearCurrentPublishedDataAction());
         this.store.dispatch(fetchPublishedDataAction({ id }));
       }),
     );
 
     this.subscriptions.push(
       this.currentData$.subscribe((data) => {
-        if (data) {
-          this.publishedData = data;
+        this.publishedData = data;
 
-          if (this.appConfig.landingPage) {
-            this.landingPageUrl =
-              this.appConfig.landingPage + encodeURIComponent(data.doi);
-          }
+        if (data && this.appConfig.landingPage) {
+          this.landingPageUrl =
+            this.appConfig.landingPage + encodeURIComponent(data.doi);
         }
       }),
     );
   }
 
   ngOnDestroy() {
+    this.store.dispatch(clearCurrentPublishedDataAction());
     this.subscriptions.forEach((subscription) => subscription.unsubscribe());
   }
 
@@ -105,6 +110,10 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
         publishedDataDoi: this.publishedData.doi,
       }),
     );
+  }
+
+  onCopyClick(doi: string): void {
+    this.clipboardService.copyToClipboard(doi, "copied to your clipboard.");
   }
 
   isUrl(dataDescription: string): boolean {

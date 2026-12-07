@@ -3,7 +3,7 @@ import { provideMockActions } from "@ngrx/effects/testing";
 import { Observable, of, throwError } from "rxjs";
 import { IngestorEffects } from "state-management/effects/ingestor.effects";
 import { Ingestor } from "shared/sdk/apis/ingestor.service";
-import { DatasetsService } from "@scicatproject/scicat-sdk-ts-angular";
+import { DatasetsV4Service } from "@scicatproject/scicat-sdk-ts-angular";
 import { provideMockStore, MockStore } from "@ngrx/store/testing";
 import * as fromActions from "state-management/actions/ingestor.actions";
 import { showMessageAction } from "state-management/actions/user.actions";
@@ -15,18 +15,20 @@ describe("IngestorEffects", () => {
   let actions$: Observable<any>;
   let effects: IngestorEffects;
   let ingestorService: jasmine.SpyObj<Ingestor>;
-  let datasetsService: jasmine.SpyObj<DatasetsService>;
+  let datasetsV4Service: jasmine.SpyObj<DatasetsV4Service>;
   let store: MockStore;
 
   const mockVersionResponse = { version: "1.0.0" };
   const mockHealthResponse = { status: "ok" };
   const mockUserInfoResponse = { logged_in: true };
+  const mockConfigurationsRepsonse = { creationLocations: ["/foo/bar/"] };
 
   beforeEach(() => {
     const ingestorSpy = jasmine.createSpyObj("Ingestor", [
       "getVersion",
       "getHealth",
       "getUserInfo",
+      "getConfigurations",
       "getTransferList",
       "getExtractionMethods",
       "getBrowseFilePath",
@@ -34,8 +36,8 @@ describe("IngestorEffects", () => {
       "cancelTransfer",
     ]);
 
-    const datasetsSpy = jasmine.createSpyObj("DatasetsService", [
-      "datasetsControllerCreateV3",
+    const datasetsSpy = jasmine.createSpyObj("DatasetsV4Service", [
+      "datasetsV4ControllerCreateV4",
     ]);
 
     TestBed.configureTestingModule({
@@ -50,15 +52,15 @@ describe("IngestorEffects", () => {
           },
         }),
         { provide: Ingestor, useValue: ingestorSpy },
-        { provide: DatasetsService, useValue: datasetsSpy },
+        { provide: DatasetsV4Service, useValue: datasetsSpy },
       ],
     });
 
     effects = TestBed.inject(IngestorEffects);
     ingestorService = TestBed.inject(Ingestor) as jasmine.SpyObj<Ingestor>;
-    datasetsService = TestBed.inject(
-      DatasetsService,
-    ) as jasmine.SpyObj<DatasetsService>;
+    datasetsV4Service = TestBed.inject(
+      DatasetsV4Service,
+    ) as jasmine.SpyObj<DatasetsV4Service>;
     store = TestBed.inject(MockStore);
   });
 
@@ -67,6 +69,9 @@ describe("IngestorEffects", () => {
       ingestorService.getVersion.and.returnValue(of(mockVersionResponse));
       ingestorService.getHealth.and.returnValue(of(mockHealthResponse));
       ingestorService.getUserInfo.and.returnValue(of(mockUserInfoResponse));
+      ingestorService.getConfigurations.and.returnValue(
+        of(mockConfigurationsRepsonse),
+      );
 
       actions$ = of(fromActions.connectIngestor());
 
@@ -77,6 +82,7 @@ describe("IngestorEffects", () => {
             healthResponse: mockHealthResponse,
             userInfoResponse: mockUserInfoResponse,
             authIsDisabled: false,
+            configurations: mockConfigurationsRepsonse,
           }),
         );
         done();
@@ -88,6 +94,9 @@ describe("IngestorEffects", () => {
       ingestorService.getVersion.and.returnValue(of(mockVersionResponse));
       ingestorService.getHealth.and.returnValue(of(mockHealthResponse));
       ingestorService.getUserInfo.and.returnValue(throwError(() => error));
+      ingestorService.getConfigurations.and.returnValue(
+        of(mockConfigurationsRepsonse),
+      );
 
       actions$ = of(fromActions.connectIngestor());
 
@@ -98,6 +107,7 @@ describe("IngestorEffects", () => {
             healthResponse: mockHealthResponse,
             userInfoResponse: null,
             authIsDisabled: true,
+            configurations: mockConfigurationsRepsonse,
           }),
         );
         done();
@@ -127,6 +137,34 @@ describe("IngestorEffects", () => {
         done();
       });
     });
+
+    it("should keep user info and set configurations to null when getConfigurations fails", (done) => {
+      ingestorService.getVersion.and.returnValue(of(mockVersionResponse));
+      ingestorService.getHealth.and.returnValue(of(mockHealthResponse));
+      ingestorService.getConfigurations.and.returnValue(
+        throwError(() => new Error("Failed to fetch configurations")),
+      );
+      ingestorService.getUserInfo.and.returnValue(of(mockUserInfoResponse));
+
+      actions$ = of(fromActions.connectIngestor());
+
+      effects.connectToIngestor$.subscribe({
+        next: (action) => {
+          expect(action).toEqual(
+            fromActions.connectIngestorSuccess({
+              versionResponse: mockVersionResponse,
+              healthResponse: mockHealthResponse,
+              userInfoResponse: mockUserInfoResponse,
+              authIsDisabled: false,
+              configurations: null,
+            }),
+          );
+          expect(ingestorService.getUserInfo).toHaveBeenCalled();
+          done();
+        },
+        error: done.fail,
+      });
+    });
   });
 
   describe("connectToIngestorSuccess$", () => {
@@ -137,6 +175,7 @@ describe("IngestorEffects", () => {
           healthResponse: mockHealthResponse,
           userInfoResponse: mockUserInfoResponse,
           authIsDisabled: false,
+          configurations: mockConfigurationsRepsonse,
         }),
       );
 
@@ -458,7 +497,9 @@ describe("IngestorEffects", () => {
   describe("createDataset$", () => {
     it("should dispatch success actions on successful creation", (done) => {
       const dataset = { pid: "123", datasetName: "Test" } as any;
-      datasetsService.datasetsControllerCreateV3.and.returnValue(of(dataset));
+      datasetsV4Service.datasetsV4ControllerCreateV4.and.returnValue(
+        of(dataset),
+      );
 
       actions$ = of(fromActions.createDatasetAction({ dataset }));
 
@@ -477,7 +518,7 @@ describe("IngestorEffects", () => {
 
     it("should dispatch failure actions on error", (done) => {
       const error = new Error("Create failed");
-      datasetsService.datasetsControllerCreateV3.and.returnValue(
+      datasetsV4Service.datasetsV4ControllerCreateV4.and.returnValue(
         throwError(() => error),
       );
 

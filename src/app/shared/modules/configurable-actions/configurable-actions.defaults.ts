@@ -61,7 +61,19 @@ export function buildDefaultBatchActions(
         '{"jobParams": {"username": "{{ @username }}"}, "emailJobInitiator": "{{ @userEmail }}", "datasetList": {{ @datasetList }}, "type": "archive"}',
       hidden:
         "![undefined, '#currentArchViewMode', 'archivable'].includes(@archiveViewMode)",
-      enabled: "@totalSize > 0",
+      enabled: {
+        conditions: [
+          {
+            condition: "#Length(@pids) > 0",
+            disabledTooltip: "Select one or more datasets to archive.",
+          },
+          {
+            condition: "@totalSize > 0",
+            disabledTooltip:
+              "The selected datasets have a total size of 0 bytes, so there is nothing to archive.",
+          },
+        ],
+      },
     },
     {
       id: "dc10cd56-6d0a-4f0a-899a-f9c6726465bf",
@@ -90,7 +102,7 @@ export function buildDefaultBatchActions(
         title: "Retrieve to",
         fields: [
           {
-            key: "retrieveDestination",
+            key: "option",
             label: "Destination",
             type: "select",
             required: true,
@@ -99,10 +111,22 @@ export function buildDefaultBatchActions(
         ],
       },
       payload:
-        '{"jobParams": {"username": "{{ @username }}", "retrieveDestination": "{{ @dialog.retrieveDestination }}", "destinationPath": "/archive/retrieve"}, "emailJobInitiator": "{{ @userEmail }}", "datasetList": {{ @datasetList }}, "type": "retrieve"}',
+        '{"jobParams": {"username": "{{ @username }}", "option": "{{ @dialog.option }}", "destinationPath": "/archive/retrieve"}, "emailJobInitiator": "{{ @userEmail }}", "datasetList": {{ @datasetList }}, "type": "retrieve"}',
       hidden:
         "![undefined, '#currentArchViewMode', 'retrievable'].includes(@archiveViewMode)",
-      enabled: "@totalPackedSize > 0",
+      enabled: {
+        conditions: [
+          {
+            condition: "#Length(@pids) > 0",
+            disabledTooltip: "Select one or more datasets to retrieve.",
+          },
+          {
+            condition: "@totalPackedSize > 0",
+            disabledTooltip:
+              "The selected datasets have a total packed size of 0 bytes, so there is no archived data to retrieve.",
+          },
+        ],
+      },
     },
   ];
 }
