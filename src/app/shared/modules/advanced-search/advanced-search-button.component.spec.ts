@@ -135,6 +135,30 @@ describe("AdvancedSearchButtonComponent", () => {
     expect(lastDialogData().configs).toEqual([incomplete, applied]);
   });
 
+  it("should open the dialog without saved empty rows, unless the field is in the config", () => {
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as never);
+    const emptyRow = config("keywords", {
+      condition: {
+        lhs: "keywords",
+        relation: "IN",
+        rhs: "",
+        unit: "",
+        source: "dataset",
+      },
+    });
+    render([emptyRow]);
+
+    setDatasetFields([]);
+    clickSearchButton();
+    expect(lastDialogData().configs).toEqual([]);
+
+    setDatasetFields([{ key: "keywords", relation: "IN" }]);
+    clickSearchButton();
+    expect(lastDialogData().configs).toEqual([emptyRow]);
+
+    setDatasetFields();
+  });
+
   it("should highlight the filter of a chip by its place among the ones that are shown", () => {
     dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as never);
     const switchedOff = config("old_filter", { enabled: false });
