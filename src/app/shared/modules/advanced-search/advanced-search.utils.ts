@@ -7,6 +7,7 @@ import {
 } from "state-management/models";
 import { ConditionConfig } from "state-management/state/user.store";
 import {
+  DatasetField,
   METADATA_FIELD,
   METADATA_PREFIX,
   getDatasetField,
@@ -226,26 +227,31 @@ export function toActiveConditions(
   );
 }
 
+export function fieldToCondition({
+  key,
+  relation: fieldRelation,
+  value,
+  unit,
+}: DatasetField): FilterCondition {
+  const metadata = key === METADATA_FIELD || isMetadataFieldKey(key);
+  const { relation, rangeType } = toConditionRelation(fieldRelation);
+  return {
+    lhs: metadata ? key.slice(METADATA_PREFIX.length) : key,
+    relation,
+    rhs: value ?? (relation === "RANGE" ? ["", ""] : ""),
+    unit: unit ?? "",
+    source: metadata ? "scientificMetadata" : "dataset",
+    ...(rangeType && { rangeType }),
+  };
+}
+
 export function getConfiguredConditions(): ConditionConfig[] {
   const fields = getPrefilledFields();
   if (!fields.some(({ value }) => value !== undefined)) {
     return [];
   }
 
-  return fields.map(({ key, relation: fieldRelation, value, unit }) => {
-    const metadata = key === METADATA_FIELD || isMetadataFieldKey(key);
-    const { relation, rangeType } = toConditionRelation(fieldRelation);
-    return {
-      condition: {
-        lhs: metadata ? key.slice(METADATA_PREFIX.length) : key,
-        relation,
-        rhs: value ?? (relation === "RANGE" ? ["", ""] : ""),
-        unit: unit ?? "",
-        source: metadata ? "scientificMetadata" : "dataset",
-        ...(rangeType && { rangeType }),
-      },
-    };
-  });
+  return fields.map((field) => ({ condition: fieldToCondition(field) }));
 }
 
 export function describeCondition(condition: FilterCondition): string {
@@ -285,16 +291,13 @@ export function convertToSIUnit(
   unit: string,
 ): { value: number; siUnit: string } {
   try {
-    const sourceQuantity = Math.unit(rhs, unit);
+    // same as in the backend
+    const source = unit.normalize("NFC").replace("Å", "angstrom");
+    const si = Math.unit(rhs, source)
+      .to(Math.unit(source).toSI().toJSON().unit)
+      .toJSON();
 
-    const siQuantity = sourceQuantity.toSI();
-    const siValue = siQuantity.value;
-
-    const siString = siQuantity.toString();
-
-    const siUnit = siString.replace(/^[\d.\s]+/, "").trim();
-
-    return { value: siValue, siUnit };
+    return { value: Number(si.value), siUnit: si.unit };
   } catch (error) {
     console.warn(
       `Could not convert unit "${unit}" for parameter "${lhs}": ${error}`,
