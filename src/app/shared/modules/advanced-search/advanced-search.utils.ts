@@ -94,11 +94,10 @@ const isValidBound = (condition: FilterCondition, bound: unknown): boolean =>
 export const getText = (rhs: FilterCondition["rhs"]): string =>
   Array.isArray(rhs) ? rhs.join(", ") : String(rhs ?? "");
 
-/** The values of a list field, typed as `a, b, c`. */
+/** The values of a list field, typed as `a, b, c`. A value of a list can have a comma itself. */
 export function splitValues(rhs: FilterCondition["rhs"]): string[] {
-  return getText(rhs)
-    .split(",")
-    .map((value) => value.trim())
+  return (Array.isArray(rhs) ? rhs : getText(rhs).split(","))
+    .map((value) => String(value ?? "").trim())
     .filter(Boolean);
 }
 
