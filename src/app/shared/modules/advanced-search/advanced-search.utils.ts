@@ -7,10 +7,10 @@ import {
 } from "state-management/models";
 import { ConditionConfig } from "state-management/state/user.store";
 import {
+  METADATA_FIELD,
   METADATA_PREFIX,
   getDatasetField,
-  getDatasetFields,
-  hasConfiguredFields,
+  getPrefilledFields,
   isMetadataFieldKey,
   toConditionRelation,
 } from "./advanced-search.fields";
@@ -117,7 +117,8 @@ export function withoutUnusedFields(
     ({ condition }) =>
       !isDatasetCondition(condition) ||
       splitValues(condition.rhs).length > 0 ||
-      (hasConfiguredFields() && !!getDatasetField(condition.lhs)),
+      (condition.lhs !== METADATA_FIELD &&
+        getPrefilledFields().some(({ key }) => key === condition.lhs)),
   );
 }
 
@@ -226,11 +227,10 @@ export function toActiveConditions(
 }
 
 export function getConfiguredConditions(): ConditionConfig[] {
-  const fields = getDatasetFields();
-  if (
-    !hasConfiguredFields() ||
-    !fields.some(({ value }) => value !== undefined)
-  ) {
+  const fields = getPrefilledFields().filter(
+    ({ key }) => key !== METADATA_FIELD,
+  );
+  if (!fields.some(({ value }) => value !== undefined)) {
     return [];
   }
 

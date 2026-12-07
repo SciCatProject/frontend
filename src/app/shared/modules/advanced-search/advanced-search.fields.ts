@@ -131,7 +131,6 @@ const toFieldValue = (
     : value;
 
 let datasetFields = DATASET_FIELDS;
-let hasConfig = false;
 let prefilledFields: DatasetField[] = [];
 
 /** Config fields are the first rows, all other fields can still be picked. */
@@ -173,23 +172,28 @@ export function setDatasetFields(
       : DATASET_FIELDS.find((field) => field.key === key)?.label) ??
     key;
 
-  hasConfig = valid.length > 0;
-  const all = (hasConfig ? valid : DATASET_FIELDS).map(
-    ({ key, relation, value, unit }: Partial<DatasetField>) => ({
-      key,
-      relation,
-      label: labelOf(key),
-      ...(value !== undefined && { value }),
-      ...(unit && { unit }),
-    }),
+  const withLabel = ({
+    key,
+    relation,
+    value,
+    unit,
+  }: Partial<DatasetField>): DatasetField => ({
+    key,
+    relation,
+    label: labelOf(key),
+    ...(value !== undefined && { value }),
+    ...(unit && { unit }),
+  });
+
+  prefilledFields = valid.map(withLabel);
+  datasetFields = [...prefilledFields, ...DATASET_FIELDS.map(withLabel)].filter(
+    ({ key }, index, all) =>
+      key !== METADATA_FIELD &&
+      all.findIndex((field) => field.key === key) === index,
   );
-  prefilledFields = hasConfig ? all : [];
-  datasetFields = all.filter(({ key }) => key !== METADATA_FIELD);
 }
 
 export const getDatasetFields = (): DatasetField[] => datasetFields;
-
-export const hasConfiguredFields = (): boolean => hasConfig;
 
 export const getDatasetField = (key: string): DatasetField | undefined =>
   datasetFields.find((field) => field.key === key);
