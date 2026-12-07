@@ -83,30 +83,23 @@ export const FIELD_GUIDE: {
   {
     type: "text",
     title: "Text",
-    text: "Description, Owner and Dataset name contain the text you type, in upper or lower case.",
+    text: "Location and Run number contain the text you type, in upper or lower case.",
     typed: "ope",
     finds: "finds OpenBeam and open beam",
   },
   {
     type: "list",
     title: "List",
-    text: "Keywords, Type, IDs and the like take values separated by commas, any one of them is enough.",
+    text: "PID, Group, Type and Keywords take values separated by commas, any one of them is enough.",
     typed: "beam, test",
     finds: "finds datasets with the keyword beam or test",
   },
   {
     type: "date",
     title: "Date",
-    text: "Creation time, Start time and End time take a start and an end date, either one can be left empty.",
+    text: "Creation time takes a start and an end date, either one can be left empty.",
     typed: "2026-01-01 to 2026-02-01",
     finds: "finds datasets created in between",
-  },
-  {
-    type: "number",
-    title: "Number",
-    text: "Number of files, Size and the like take a minimum and a maximum, either one can be left empty.",
-    typed: "10 to 100",
-    finds: "finds datasets with 10 to 100 files",
   },
   {
     type: "metadata",
@@ -134,72 +127,15 @@ const METADATA_RELATIONS: FieldRelation[] = [
   "NUMBER_RANGE",
 ];
 
-/** All fields of a dataset that can be searched: texts, lists, dates and numbers. */
+/** The fields the side panel had and the run number, the config can add others. */
 export const DATASET_FIELDS: DatasetField[] = [
-  // lists
+  { key: "creationLocation", label: "Location", relation: "CONTAINS" },
   { key: "pid", label: "PID", relation: "IN" },
   { key: "ownerGroup", label: "Group", relation: "IN" },
-  { key: "keywords", label: "Keywords", relation: "IN" },
-  { key: "proposalIds", label: "Proposal IDs", relation: "IN" },
-  { key: "sampleIds", label: "Sample IDs", relation: "IN" },
-  { key: "instrumentIds", label: "Instrument IDs", relation: "IN" },
   { key: "type", label: "Type", relation: "IN" },
-  // dates
+  { key: "keywords", label: "Keywords", relation: "IN" },
   { key: "creationTime", label: "Creation time", relation: "DATE_RANGE" },
-  { key: "startTime", label: "Start time", relation: "DATE_RANGE" },
-  { key: "endTime", label: "End time", relation: "DATE_RANGE" },
-  // text
-  { key: "creationLocation", label: "Location", relation: "CONTAINS" },
-  { key: "datasetName", label: "Dataset name", relation: "CONTAINS" },
-  { key: "owner", label: "Owner", relation: "CONTAINS" },
-  { key: "description", label: "Description", relation: "CONTAINS" },
-  // less common, in the same order of kinds
-  { key: "accessGroups", label: "Access groups", relation: "IN" },
-  { key: "instrumentGroup", label: "Instrument group", relation: "IN" },
-  { key: "inputDatasets", label: "Input datasets", relation: "IN" },
-  { key: "sharedWith", label: "Shared with", relation: "IN" },
-  { key: "createdAt", label: "Added to the catalogue", relation: "DATE_RANGE" },
-  { key: "updatedAt", label: "Last updated", relation: "DATE_RANGE" },
   { key: "runNumber", label: "Run number", relation: "CONTAINS" },
-  {
-    key: "principalInvestigators",
-    label: "Principal investigators",
-    relation: "CONTAINS",
-  },
-  { key: "techniques.name", label: "Techniques", relation: "CONTAINS" },
-  { key: "sourceFolder", label: "Source folder", relation: "CONTAINS" },
-  { key: "sourceFolderHost", label: "Source host", relation: "CONTAINS" },
-  { key: "ownerEmail", label: "Email of the owner", relation: "CONTAINS" },
-  { key: "orcidOfOwner", label: "ORCID of the owner", relation: "CONTAINS" },
-  { key: "contactEmail", label: "Contact email", relation: "CONTAINS" },
-  { key: "comment", label: "Comment", relation: "CONTAINS" },
-  { key: "dataFormat", label: "Data format", relation: "CONTAINS" },
-  { key: "usedSoftware", label: "Used software", relation: "CONTAINS" },
-  { key: "license", label: "License", relation: "CONTAINS" },
-  { key: "classification", label: "Classification", relation: "CONTAINS" },
-  { key: "validationStatus", label: "Validation", relation: "CONTAINS" },
-  { key: "version", label: "API version", relation: "CONTAINS" },
-  { key: "createdBy", label: "Created by", relation: "CONTAINS" },
-  { key: "updatedBy", label: "Updated by", relation: "CONTAINS" },
-  { key: "jobLogData", label: "Job log", relation: "CONTAINS" },
-  // numbers
-  { key: "size", label: "Size in bytes", relation: "NUMBER_RANGE" },
-  {
-    key: "packedSize",
-    label: "Packed size in bytes",
-    relation: "NUMBER_RANGE",
-  },
-  { key: "numberOfFiles", label: "Number of files", relation: "NUMBER_RANGE" },
-  {
-    key: "numberOfFilesArchived",
-    label: "Number of archived files",
-    relation: "NUMBER_RANGE",
-  },
-  {
-    key: "dataQualityMetrics",
-    label: "Data quality",
-    relation: "NUMBER_RANGE",
-  },
 ];
 
 /** The admin form saves an empty value, it is the same as none. */
