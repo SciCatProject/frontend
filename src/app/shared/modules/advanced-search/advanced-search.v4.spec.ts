@@ -48,6 +48,35 @@ const V4_FILTER_FIELDS: Array<keyof OutputDatasetDto> = [
   "datasetName",
   "owner",
   "description",
+  "accessGroups",
+  "instrumentGroup",
+  "inputDatasets",
+  "sharedWith",
+  "createdAt",
+  "updatedAt",
+  "runNumber",
+  "principalInvestigators",
+  "techniques",
+  "sourceFolder",
+  "sourceFolderHost",
+  "ownerEmail",
+  "orcidOfOwner",
+  "contactEmail",
+  "comment",
+  "dataFormat",
+  "usedSoftware",
+  "license",
+  "classification",
+  "validationStatus",
+  "version",
+  "createdBy",
+  "updatedBy",
+  "jobLogData",
+  "size",
+  "packedSize",
+  "numberOfFiles",
+  "numberOfFilesArchived",
+  "dataQualityMetrics",
 ];
 
 const metadata = (
@@ -117,7 +146,7 @@ const operatorsOf = (value: unknown): string[] =>
 
 describe("Advanced search with the datasets API v4", () => {
   it("should only search fields of the v4 dataset", () => {
-    const keys = DATASET_FIELDS.map(({ key }) => key).sort();
+    const keys = DATASET_FIELDS.map(({ key }) => key.split(".")[0]).sort();
 
     expect(keys).toEqual([...V4_FILTER_FIELDS].sort());
   });
