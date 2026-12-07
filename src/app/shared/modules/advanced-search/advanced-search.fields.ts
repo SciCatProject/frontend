@@ -1,6 +1,6 @@
 import { FilterConditionRelation, RangeType } from "state-management/models";
 
-// The fields of the Advanced search. DATASET_FIELDS are the defaults, the config can replace them.
+// The fields of the Advanced search. DATASET_FIELDS are always offered, the config can add to them.
 
 /** The value of the field list for scientific metadata, it is not a dataset field. */
 export const METADATA_FIELD = "scientificMetadata";
@@ -158,11 +158,11 @@ const toFieldValue = (
     : value;
 
 let datasetFields = DATASET_FIELDS;
-let hasConfig = false;
 let prefilledFields: DatasetField[] = [];
 
 /**
- * The fields of the config (`advancedSearchFields`), without any valid one the defaults are used.
+ * The fields of the config (`advancedSearchFields`) are the rows the dialog starts with. The field
+ * list has them first, then the other defaults, so all fields can be picked.
  * Without saved filters the dialog opens with a row for every field of the config, without a
  * config with no rows. `scientificMetadata` without a key is a blank row of scientific metadata.
  * The labels are the ones of the localization (`labelsLocalization`), then the ones of the defaults.
@@ -207,24 +207,29 @@ export function setDatasetFields(
       : DATASET_FIELDS.find((field) => field.key === key)?.label) ??
     key;
 
-  hasConfig = valid.length > 0;
-  const all = (hasConfig ? valid : DATASET_FIELDS).map(
-    ({ key, relation, value, unit }: Partial<DatasetField>) => ({
-      key,
-      relation,
-      label: labelOf(key),
-      ...(value !== undefined && { value }),
-      ...(unit && { unit }),
-    }),
+  const withLabel = ({
+    key,
+    relation,
+    value,
+    unit,
+  }: Partial<DatasetField>): DatasetField => ({
+    key,
+    relation,
+    label: labelOf(key),
+    ...(value !== undefined && { value }),
+    ...(unit && { unit }),
+  });
+
+  prefilledFields = valid.map(withLabel);
+  datasetFields = [...prefilledFields, ...DATASET_FIELDS.map(withLabel)].filter(
+    ({ key }, index, all) =>
+      key !== METADATA_FIELD &&
+      all.findIndex((field) => field.key === key) === index,
   );
-  prefilledFields = hasConfig ? all : [];
-  datasetFields = all.filter(({ key }) => key !== METADATA_FIELD);
 }
 
+/** All fields the user can pick, each of them once. */
 export const getDatasetFields = (): DatasetField[] => datasetFields;
-
-/** True when the fields come from the config, not from the defaults. */
-export const hasConfiguredFields = (): boolean => hasConfig;
 
 export const getDatasetField = (key: string): DatasetField | undefined =>
   datasetFields.find((field) => field.key === key);

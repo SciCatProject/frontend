@@ -1,6 +1,6 @@
 # Advanced search fields
 
-This page explains how a facility chooses the fields of the **Advanced search** on the datasets page, and how to give them start values.
+This page explains how a facility chooses the filters the **Advanced search** on the datasets page starts with, and how to give them values. Users can always change these rows, remove them and pick any other field.
 
 The setting is `advancedSearchFields` in the frontend configuration. It is used by the Advanced search only, so the Advanced search has to be on (`advancedSearchEnabled`). The side panel and its old condition filter do not read it.
 
@@ -23,7 +23,7 @@ With this configuration, a user who has no saved filters of their own:
 
 - sees four filters applied when the page loads, shown as chips: `keywords` is `neutron`, `creationTime` is from 2026-01-01 on, the run number is between 1 and 200, and the detector distance is greater than 5 mm.
 - gets a dialog that opens with a row for each of the six fields, in this order. The rows with a value are filled in, the others are empty and ready to be filled.
-- can pick `pid`, `keywords`, `creationLocation` or `creationTime` in the field list of a new row, and **Scientific metadata** for any other metadata key.
+- can pick every field in the field list of a row: the dataset fields above first, then the other built-in fields, and **Scientific metadata** for any metadata key.
 
 ## Where to set it
 
@@ -42,7 +42,7 @@ Each entry of the list is one field:
 | `value`    | no                      | The value the field starts with. A field with a value is a filter as soon as the page loads                   |
 | `unit`     | no                      | Scientific metadata only: the unit of the value                                                               |
 
-The order of the list is the order of the rows in the dialog and of the entries in the field list. It is not sorted.
+The order of the list is the order of the rows in the dialog. The field list starts with these fields in the same order, each of them once. A field that is not built in, such as `runNumber`, is added to the field list this way.
 
 ### Dataset fields
 
@@ -71,7 +71,7 @@ A `key` that is not a field of the dataset makes the backend reject the query, a
 
 ### Scientific metadata
 
-**Scientific metadata** is always in the field list, once, and a user can add as many filters with it as they like. To offer nothing else, list it without a key:
+**Scientific metadata** is always in the field list, once, and a user can add as many filters with it as they like. To open with a blank row for it, list it without a key:
 
 ```json
 "advancedSearchFields": {
@@ -79,7 +79,7 @@ A `key` that is not a field of the dataset makes the backend reject the query, a
 }
 ```
 
-The dialog then opens with one blank row, where the user picks the key. List it again for another blank row. `relation`, `value` and `unit` are not used for this entry.
+The user picks the key, or changes the row to another field. List it again for another blank row. `relation`, `value` and `unit` are not used for this entry.
 
 To open with a certain metadata key, write the key as well. A metadata key is written with the prefix `scientificMetadata.` and the key after it. A dot goes one level down, so a nested key is written with dots:
 
@@ -140,7 +140,7 @@ A scientific metadata field always shows its key, for example `detector.distance
 
 When `advancedSearchFields` is missing, `datasets` is an empty list (`[]`), or none of its entries is valid:
 
-- **field list:** the built-in fields can be picked: PID, Group, Keywords, Proposal IDs, Sample IDs, Instrument IDs, Type, Creation time, Start time, End time, Location, Dataset name, Owner, Description
+- **field list:** the built-in fields, as always: PID, Group, Keywords, Proposal IDs, Sample IDs, Instrument IDs, Type, Creation time, Start time, End time, Location, Dataset name, Owner, Description
 - **rows of the dialog:** none, the dialog opens empty and the user adds filters with **Add filter**
 
 An entry without `key`, or a dataset field with a `relation` other than `CONTAINS`, `IN`, `DATE_RANGE` or `NUMBER_RANGE`, is left out.
