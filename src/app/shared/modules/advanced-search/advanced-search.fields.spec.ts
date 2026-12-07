@@ -41,8 +41,10 @@ describe("condition filter fields", () => {
     ]);
 
     expect(
-      getFieldOptions(getDatasetFields()).map(({ value }) => value),
-    ).toEqual(["runNumber", "creationTime", "keywords", METADATA_FIELD]);
+      getFieldOptions(getDatasetFields())
+        .map(({ value }) => value)
+        .slice(0, 3),
+    ).toEqual(["runNumber", "creationTime", "keywords"]);
     setDatasetFields();
   });
 
@@ -67,17 +69,21 @@ describe("condition filter fields", () => {
   describe("fields of the config", () => {
     afterEach(() => setDatasetFields());
 
-    it("should replace the defaults", () => {
+    it("should only decide the rows, all fields can still be picked", () => {
       setDatasetFields([
         { key: "runNumber", relation: "CONTAINS" },
-        { key: "pid", relation: "IN" },
+        { key: "pid", relation: "CONTAINS" },
+        { key: "pid", relation: "CONTAINS" },
       ]);
 
-      expect(getDatasetFields().map(({ key }) => key)).toEqual([
-        "runNumber",
-        "pid",
-      ]);
-      expect(getDatasetField("keywords")).toBeUndefined();
+      const keys = getDatasetFields().map(({ key }) => key);
+
+      expect(keys.slice(0, 2)).toEqual(["runNumber", "pid"]);
+      // the defaults and runNumber, each of them once
+      expect(new Set(keys).size).toBe(keys.length);
+      expect(keys.length).toBe(DATASET_FIELDS.length + 1);
+      // the config decides how a field is matched
+      expect(getDatasetField("pid").relation).toBe("CONTAINS");
     });
 
     it("should take the labels from the localization, then from the defaults, then the key", () => {
@@ -90,7 +96,7 @@ describe("condition filter fields", () => {
         { runNumber: "Run Number" },
       );
 
-      expect(getDatasetFields().map(({ label }) => label)).toEqual([
+      expect(getPrefilledFields().map(({ label }) => label)).toEqual([
         "Run Number",
         "Keywords",
         "sourceFolder",
@@ -139,13 +145,11 @@ describe("condition filter fields", () => {
           },
           { key: "scientificMetadata.thickness" },
           { key: "scientificMetadata.speed", relation: "IN" as never },
-          { key: "scientificMetadata." },
-          { key: "scientificMetadata" },
         ],
         { "scientificMetadata.thickness.value": "Thickness" },
       );
 
-      expect(getDatasetFields()).toEqual([
+      expect(getPrefilledFields()).toEqual([
         {
           key: "scientificMetadata.detector.distance",
           label: "detector.distance",
@@ -174,7 +178,7 @@ describe("condition filter fields", () => {
         },
       ]);
 
-      expect(getDatasetFields()[0].key).toBe(
+      expect(getPrefilledFields()[0].key).toBe(
         "scientificMetadata.Detector.distance",
       );
       expect(isMetadataFieldKey("SCIENTIFICMETADATA.a")).toBeTrue();
@@ -188,11 +192,11 @@ describe("condition filter fields", () => {
 
       const options = getFieldOptions(getDatasetFields());
 
-      expect(options.map(({ value }) => value)).toEqual([
-        "creationTime",
-        METADATA_FIELD,
-      ]);
-      expect(options.map(({ type }) => type)).toEqual(["date", "metadata"]);
+      expect(options[0].value).toBe("creationTime");
+      expect(options.length).toBe(DATASET_FIELDS.length + 1);
+      expect(
+        options.filter(({ type }) => type === "metadata").map((o) => o.value),
+      ).toEqual([METADATA_FIELD]);
       expect(isMetadataFieldKey("scientificMetadata.a")).toBeTrue();
       expect(isMetadataFieldKey("scientificMetadata")).toBeFalse();
     });
@@ -209,7 +213,7 @@ describe("condition filter fields", () => {
 
         expect(getFieldOptions(getDatasetFields()).map((o) => o.value))
           .withContext(key)
-          .toEqual([METADATA_FIELD]);
+          .toEqual([...DATASET_FIELDS.map((f) => f.key), METADATA_FIELD]);
         expect(getPrefilledFields().map((field) => [field.key, field.value]))
           .withContext(key)
           .toEqual([[METADATA_FIELD, undefined]]);
@@ -237,7 +241,7 @@ describe("condition filter fields", () => {
         },
       ]);
 
-      expect(getDatasetFields().map(({ value }) => value)).toEqual([
+      expect(getPrefilledFields().map(({ value }) => value)).toEqual([
         ["2026-01-01", "2026-02-01"],
         ["2026-01-01", ""],
         ["", "2026-02-01"],
@@ -263,7 +267,7 @@ describe("condition filter fields", () => {
         { key: "size", relation: "NUMBER_RANGE" },
       ]);
 
-      expect(getDatasetFields().map(({ key }) => key)).toEqual([
+      expect(getPrefilledFields().map(({ key }) => key)).toEqual([
         "creationTime",
         "size",
       ]);
@@ -277,8 +281,10 @@ describe("condition filter fields", () => {
       ]);
 
       expect(
-        getFieldOptions(getDatasetFields()).map(({ type }) => type),
-      ).toEqual(["date", "number", "metadata"]);
+        getFieldOptions(getDatasetFields())
+          .map(({ type }) => type)
+          .slice(0, 2),
+      ).toEqual(["date", "number"]);
     });
 
     it("should take the kind of range for scientific metadata too", () => {
@@ -287,7 +293,7 @@ describe("condition filter fields", () => {
         { key: "scientificMetadata.speed", relation: "NUMBER_RANGE" },
       ]);
 
-      expect(getDatasetFields().map(({ relation }) => relation)).toEqual([
+      expect(getPrefilledFields().map(({ relation }) => relation)).toEqual([
         "DATE_RANGE",
         "NUMBER_RANGE",
       ]);
@@ -310,7 +316,7 @@ describe("condition filter fields", () => {
         { key: "size", relation: "GREATER_THAN" as never },
       ]);
 
-      expect(getDatasetFields()).toEqual([
+      expect(getPrefilledFields()).toEqual([
         { key: "runNumber", label: "runNumber", relation: "IN" },
       ]);
     });
@@ -321,7 +327,7 @@ describe("condition filter fields", () => {
         { key: "keywords", relation: "IN" },
       ]);
 
-      expect(getDatasetFields().map(({ key }) => key)).toEqual(["keywords"]);
+      expect(getPrefilledFields().map(({ key }) => key)).toEqual(["keywords"]);
     });
 
     it("should fall back to the defaults when no field is valid", () => {
