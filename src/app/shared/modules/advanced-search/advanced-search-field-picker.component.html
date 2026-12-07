@@ -13,8 +13,7 @@
     [value]="selected.label"
     [matAutocomplete]="fields"
     [matAutocompleteDisabled]="true"
-    (mousedown)="allowOpen(true)"
-    (click)="input.select()"
+    (mousedown)="onMousedown($event)"
     (focus)="input.select()"
     (blur)="allowOpen(false)"
     (keydown)="onKeydown($event)"
@@ -24,7 +23,7 @@
   <mat-icon matSuffix class="dropdown-icon">arrow_drop_down</mat-icon>
   <mat-autocomplete
     #fields="matAutocomplete"
-    class="condition-panel"
+    class="condition-panel field-panel"
     hideSingleSelectionIndicator
     [panelWidth]="250"
     [autoActiveFirstOption]="!!term()"
