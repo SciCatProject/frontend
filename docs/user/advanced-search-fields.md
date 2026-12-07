@@ -39,7 +39,7 @@ Each entry of the list is one field:
 | ---------- | ----------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `key`      | yes                     | The dataset field, for example `keywords`, or a scientific metadata key written as `scientificMetadata.<key>` |
 | `relation` | yes for a dataset field | How the field is matched, see below                                                                           |
-| `value`    | no                      | The value the field starts with. A field with a value is a filter as soon as the page loads                   |
+| `value`    | no                      | The value the field starts with. A field with a value is a filter as soon as the page loads, an empty value is the same as none                   |
 | `unit`     | no                      | Scientific metadata only: the unit of the value                                                               |
 
 The order of the list is the order of the rows in the dialog. The field list starts with these fields in the same order, each of them once. A field that is not built in, such as `runNumber`, is added to the field list this way.
@@ -88,7 +88,7 @@ To open with a certain metadata key, write the key as well. A metadata key is wr
 | `"temperature": { "value": 20, "unit": "celsius" }`        | `scientificMetadata.temperature`       |
 | `"detector": { "distance": { "value": 5, "unit": "mm" } }` | `scientificMetadata.detector.distance` |
 
-For scientific metadata, `relation` is the operator the row starts with. The user can still change it in the dialog, but the key stays fixed:
+For scientific metadata, `relation` is the operator the row starts with. The user can change the key, the operator, the value and the unit in the dialog:
 
 | `relation`              | Operator in the dialog                                                        |
 | ----------------------- | ----------------------------------------------------------------------------- |
@@ -102,7 +102,7 @@ For scientific metadata, `relation` is the operator the row starts with. The use
 
 Equals takes a number or a text. The greater than and less than operators take numbers only: the dialog asks for a number, and a `value` that is a text is not a filter.
 
-`DATE_RANGE` on scientific metadata compares the stored text with the dates. It works when every dataset writes the date the same way, as an ISO date such as `2026-01-15` or `2026-01-15T10:00:00Z`. It misses datasets that write dates in another format. A date range has no unit.
+`DATE_RANGE` on scientific metadata compares the stored text with the dates. It works when every dataset writes the date the same way, as an ISO date such as `2026-01-15` or `2026-01-15T10:00:00Z`. It misses datasets that write dates in another format. A date range has no unit. The date picker belongs to the key: when the user changes the key, Between gets Min and Max.
 
 `unit` is optional. With a unit, the value is converted to the base unit and compared with the base value that is stored with the metadata, so `5 mm` also finds `0.5 cm`. A unit that cannot be converted is compared as it is written, so it only finds metadata stored with exactly that unit.
 
