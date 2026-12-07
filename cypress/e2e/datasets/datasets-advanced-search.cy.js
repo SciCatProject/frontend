@@ -124,6 +124,7 @@ describe("Datasets advanced search", () => {
   afterEach(() => {
     // the filters are saved with the user settings, a test that failed must not leave any
     // behind: they would filter the datasets of every test that comes after it
+    useConfig();
     visitDatasets();
     cy.removeConditions();
 
@@ -616,6 +617,31 @@ describe("Datasets advanced search", () => {
 
       cy.openAdvancedSearch();
       rows().should("have.length", fields.length);
+      cy.get('[data-cy="condition-cancel"]').click();
+    });
+  });
+
+  describe("no fields in the config", () => {
+    it("should open without rows, also after all filters are removed", () => {
+      useConfig({ advancedSearchFields: { datasets: [] } });
+      visitDatasets();
+
+      cy.openAdvancedSearch();
+      cy.get('[data-cy="condition-empty"]').should("be.visible");
+      rows().should("not.exist");
+
+      addFilter();
+      cy.fillCondition(0, { field: "Keywords", value: "gamma" });
+      apply();
+      shows(names.gamma);
+
+      cy.openAdvancedSearch();
+      row(0).find('[data-cy="condition-remove"]').click();
+      apply();
+      chips().should("not.exist");
+
+      cy.openAdvancedSearch();
+      rows().should("not.exist");
       cy.get('[data-cy="condition-cancel"]').click();
     });
   });
