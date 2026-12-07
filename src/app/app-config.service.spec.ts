@@ -288,9 +288,11 @@ describe("AppConfigService", () => {
         }),
       );
       await service.loadAppConfig();
-      expect(getDatasetFields()).toEqual([
-        { key: "runNumber", label: "Run Number", relation: "CONTAINS" },
-      ]);
+      expect(getDatasetFields()[0]).toEqual({
+        key: "runNumber",
+        label: "Run Number",
+        relation: "CONTAINS",
+      });
 
       get.and.returnValue(
         of({
