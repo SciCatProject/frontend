@@ -31,7 +31,7 @@ Both filters work on the same state. The applied conditions are `filters.scienti
 
 The predefined conditions of the configuration (`defaultDatasetsListSettings.conditions`, `defaultSamplesListSettings.conditions`) are only read when the advanced search is off, see `fetchUserSettings$` and `loadDefaultSettings$` in `user.effects.ts`.
 
-The datasets dialog opens with the saved filters, without them with a row for each field of `advancedSearchFields` (`getPrefilledFields` in `advanced-search.fields.ts`). Without configured fields it opens with no rows. The field list always has all fields (`getDatasetFields`): the configured ones first, then the other `DATASET_FIELDS`. Empty rows are saved with the filters, `withoutUnusedFields` leaves out the ones of dataset fields that are not in the configuration. The samples dialog has no configured fields and opens with one blank row.
+The datasets dialog opens with the saved filters, without them with a row for each field of `advancedSearchFields` (`getPrefilledFields` in `advanced-search.fields.ts`). Without configured fields it opens with no rows. The field list (`getDatasetFields`) always has the configured fields first, then the other `DATASET_FIELDS`. `advanced-search-field-picker` narrows it down to what is typed. Empty rows are saved with the filters, `withoutUnusedFields` leaves out the ones of dataset fields that are not in the configuration. The samples dialog has no configured fields and opens with one blank row.
 
 A keyword clicked on a dataset page becomes the saved advanced filter `keywords`, shown as a chip, when the advanced filter is on. With the old filter it is added to the side filters, see `onClickKeyword` in `dataset-detail.component.ts`.
 
