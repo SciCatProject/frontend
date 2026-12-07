@@ -322,6 +322,32 @@ describe("AdvancedSearchDialogComponent", () => {
       ]);
     });
 
+    it("should open with a blank row for each scientific metadata of the config, more can be added", () => {
+      const metadata = { key: "scientificMetadata" };
+      setDatasetFields([metadata, metadata]);
+      createComponent();
+
+      expect(component.rows().length).toBe(2);
+      expect(component.getKind(row().condition)).toBe("metadata");
+      expect(component.isFixedKey(row().condition)).toBeFalse();
+      expect(component.fieldOptions.map(({ value }) => value)).toEqual([
+        METADATA_FIELD,
+      ]);
+      expect(component.canApply()).toBeTrue();
+
+      component.addRow();
+      ["temperature", "pressure", "length"].forEach((lhs, index) =>
+        component.set(id(index), { lhs, rhs: "5" }),
+      );
+      component.apply();
+
+      expect(closedWith().map(({ condition }) => condition.lhs)).toEqual([
+        "temperature",
+        "pressure",
+        "length",
+      ]);
+    });
+
     it("should open without rows when the config has no fields", () => {
       for (const fields of [undefined, []]) {
         setDatasetFields(fields);

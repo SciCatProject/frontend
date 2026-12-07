@@ -10,7 +10,6 @@ import {
   METADATA_PREFIX,
   getDatasetField,
   getDatasetFields,
-  getPrefilledFields,
   hasConfiguredFields,
   isMetadataFieldKey,
   toConditionRelation,
@@ -132,7 +131,7 @@ export function withoutUnusedFields(
     ({ condition }) =>
       !isDatasetCondition(condition) ||
       splitValues(condition.rhs).length > 0 ||
-      getPrefilledFields().some(({ key }) => key === condition.lhs),
+      (hasConfiguredFields() && !!getDatasetField(condition.lhs)),
   );
 }
 
