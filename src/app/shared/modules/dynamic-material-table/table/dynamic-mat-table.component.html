@@ -249,13 +249,13 @@
               (mouseenter)="onHoverCardTriggerEnter(row, column)"
               (mouseleave)="onHoverCardTriggerLeave(row, column)"
             />
-            <!-- the preview opens after the mouse stayed 700ms on the thumbnail -->
-            @if (!!thumbnail && isHoverCardOpen(row, column)) {
+            <!-- opens after 700ms of hover, counted from the hover and not from the image load -->
+            @if (isHoverCardOpen(row, column)) {
               @defer (on timer(700ms)) {
                 <ng-template
                   cdkConnectedOverlay
                   [cdkConnectedOverlayOrigin]="thumbnailOrigin"
-                  [cdkConnectedOverlayOpen]="true"
+                  [cdkConnectedOverlayOpen]="!!thumbnail"
                   [cdkConnectedOverlayPositions]="thumbnailPreviewPositions"
                   [cdkConnectedOverlayPush]="true"
                   [cdkConnectedOverlayViewportMargin]="8"
