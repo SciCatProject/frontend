@@ -1,5 +1,10 @@
 import { Component, OnDestroy, OnInit, ViewChild } from "@angular/core";
-import { ActivatedRoute, NavigationStart, Router } from "@angular/router";
+import {
+  ActivatedRoute,
+  NavigationStart,
+  Params,
+  Router,
+} from "@angular/router";
 import { Store, ActionsSubject } from "@ngrx/store";
 
 import deepEqual from "deep-equal";
@@ -153,9 +158,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.subscriptions.push(
       this.route.queryParams
         .pipe(
-          map((params) => params.args as string),
           take(1),
-          map((args) => (args ? (JSON.parse(args) as DatasetFilters) : {})),
+          map((params) => this.getLinkFilters(params)),
         )
         .subscribe((filters) =>
           this.store.dispatch(prefillFiltersAction({ values: filters })),
@@ -209,6 +213,21 @@ export class DashboardComponent implements OnInit, OnDestroy {
           this.store.dispatch(clearBatchAction());
         }
       }),
+    );
+  }
+
+  private getLinkFilters(params: Params): Partial<DatasetFilters> {
+    const filters: Partial<DatasetFilters> = JSON.parse(params.args || "{}");
+    if (this.appConfig.advancedSearchEnabled === false) {
+      return filters;
+    }
+    // without the side panel: no filters it would show, and the text it restored
+    const shown = ["text", "skip", "limit", "sortField"];
+    const { text } = JSON.parse(params.searchQuery || "{}");
+    return Object.fromEntries(
+      Object.entries({ ...filters, ...(text && { text }) }).filter(([key]) =>
+        shown.includes(key),
+      ),
     );
   }
 
