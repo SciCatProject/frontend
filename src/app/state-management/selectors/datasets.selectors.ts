@@ -282,8 +282,11 @@ export const selectFullfacetParams = createSelector(
       ...pagination,
     };
     const fields: Record<string, unknown> = restrictFilter(theRest);
-    if (scientific?.length && isPlainConditionList(scientific)) {
-      fields.scientific = toFacetConditions(scientific);
+    const plain = (scientific ?? []).filter((condition) =>
+      isPlainConditionList([condition]),
+    );
+    if (plain.length) {
+      fields.scientific = toFacetConditions(plain);
     }
     const facets = userFilters
       .filter(

@@ -635,6 +635,42 @@ describe("DatasetsReducer", () => {
       expect(state.pagination).toEqual({ skip: 0, limit: 25 });
     });
 
+    it("should stay on the page while the old filter removes and adds its conditions", () => {
+      const onPage3 = {
+        ...initialDatasetState,
+        filters: { ...initialDatasetState.filters, scientific: [condition] },
+        pagination: { skip: 50, limit: 25 },
+      };
+      const state = [[], [condition]].reduce(
+        (previous, conditions) =>
+          fromDatasets.datasetsReducer(
+            previous,
+            fromActions.setScientificConditionsAction({
+              conditions,
+              keepPage: true,
+            }),
+          ),
+        onPage3,
+      );
+
+      expect(state.filters.scientific).toEqual([condition]);
+      expect(state.pagination).toBe(onPage3.pagination);
+    });
+
+    it("should tell 0 from an empty value", () => {
+      const set = (state: typeof initialDatasetState, rhs: string | number) =>
+        fromDatasets.datasetsReducer(
+          state,
+          fromActions.setScientificConditionsAction({
+            conditions: [{ ...condition, rhs }],
+          }),
+        );
+
+      const state = set(set(initialDatasetState, ""), 0);
+
+      expect(state.filters.scientific[0].rhs).toBe(0);
+    });
+
     it("should stay on the page when the conditions are the same", () => {
       const onPage3 = {
         ...initialDatasetState,

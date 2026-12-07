@@ -81,6 +81,7 @@ export class DatasetsFilterComponent implements OnInit, OnDestroy {
     private advancedSearchService: AdvancedSearchService,
   ) {}
 
+  // also runs when the panel opens
   private setConditions(
     change: (conditions: FilterCondition[]) => FilterCondition[],
   ) {
@@ -89,7 +90,10 @@ export class DatasetsFilterComponent implements OnInit, OnDestroy {
       .pipe(take(1))
       .subscribe((conditions) =>
         this.store.dispatch(
-          setScientificConditionsAction({ conditions: change(conditions) }),
+          setScientificConditionsAction({
+            conditions: change(conditions),
+            keepPage: true,
+          }),
         ),
       );
   }

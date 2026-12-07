@@ -394,12 +394,16 @@ const reducer = createReducer(
 
   on(
     fromActions.setScientificConditionsAction,
-    (state, { conditions }): DatasetState => {
-      if (deepEqual(conditions, state.filters.scientific)) return state;
+    (state, { conditions, keepPage }): DatasetState => {
+      if (deepEqual(conditions, state.filters.scientific, { strict: true })) {
+        return state;
+      }
       return {
         ...state,
         filters: { ...state.filters, scientific: conditions },
-        pagination: { ...state.pagination, skip: 0 },
+        pagination: keepPage
+          ? state.pagination
+          : { ...state.pagination, skip: 0 },
       };
     },
   ),
