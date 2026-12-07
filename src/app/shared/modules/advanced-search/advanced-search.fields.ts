@@ -141,16 +141,6 @@ export const DATASET_FIELDS: DatasetField[] = [
   { key: "description", label: "Description", relation: "CONTAINS" },
 ];
 
-/** The fields the side panel had, the dialog opens with them when no fields are configured. */
-export const SIDE_PANEL_FIELDS = [
-  "creationLocation",
-  "pid",
-  "ownerGroup",
-  "type",
-  "keywords",
-  "creationTime",
-];
-
 /** A range can be written as a text, "from, to": one value is the lower bound. */
 const toFieldValue = (
   relation: FieldRelation,
@@ -163,12 +153,11 @@ const toFieldValue = (
 
 let datasetFields = DATASET_FIELDS;
 let hasConfig = false;
-let prefilledKeys = SIDE_PANEL_FIELDS;
 
 /**
  * The fields of the config (`advancedSearchFields`), without any valid one the defaults are used.
  * Without saved filters the dialog opens with a row for every field of the config, without a
- * config for the fields the side panel had.
+ * config with no rows.
  * The labels are the ones of the localization (`labelsLocalization`), then the ones of the defaults.
  */
 export function setDatasetFields(
@@ -217,9 +206,6 @@ export function setDatasetFields(
       ...(unit && { unit }),
     }),
   );
-  setPrefilledFields(
-    valid.length ? valid.map(({ key }) => key) : SIDE_PANEL_FIELDS,
-  );
 }
 
 export const getDatasetFields = (): DatasetField[] => datasetFields;
@@ -230,14 +216,9 @@ export const hasConfiguredFields = (): boolean => hasConfig;
 export const getDatasetField = (key: string): DatasetField | undefined =>
   datasetFields.find((field) => field.key === key);
 
-/** The fields the dialog opens with, an empty list starts it with a row for scientific metadata. */
-export function setPrefilledFields(keys: string[]): void {
-  prefilledKeys = keys;
-}
-
-/** The dialog opens with an empty row for each of these fields when there are no saved filters. */
+/** The fields the dialog opens with when there are no saved filters, only the configured ones. */
 export const getPrefilledFields = (): DatasetField[] =>
-  prefilledKeys.map(getDatasetField).filter((field) => !!field);
+  hasConfig ? datasetFields : [];
 
 /** An entry of the field dropdown, scientific metadata is one of them. */
 export interface FieldOption {
