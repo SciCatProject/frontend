@@ -14,6 +14,12 @@ export const isMetadataFieldKey = (key: string): boolean =>
   key.slice(0, METADATA_PREFIX.length).toLowerCase() ===
     METADATA_PREFIX.toLowerCase();
 
+/** Scientific metadata without a key, the entry the field list always has. */
+const isMetadataField = (key: string): boolean =>
+  [METADATA_FIELD, METADATA_PREFIX].some(
+    (field) => field.toLowerCase() === key.trim().toLowerCase(),
+  );
+
 const toMetadataFieldKey = (key: string): string =>
   `${METADATA_PREFIX}${key.slice(METADATA_PREFIX.length)}`;
 
@@ -153,11 +159,12 @@ const toFieldValue = (
 
 let datasetFields = DATASET_FIELDS;
 let hasConfig = false;
+let prefilledFields: DatasetField[] = [];
 
 /**
  * The fields of the config (`advancedSearchFields`), without any valid one the defaults are used.
  * Without saved filters the dialog opens with a row for every field of the config, without a
- * config with no rows.
+ * config with no rows. `scientificMetadata` without a key is a blank row of scientific metadata.
  * The labels are the ones of the localization (`labelsLocalization`), then the ones of the defaults.
  */
 export function setDatasetFields(
@@ -166,6 +173,10 @@ export function setDatasetFields(
 ): void {
   const valid = (Array.isArray(fields) ? fields : []).flatMap((field) => {
     if (!field?.key) return [];
+    if (isMetadataField(field.key)) {
+      // the user picks the key, so it has no value to start with
+      return [{ key: METADATA_FIELD, relation: "EQUAL_TO" as FieldRelation }];
+    }
     const metadata = isMetadataFieldKey(field.key);
     if ((field.relation as string) === "RANGE") {
       // a range says what it compares, a date picker or a min and a max
@@ -197,7 +208,7 @@ export function setDatasetFields(
     key;
 
   hasConfig = valid.length > 0;
-  datasetFields = (valid.length ? valid : DATASET_FIELDS).map(
+  const all = (hasConfig ? valid : DATASET_FIELDS).map(
     ({ key, relation, value, unit }: Partial<DatasetField>) => ({
       key,
       relation,
@@ -206,6 +217,8 @@ export function setDatasetFields(
       ...(unit && { unit }),
     }),
   );
+  prefilledFields = hasConfig ? all : [];
+  datasetFields = all.filter(({ key }) => key !== METADATA_FIELD);
 }
 
 export const getDatasetFields = (): DatasetField[] => datasetFields;
@@ -217,8 +230,7 @@ export const getDatasetField = (key: string): DatasetField | undefined =>
   datasetFields.find((field) => field.key === key);
 
 /** The fields the dialog opens with when there are no saved filters, only the configured ones. */
-export const getPrefilledFields = (): DatasetField[] =>
-  hasConfig ? datasetFields : [];
+export const getPrefilledFields = (): DatasetField[] => prefilledFields;
 
 /** An entry of the field dropdown, scientific metadata is one of them. */
 export interface FieldOption {
