@@ -13,6 +13,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideMockActions } from "@ngrx/effects/testing";
 import * as fromActions from "state-management/actions/user.actions";
 import { hot, cold, getTestScheduler } from "jasmine-marbles";
+import { Subject, of } from "rxjs";
 import { toArray } from "rxjs/operators";
 import { MessageType } from "state-management/models";
 import { Router } from "@angular/router";
@@ -1105,6 +1106,28 @@ describe("UserEffects", () => {
 
       const expected = cold("--b", { b: outcome });
       expect(effects.updateUserSettings$).toBeObservable(expected);
+    });
+
+    it("should save after a login when a visitor changed something before", () => {
+      const action = fromActions.updateUserSettingsAction({ property });
+      const store = TestBed.inject(MockStore);
+      store.overrideSelector(selectCurrentUser, null);
+      store.refreshState();
+      const saved: unknown[] = [];
+      const changes = new Subject<typeof action>();
+      actions = changes as never;
+      userApi.usersControllerPatchExternalSettingsV3.and.returnValue(
+        of({ externalSettings: {} } as never),
+      );
+      effects.updateUserSettings$.subscribe((result) => saved.push(result));
+
+      changes.next(action);
+      expect(saved.length).toBe(0);
+
+      store.overrideSelector(selectCurrentUser, { id: "testId" } as never);
+      store.refreshState();
+      changes.next(action);
+      expect(saved.length).toBe(1);
     });
 
     it("should result in an updateUserSettingsFailedAction", () => {
