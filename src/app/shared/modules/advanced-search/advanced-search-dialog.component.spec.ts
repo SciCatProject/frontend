@@ -330,9 +330,9 @@ describe("AdvancedSearchDialogComponent", () => {
       expect(component.rows().length).toBe(2);
       expect(component.getKind(row().condition)).toBe("metadata");
       expect(component.isFixedKey(row().condition)).toBeFalse();
-      expect(component.fieldOptions.map(({ value }) => value)).toEqual([
-        METADATA_FIELD,
-      ]);
+      expect(
+        component.fieldOptions.filter(({ type }) => type === "metadata").length,
+      ).toBe(1);
       expect(component.canApply()).toBeTrue();
 
       component.addRow();
@@ -346,6 +346,24 @@ describe("AdvancedSearchDialogComponent", () => {
         "pressure",
         "length",
       ]);
+    });
+
+    it("should let a row of the config change to any other field", () => {
+      setDatasetFields([{ key: "scientificMetadata" }]);
+      createComponent();
+      expect(component.fieldOptions.length).toBe(DATASET_FIELDS.length + 1);
+
+      component.setField(id(), "keywords");
+      component.set(id(), { rhs: "beam" });
+      component.apply();
+
+      expect(closedWith()[0].condition).toEqual(
+        jasmine.objectContaining({
+          lhs: "keywords",
+          source: "dataset",
+          rhs: ["beam"],
+        }),
+      );
     });
 
     it("should open without rows when the config has no fields", () => {
