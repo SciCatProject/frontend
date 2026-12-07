@@ -146,9 +146,17 @@ Cypress.Commands.add(
 
 Cypress.Commands.add("removeConditions", () => {
   cy.openAdvancedSearch();
+  // only the next save
+  cy.intercept({
+    method: "PATCH",
+    url: "**/settings/external",
+    times: 1,
+  }).as("conditionsCleared");
   cy.get('[data-cy="condition-clear-all"]').click();
   cy.get("advanced-search-dialog").should("not.exist");
   cy.get('[data-cy="condition-chip"]').should("not.exist");
+  // a late save would undo a settings reset
+  cy.wait("@conditionsCleared");
 });
 
 Cypress.Commands.add("userSettingsReset", () => {
