@@ -69,7 +69,9 @@ describe("condition filter fields", () => {
       Object.values(FIELD_TYPES).every(({ icon, label }) => icon && label),
     ).toBeTrue();
     expect(options.find(({ value }) => value === "keywords").type).toBe("list");
-    expect(options.find(({ value }) => value === "runNumber").type).toBe("text");
+    expect(options.find(({ value }) => value === "runNumber").type).toBe(
+      "text",
+    );
     expect(options.find(({ value }) => value === "creationTime").type).toBe(
       "date",
     );
