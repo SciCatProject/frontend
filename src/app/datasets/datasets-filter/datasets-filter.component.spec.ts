@@ -252,7 +252,10 @@ describe("DatasetsFilterComponent", () => {
       component.addCondition(temperature);
 
       expect(dispatchSpy).toHaveBeenCalledOnceWith(
-        setScientificConditionsAction({ conditions: [pressure, temperature] }),
+        setScientificConditionsAction({
+          conditions: [pressure, temperature],
+          keepPage: true,
+        }),
       );
     });
 
@@ -263,7 +266,10 @@ describe("DatasetsFilterComponent", () => {
       component.addCondition({ ...temperature });
 
       expect(dispatchSpy).toHaveBeenCalledOnceWith(
-        setScientificConditionsAction({ conditions: [temperature] }),
+        setScientificConditionsAction({
+          conditions: [temperature],
+          keepPage: true,
+        }),
       );
     });
 
@@ -274,7 +280,10 @@ describe("DatasetsFilterComponent", () => {
       component.removeCondition({ ...temperature, rhs: "5" });
 
       expect(dispatchSpy).toHaveBeenCalledOnceWith(
-        setScientificConditionsAction({ conditions: [pressure] }),
+        setScientificConditionsAction({
+          conditions: [pressure],
+          keepPage: true,
+        }),
       );
     });
   });
