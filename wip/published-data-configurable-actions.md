@@ -21,8 +21,26 @@
 - Test legacy controls and configurable controls in separate Cypress specs, plus
   a small coexistence matrix. Preserve real-backend integration coverage.
 
-This document is a plan only; it does not merge branches or change application
-behavior.
+## Implementation progress
+
+Implementation is on `published-data-actions-integration` in small commits:
+
+- Integrated #2703 feature/test commits, including the renamed admin test and
+  fresh-store HTTP round trip; restored legacy component handlers.
+- Moved configurable actions into a right-aligned page-local row below
+  breadcrumbs, without view-mode toggles or shared layout changes.
+- Adopted independent defaults: legacy enabled, configurable disabled. Updated
+  built-in configurable definitions to match legacy login/status visibility.
+- Added separate legacy-only, configurable-only, coexistence and real-backend
+  rejection Cypress specs. Corrected the Publish icon/text selector and extended
+  admin round trips to both flag values and an explicit empty action list.
+- Focused validation: 285 unit/integration tests passed. Browser/full-suite
+  validation is ongoing; do not treat added tests as passing until reported.
+- E2E infrastructure correction: the current backend image lacks curl, so the
+  backend healthcheck now uses Node's built-in HTTP client.
+- PR updates, pushing and closing superseded PRs remain manual follow-up.
+
+The upstream inspection below records the starting point before integration.
 
 ## 1. Reuse PR #2703 selectively
 
@@ -99,7 +117,7 @@ silently into the feature work. Recheck both PR heads before implementation.
 
 ## 2. Establish independent configuration semantics
 
-### Proposed defaults — confirm before implementation
+### Adopted defaults
 
 Prefer the legacy UI for installations with no publication-action configuration:
 
