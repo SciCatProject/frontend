@@ -14,6 +14,8 @@ import { DynamicMatTableComponent } from "./dynamic-mat-table.component";
 import { TableService } from "./dynamic-mat-table.service";
 import { TableField } from "../models/table-field.model";
 import { AppConfigService } from "app-config.service";
+import { FileSizePipe } from "shared/pipes/filesize.pipe";
+import { TimeDurationPipe } from "shared/pipes/time-duration.pipe";
 
 describe("DynamicMatTableComponent", () => {
   let component: DynamicMatTableComponent<any>;
@@ -42,6 +44,8 @@ describe("DynamicMatTableComponent", () => {
       {} as OverlayPositionBuilder,
       {},
       new DatePipe("en-US"),
+      new FileSizePipe(),
+      new TimeDurationPipe(),
       {
         getConfig: () => ({}),
       } as AppConfigService,
@@ -245,5 +249,78 @@ describe("DynamicMatTableComponent", () => {
     expect(
       component.getScientificMetadata(row, nestedHoverColumn),
     ).toBeUndefined();
+  });
+
+  describe("#getColumnValue()", () => {
+    it("applies the filesize pipe", () => {
+      const column: TableField<any> = { name: "size", pipe: "filesize" };
+
+      expect(component.getColumnValue({ size: 2048 }, column)).toEqual("2 KiB");
+    });
+
+    it("applies the timeduration pipe", () => {
+      const column: TableField<any> = {
+        name: "duration",
+        pipe: "timeduration",
+      };
+
+      expect(component.getColumnValue({ duration: 3725 }, column)).toEqual(
+        "1h 2m 5s",
+      );
+    });
+
+    it("applies the date pipe with the format from pipeArgs", () => {
+      const column: TableField<any> = {
+        name: "time",
+        pipe: "date",
+        pipeArgs: ["yyyy-MM-dd"],
+      };
+
+      expect(
+        component.getColumnValue({ time: "2019-09-06T13:11:37.102Z" }, column),
+      ).toEqual("2019-09-06");
+    });
+
+    it("returns the raw value for an unknown pipe", () => {
+      const column = {
+        name: "size",
+        pipe: "unknown",
+      } as unknown as TableField<any>;
+
+      expect(component.getColumnValue({ size: 42 }, column)).toEqual(42);
+    });
+
+    it("returns emptyValue when the value is missing", () => {
+      const column: TableField<any> = {
+        name: "nested.value",
+        emptyValue: "N/A",
+      };
+
+      expect(component.getColumnValue({ nested: {} }, column)).toEqual("N/A");
+      expect(component.getColumnValue({}, { name: "x" })).toEqual("");
+    });
+
+    it("falls back to emptyValue when a pipe returns nothing", () => {
+      const column: TableField<any> = {
+        name: "time",
+        pipe: "date",
+        pipeArgs: ["yyyy"],
+        emptyValue: "-",
+      };
+      spyOn(DatePipe.prototype, "transform").and.returnValue(null);
+
+      expect(component.getColumnValue({ time: "not a date" }, column)).toEqual(
+        "-",
+      );
+    });
+
+    it("joins comma separated fields without applying emptyValue to each one", () => {
+      const column: TableField<any> = { name: "a, b", emptyValue: "N/A" };
+
+      expect(component.getColumnValue({ a: "x" }, column)).toEqual("x");
+      expect(component.getColumnValue({ a: "x", b: "y" }, column)).toEqual(
+        "x, y",
+      );
+    });
   });
 });
