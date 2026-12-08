@@ -150,9 +150,13 @@ describe("Published-data workflow button configuration", () => {
       ).as("workflowAction");
       visitRecord(true, status);
       if (action === "register") {
-        cy.on("window:confirm", (message) => {
-          expect(message).to.contain("Are you sure you want to register");
-          return true;
+        cy.window().then((window) => {
+          cy.stub(window, "confirm")
+            .callsFake((message) => {
+              expect(message).to.contain("Are you sure you want to register");
+              return true;
+            })
+            .as("registrationConfirmation");
         });
       }
 

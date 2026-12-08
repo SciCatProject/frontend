@@ -30,6 +30,11 @@ for (const mode of ["legacy", "configurable"]) {
     });
     afterEach(() => {
       if (!doi) return;
+      // CI grants deletion to the archive-manager role, not the admin role.
+      cy.login(
+        Cypress.env("secondaryUsername"),
+        Cypress.env("secondaryPassword"),
+      );
       cy.getToken().then((token) => {
         cy.request({
           method: "DELETE",
