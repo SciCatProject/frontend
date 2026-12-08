@@ -1,4 +1,5 @@
 import { testData } from "../../fixtures/testData";
+import { replacementActions } from "../../support/published-data-actions";
 
 describe("Datasets general", () => {
   const title = "publishedDataTitle";
@@ -7,6 +8,16 @@ describe("Datasets general", () => {
   const userPublishedDataAbstract = "userSpecificPublishedDataAbstract";
   beforeEach(() => {
     cy.login(Cypress.env("username"), Cypress.env("password"));
+    cy.readFile("CI/e2e/frontend.config.e2e.json").then((base) => {
+      cy.intercept("GET", "**/admin/config", {
+        body: {
+          ...base,
+          publishedDataLegacyActionsEnabled: false,
+          publishedDataActionsEnabled: true,
+          publishedDataActions: replacementActions(),
+        },
+      });
+    });
   });
 
   after(() => {
@@ -200,7 +211,7 @@ describe("Datasets general", () => {
       cy.intercept("POST", "**/api/v4/publisheddata/*/publish").as(
         "publishInvalidData",
       );
-      cy.contains("configurable-action button", /^Publish$/)
+      cy.contains("configurable-action button", "Publish")
         .should("be.enabled")
         .click();
 
