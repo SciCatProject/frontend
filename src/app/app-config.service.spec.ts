@@ -632,7 +632,7 @@ describe("AppConfigService", () => {
             ? mergedConfig
             : mockConfigResponses["/assets/config.json"]),
           allowConfigOverrides: configOverrideEnabled,
-          publishedDataActionsEnabled: true,
+          publishedDataActionsEnabled: false,
           publishedDataActions: buildDefaultPublishedDataActions(),
           paginationPosition: "both",
         });
@@ -663,7 +663,7 @@ describe("AppConfigService", () => {
           },
         );
         await service.loadAppConfig();
-        expect(service.getConfig().publishedDataActionsEnabled).toBeTrue();
+        expect(service.getConfig().publishedDataActionsEnabled).toBeFalse();
         expect(service.getConfig().publishedDataActions).toEqual(
           buildDefaultPublishedDataActions(),
         );
@@ -680,7 +680,7 @@ describe("AppConfigService", () => {
         spyOn(service["http"], "get").and.returnValue(of(settings));
         await service.loadAppConfig();
         expect(service.getConfig().publishedDataActionsEnabled).toBe(
-          settings.publishedDataActionsEnabled ?? true,
+          settings.publishedDataActionsEnabled ?? false,
         );
         expect(service.getConfig().publishedDataActions).toEqual(
           settings.publishedDataActions ?? buildDefaultPublishedDataActions(),

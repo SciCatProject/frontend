@@ -277,7 +277,11 @@
           }
         }
       },
-      "publishedDataActionsEnabled": { "type": "boolean" },
+      "publishedDataActionsEnabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "Show configurable actions above published-data details. Independent of legacy workflow buttons; disable legacy buttons for replacement mode."
+      },
       "publishedDataActions": {
         "type": "array",
         "items": {

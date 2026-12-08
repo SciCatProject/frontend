@@ -504,7 +504,7 @@ export class AppConfigService {
 
     // Missing settings mean a legacy deployment, not an intentional opt-out.
     // Preserve explicit false, custom actions, and an explicitly empty array.
-    config.publishedDataActionsEnabled ??= true;
+    config.publishedDataActionsEnabled ??= false;
     config.publishedDataActions ??= buildDefaultPublishedDataActions();
     applyDefaultBatchActions(config);
     applyDefaultDatasetViewModes(config);

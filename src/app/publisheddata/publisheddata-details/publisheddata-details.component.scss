@@ -31,8 +31,13 @@ mat-card {
   }
 }
 
-configurable-actions {
+.published-data-action-row {
   display: flex;
-  flex-direction: row-reverse;
-  max-width: 80%;
+  justify-content: flex-end;
+  margin: 0 1em;
+  min-width: 0;
+
+  configurable-actions {
+    max-width: 100%;
+  }
 }

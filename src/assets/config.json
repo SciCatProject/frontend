@@ -300,7 +300,7 @@
   "datasetDetailsActions": [],
   "selectionActionsEnabled": true,
   "selectionActions": [],
-  "publishedDataActionsEnabled": true,
+  "publishedDataActionsEnabled": false,
   "publishedDataActions": [
     {
       "id": "3a954df5-6a4b-4159-ad95-4d9717891932",

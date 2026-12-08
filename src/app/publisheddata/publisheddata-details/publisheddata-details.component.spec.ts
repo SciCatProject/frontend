@@ -176,6 +176,44 @@ describe("PublisheddataDetailsComponent", () => {
     });
   });
 
+  describe("independent action placement", () => {
+    for (const legacy of [false, true]) {
+      for (const configurable of [false, true]) {
+        it(`renders independent controls: legacy=${legacy}, configurable=${configurable}`, () => {
+          component.appConfig.publishedDataLegacyActionsEnabled = legacy;
+          component.appConfig.publishedDataActionsEnabled = configurable;
+          store.overrideSelector(selectIsLoggedIn, true);
+          store.overrideSelector(selectCurrentPublishedData, createPublishedData("private"));
+          store.refreshState();
+          fixture.detectChanges();
+          const root = fixture.nativeElement as HTMLElement;
+          const row = root.querySelector('[data-cy="published-data-configurable-actions"]');
+          expect(!!row).toBe(configurable);
+          expect(!!root.querySelector('[data-cy="publishedDataWorkflowActions"]')).toBe(legacy);
+          expect(root.querySelector('mat-card configurable-actions')).toBeNull();
+          expect(root.querySelector('mat-button-toggle-group')).toBeNull();
+          if (row) {
+            expect(row.compareDocumentPosition(root.querySelector('mat-card')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+          }
+        });
+      }
+    }
+
+    it("removes the configurable row for an empty list or missing record", () => {
+      component.appConfig.publishedDataActionsEnabled = true;
+      const actions = component.appConfig.publishedDataActions;
+      component.appConfig.publishedDataActions = [];
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[data-cy="published-data-configurable-actions"]')).toBeNull();
+      component.appConfig.publishedDataActions = actions;
+      store.overrideSelector(selectCurrentPublishedData, undefined);
+      store.refreshState();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('configurable-actions')).toBeNull();
+      expect(component.actionItems.publisheddata).toEqual([]);
+    });
+  });
+
   describe("workflow-button configuration", () => {
     const buttons = {
       private: "publishButton",

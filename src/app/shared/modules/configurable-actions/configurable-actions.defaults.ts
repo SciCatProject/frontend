@@ -50,8 +50,8 @@ export function buildDefaultPublishedDataActions(): ActionConfig[] {
       encodedDoi: "#encodedDoi",
       status: "#publisheddata[0].status",
     },
-    hidden: "!#userIsLoggedIn",
-    enabled: `@status === '${status}'`,
+    hidden: `!#userIsLoggedIn || @status !== '${status}'`,
+    enabled: `#userIsLoggedIn && @status === '${status}'`,
   }));
 }
 
