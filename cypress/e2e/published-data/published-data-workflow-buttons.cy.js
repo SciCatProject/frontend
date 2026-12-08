@@ -149,6 +149,11 @@ describe("Published-data workflow button configuration", () => {
         { statusCode: 200, body: record(nextStatus) },
       ).as("workflowAction");
       visitRecord(true, status);
+      // Register and Amend explicitly refetch the record after the POST.
+      cy.intercept(
+        { method: "GET", pathname: recordPath },
+        { statusCode: 200, body: record(nextStatus) },
+      ).as("refreshedRecord");
       if (action === "register") {
         cy.window().then((window) => {
           cy.stub(window, "confirm")
