@@ -13,6 +13,9 @@ import { DatasetDetailDynamicComponent } from "./dataset-detail-dynamic.componen
 import { InternalLinkType } from "state-management/models";
 import { TranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
+import { By } from "@angular/platform-browser";
+import { ConfigurableActionsComponent } from "shared/modules/configurable-actions/configurable-actions.component";
+import { ActionConfig } from "shared/modules/configurable-actions/configurable-action.interfaces";
 
 describe("DatasetDetailDynamicComponent", () => {
   let component: DatasetDetailDynamicComponent;
@@ -58,6 +61,38 @@ describe("DatasetDetailDynamicComponent", () => {
 
   it("should create", () => {
     expect(component).toBeTruthy();
+  });
+
+  describe("dataset-details configurable actions", () => {
+    for (const enabled of [undefined, false, true]) {
+      for (const datafilesEnabled of [false, true]) {
+        it(`uses the details setting ${enabled} independently of datafiles setting ${datafilesEnabled}`, () => {
+          const detailsActions: ActionConfig[] = [];
+          component.appConfig.datasetDetailsActionsEnabled = enabled;
+          component.appConfig.datasetDetailsActions = detailsActions;
+          component.appConfig.datafilesActionsEnabled = datafilesEnabled;
+          component.appConfig.datasetActions = [];
+          component.dataset$ = of({ pid: "test-pid" } as any);
+          component.userGroups$ = of([]);
+          spyOn(TestBed.inject(Store), "select").and.returnValue(of(null));
+
+          fixture.detectChanges();
+
+          const actions = fixture.debugElement.query(
+            By.directive(ConfigurableActionsComponent),
+          );
+          if (enabled) {
+            expect(actions).not.toBeNull();
+            const actionsComponent =
+              actions.componentInstance as ConfigurableActionsComponent;
+            expect(actionsComponent.actionsConfig).toBe(detailsActions);
+            expect(actionsComponent.actionItems).toBe(component.actionItems);
+          } else {
+            expect(actions).toBeNull();
+          }
+        });
+      }
+    }
   });
 
   describe("rendered internal link labels", () => {
