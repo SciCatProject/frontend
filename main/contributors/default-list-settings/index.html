@@ -655,6 +655,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#default-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Default Values
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Default Values">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#datasets-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datasets columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proposals-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proposals columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#default-datafiles-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Default Datafiles Columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -950,6 +1000,56 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#default-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Default Values
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Default Values">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#datasets-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Datasets columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proposals-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proposals columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#default-datafiles-columns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Default Datafiles Columns
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -978,10 +1078,11 @@
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="admin_list_settings_overview.png" data-desc-position="bottom"><img alt="List settings overview" src="admin_list_settings_overview.png"></a>
 <em>Figure 2: List settings overview.</em></p>
 <h2 id="list-settings-structure">List Settings Structure<a class="headerlink" href="#list-settings-structure" title="Permanent link">¶</a></h2>
-<p>There are two sections:</p>
+<p>There are three sections:</p>
 <ul>
 <li><strong>Default Datasets List Settings</strong></li>
 <li><strong>Default Proposals List Settings</strong></li>
+<li><strong>Default Datafiles List Settings</strong></li>
 </ul>
 <h2 id="default-sorting">Default Sorting<a class="headerlink" href="#default-sorting" title="Permanent link">¶</a></h2>
 <p>Default sorting is configured at column level with the <code>sort</code> property.</p>
@@ -993,6 +1094,125 @@
 - If <code>sort</code> is not defined, the table falls back to <code>createdAt</code> in descending order.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="sort_field_columns_list.png" data-desc-position="bottom"><img alt="Sort field in columns list" src="sort_field_columns_list.png"></a>
 <em>Figure 3: Sort field in Default Datasets List Settings.</em></p>
+<h2 id="default-values">Default Values<a class="headerlink" href="#default-values" title="Permanent link">¶</a></h2>
+<p>When nothing is configured, the built-in user settings are empty, so the defaults come from the <code>defaultDatasetsListSettings</code> and <code>defaultProposalsListSettings</code> entries of the configuration. The <code>src/assets/config.json</code> shipped with the frontend defines the following.</p>
+<h3 id="datasets-columns">Datasets columns<a class="headerlink" href="#datasets-columns" title="Permanent link">¶</a></h3>
+<p>Visible by default:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Width</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>select</code></td>
+<td>standard</td>
+<td>120</td>
+</tr>
+<tr>
+<td><code>pid</code></td>
+<td>standard</td>
+<td>130</td>
+</tr>
+<tr>
+<td><code>datasetName</code></td>
+<td>standard</td>
+<td>250</td>
+</tr>
+<tr>
+<td><code>runNumber</code></td>
+<td>standard</td>
+<td>120</td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td>standard</td>
+<td>150</td>
+</tr>
+<tr>
+<td><code>creationTime</code></td>
+<td>date (<code>yyyy-mm-dd HH:MM</code>)</td>
+<td>200</td>
+</tr>
+<tr>
+<td><code>image</code></td>
+<td>standard</td>
+<td>250</td>
+</tr>
+<tr>
+<td><code>proposalId</code></td>
+<td>standard</td>
+<td>200</td>
+</tr>
+</tbody>
+</table>
+<p>Available but hidden by default: <code>sourceFolder</code>, <code>sourceFolderHost</code>, <code>numberOfFiles</code>, <code>keywords</code>, <code>description</code>, <code>type</code>, <code>scientificMetadata</code>, <code>scientificMetadataSchema</code>, <code>scientificMetadataValid</code>, <code>owner</code>, <code>ownerEmail</code>, <code>orcidOfOwner</code>, <code>contactEmail</code>, <code>proposalIds</code>, <code>license</code>, <code>isPublished</code>, <code>techniques</code>, <code>comment</code>, <code>dataQualityMetrics</code>, <code>principalInvestigator</code>, <code>startTime</code>, <code>endTime</code>, <code>creationLocation</code>, <code>sampleIds</code>, <code>ownerGroup</code>, <code>dataStatus</code>, <code>accessGroups</code>.</p>
+<p>Default sorting: <code>startTime</code>, descending.</p>
+<h3 id="proposals-columns">Proposals columns<a class="headerlink" href="#proposals-columns" title="Permanent link">¶</a></h3>
+<p>Visible by default:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Width</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proposalId</code></td>
+<td>standard</td>
+<td>130</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>standard</td>
+<td>250</td>
+</tr>
+<tr>
+<td><code>abstract</code></td>
+<td>hoverContent</td>
+<td>150</td>
+</tr>
+<tr>
+<td><code>startTime</code></td>
+<td>date (<code>yyyy-MM-dd</code>)</td>
+<td>200</td>
+</tr>
+<tr>
+<td><code>pi_lastname</code></td>
+<td>standard</td>
+<td>200</td>
+</tr>
+<tr>
+<td><code>numberOfDatasets</code></td>
+<td>standard</td>
+<td>150</td>
+</tr>
+</tbody>
+</table>
+<p>Available but hidden by default: <code>pi_firstname</code>, <code>pi_email</code>, <code>firstname</code>, <code>lastname</code>, <code>email</code>, <code>endTime</code>, <code>parentProposalId</code>, <code>type</code>.</p>
+<p>Default sorting: <code>startTime</code>, descending.</p>
+<h3 id="default-datafiles-columns">Default Datafiles Columns<a class="headerlink" href="#default-datafiles-columns" title="Permanent link">¶</a></h3>
+<p>The columns of the Datafiles tab are configured under <code>defaultDatafilesListSettings.columns</code>. Only the columns are taken into account for this list.</p>
+<p>Each column accepts:
+- <code>name</code> (required): the field of the file, e.g. <code>path</code>, <code>size</code> or <code>time</code>. A <code>dataFileList.</code> prefix is accepted and ignored.
+- <code>header</code>: the column title.
+- <code>enabled</code>: whether the column is visible. Columns that omit it are visible.
+- <code>width</code>: the column width.
+- <code>type</code>: <code>standard</code> or <code>date</code>.
+- <code>format</code>: the date format used when <code>type</code> is <code>date</code>, e.g. <code>yyyy-MM-dd HH:mm</code>.
+- <code>pipe</code>: <code>date</code>, <code>filesize</code> or <code>timeduration</code> (seconds shown as e.g. <code>1h 2m 5s</code>).
+- <code>emptyValue</code>: the text shown when the value is missing.
+- <code>icon</code>: a Material icon name shown in the column header.</p>
+<blockquote>
+<p>Users can change the visibility and order of the columns from the table settings, and their choice overrides these defaults.</p>
+<p>If the user settings cannot be loaded, the defaults are shown. </p>
+<p>If <code>defaultDatafilesListSettings</code> is not configured, a built-in default is used (<code>path</code>, <code>size</code> and <code>time</code>).</p>
+</blockquote>
 
 
 
