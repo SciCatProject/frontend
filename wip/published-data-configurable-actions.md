@@ -34,8 +34,21 @@ Implementation is on `published-data-actions-integration` in small commits:
 - Added separate legacy-only, configurable-only, coexistence and real-backend
   rejection Cypress specs. Corrected the Publish icon/text selector and extended
   admin round trips to both flag values and an explicit empty action list.
-- Focused validation: 285 unit/integration tests passed. Browser/full-suite
-  validation is ongoing; do not treat added tests as passing until reported.
+- Validation: 285 focused unit/integration tests passed; the full unit suite
+  passed 2,058 tests with 16 skipped. Separate Chrome runs passed all 47 targeted
+  Cypress cases: 24 legacy, 14 configurable, 7 coexistence and 2 real-backend
+  invalid-metadata rejection tests. The final Docker frontend build and healthy
+  stack startup passed. Formatting passed; targeted lint had no errors (13
+  existing warnings).
+- Validation limitations: the unrelated full Cypress suite has not been completed.
+  A multi-spec Chrome 158 run hit Cypress's `* is not a valid URL` runner error;
+  the targeted suites passed when launched separately. External DOI registration
+  was not tested because test-service credentials are unavailable. Existing
+  `published-data.cy.js` retains its historical inter-test dependencies; new
+  backend validation scenarios are isolated and clean up their own records.
+- Browser runs found and fixed test-fixture issues: the responsive header hides
+  its desktop user menu; legacy Register/Amend refetches need updated GET stubs;
+  CI requires the archive-manager account for record deletion.
 - E2E infrastructure correction: the current backend image lacks curl, so the
   backend healthcheck now uses Node's built-in HTTP client.
 - PR updates, pushing and closing superseded PRs remain manual follow-up.
@@ -145,7 +158,7 @@ possibility rather than coupling the flags.
 | false       | false             | Neither control set                |
 
 An empty action list produces no toolbar actions even when enabled. Omitted
-flags use the proposed defaults above. False must never be replaced with a
+flags use the adopted defaults above. False must never be replaced with a
 schema or configuration-loading default.
 
 Retain #2703's existing General Settings legacy flag control; expose both flags
@@ -416,6 +429,6 @@ in the new action row rather than inside the status card.
   Assert matching available transitions, requests, confirmation cancellation and
   refreshed status; do not require identical button styling or error wording.
 
-With the proposed defaults, omitting `publishedDataActions` uses the updated
+With the adopted defaults, omitting `publishedDataActions` uses the updated
 built-in replacement list. Supply a custom list to customize behavior or an
 explicit empty array to render no configurable controls.
