@@ -46,6 +46,7 @@ import {
   actionSuccessAction,
 } from "state-management/actions/actions.actions";
 import { sessionTimeoutAction } from "state-management/actions/user.actions";
+import { formatPublishedDataValidationError } from "./published-data-validation-error";
 
 @Component({
   selector: "configurable-action",
@@ -430,7 +431,13 @@ export class ConfigurableActionComponent
     if (text) {
       try {
         const body = JSON.parse(text);
-        message = body?.message || body?.error || body?.detail || text;
+        const metadataError =
+          this.actionItems.publisheddata?.length &&
+          (response.status === 400 || response.status === 422)
+            ? formatPublishedDataValidationError(body)
+            : undefined;
+        message =
+          metadataError || body?.message || body?.error || body?.detail || text;
       } catch {
         message = text;
       }

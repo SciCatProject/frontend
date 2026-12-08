@@ -1454,6 +1454,41 @@ describe("1000: ConfigurableActionComponent", () => {
       }));
     });
 
+    for (const wrapped of [false, true]) {
+      it(`reports invalid publication metadata with property details (${wrapped ? "wrapped" : "raw"} errors)`, fakeAsync(() => {
+        createComponent(buildDefaultPublishedDataActions()[0], items);
+        const dispatch = spyOn(component["store"], "dispatch");
+        const errors = [
+          {
+            instancePath: "/creators/0",
+            keyword: "required",
+            params: { missingProperty: "name" },
+            message: "must have required property 'name'",
+          },
+        ];
+        spyOn(window, "fetch").and.returnValue(
+          Promise.resolve({
+            ok: false,
+            status: 400,
+            text: () =>
+              Promise.resolve(
+                JSON.stringify(wrapped ? { message: errors } : errors),
+              ),
+          } as Response),
+        );
+
+        component.performAction();
+        flushMicrotasks();
+
+        expect(dispatch).toHaveBeenCalledWith(
+          actionFailureAction(
+            "Invalid metadata rejected: metadata.creators[0].name: must have required property 'name'",
+          ),
+        );
+        expect(dispatch).not.toHaveBeenCalledWith(actionSuccessAction());
+      }));
+    }
+
     it("does not register when confirmation is cancelled", () => {
       createComponent(buildDefaultPublishedDataActions()[1], items);
       spyOn(component.dialog, "open").and.returnValue({

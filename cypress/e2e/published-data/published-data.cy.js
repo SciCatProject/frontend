@@ -197,9 +197,24 @@ describe("Datasets general", () => {
 
       cy.get('[data-cy="status"]').contains("private");
 
-      cy.get("configurable-action button").contains("Publish").click();
+      cy.intercept("POST", "**/api/v4/publisheddata/*/publish").as(
+        "publishInvalidData",
+      );
+      cy.contains("configurable-action button", /^Publish$/)
+        .should("be.enabled")
+        .click();
 
-      cy.get("simple-snack-bar").should("contain", "Request failed");
+      cy.wait("@publishInvalidData")
+        .its("response.statusCode")
+        .should("eq", 400);
+      cy.get(".snackbar-error")
+        .should("be.visible")
+        .and(($snackbar) => {
+          expect($snackbar.text().trim()).to.match(
+            /^Invalid metadata rejected:/,
+          );
+        });
+      cy.get('[data-cy="status"]').should("contain", "private");
     });
 
     it("admins should be able to edit their private published data", () => {
@@ -531,9 +546,7 @@ describe("Datasets general", () => {
 
       cy.finishedLoading();
 
-      cy.get('[data-cy="text-search"]')
-        .clear()
-        .type(userPublishedDataTitle);
+      cy.get('[data-cy="text-search"]').clear().type(userPublishedDataTitle);
 
       cy.get('[data-cy="search-button"]').click();
 
