@@ -61,7 +61,7 @@ describe("Admin published-data workflow-button configuration", () => {
     );
   });
 
-  it("should edit, save and reload false without replacing it with the default", async () => {
+  it("should dispatch false on save and preserve false when initialized from configuration", async () => {
     const checkbox = fixture.nativeElement.querySelector(
       'input[type="checkbox"]',
     ) as HTMLInputElement;
