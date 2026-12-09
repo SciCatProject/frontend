@@ -159,6 +159,161 @@ describe("TreeViewComponent", () => {
     });
   });
 
+  describe("copy actions", () => {
+    let clipboard: jasmine.SpyObj<Clipboard>;
+
+    const entry = {
+      value: 2.4,
+      unit: "mm",
+      human_name: "Beam Size",
+      type: "quantity",
+    };
+    const settings = {
+      enabled: true,
+      copyName: true,
+      copyMachineName: true,
+      copyValue: true,
+      copyFullValue: true,
+      copyFullEntry: true,
+    };
+
+    const createTree = (metadata: any, overrides = {}) => {
+      appConfigService.getConfig.and.returnValue({
+        ...metadataFloatFormatConfig,
+        scientificMetadataContextMenu: { ...settings, ...overrides },
+      } as any);
+      const tree = TestBed.createComponent(TreeViewComponent).componentInstance;
+      tree.metadata = metadata;
+      tree.ngOnInit();
+      return tree;
+    };
+
+    beforeEach(() => {
+      clipboard = jasmine.createSpyObj<Clipboard>("Clipboard", ["writeText"]);
+      clipboard.writeText.and.resolveTo();
+      spyOnProperty(navigator, "clipboard", "get").and.returnValue(clipboard);
+    });
+
+    [
+      { action: "copyName", expected: "Beam Size" },
+      { action: "copyMachineName", expected: "beam_size" },
+      { action: "copyValue", expected: "2.4" },
+      {
+        action: "copyFullValue",
+        expected: JSON.stringify({ value: 2.4, unit: "mm" }),
+      },
+      { action: "copyFullEntry", expected: JSON.stringify(entry) },
+    ].forEach(({ action, expected }) => {
+      it(`should copy ${action} for a nested metadata leaf`, async () => {
+        const tree = createTree({ sample: { beam_size: entry } });
+        const node = tree.treeControl.dataNodes.find(
+          (item) => item.key === "beam_size",
+        );
+        const menuAction = tree
+          .getActionsForNode(node)
+          .find((item) => item.name === action);
+
+        await tree.onRowActionChange(node, menuAction);
+
+        expect(clipboard.writeText).toHaveBeenCalledOnceWith(expected);
+        expect(store.dispatch).toHaveBeenCalledWith(
+          jasmine.objectContaining({
+            message: jasmine.objectContaining({ type: "success" }),
+          }),
+        );
+      });
+    });
+
+    it("should fall back to the machine name and omit empty units", async () => {
+      const tree = createTree({ key: { value: "text", unit: "" } });
+      const node = tree.treeControl.dataNodes[0];
+      await tree.onRowActionChange(
+        node,
+        scientificMetadataColumnsService.copyNameAction,
+      );
+      await tree.onRowActionChange(
+        node,
+        scientificMetadataColumnsService.copyFullValueAction,
+      );
+
+      expect(clipboard.writeText.calls.allArgs()).toEqual([["key"], ["text"]]);
+    });
+
+    it("should serialize null and empty object values", async () => {
+      const tree = createTree({ nullEntry: null, objectEntry: {} });
+      for (const node of tree.treeControl.dataNodes) {
+        await tree.onRowActionChange(
+          node,
+          scientificMetadataColumnsService.copyValueAction,
+        );
+        await tree.onRowActionChange(
+          node,
+          scientificMetadataColumnsService.copyFullEntryAction,
+        );
+      }
+
+      expect(clipboard.writeText.calls.allArgs()).toEqual([
+        ["null"],
+        ["null"],
+        ["{}"],
+        ["{}"],
+      ]);
+    });
+
+    it("should expose only the configured action", () => {
+      const tree = createTree(
+        { key: 1 },
+        {
+          copyName: false,
+          copyMachineName: false,
+          copyFullValue: false,
+          copyFullEntry: false,
+        },
+      );
+      expect(
+        tree
+          .getActionsForNode(tree.treeControl.dataNodes[0])
+          .map((action) => action.name),
+      ).toEqual(["copyValue"]);
+    });
+
+    it("should reject copy actions on expandable or unaddressable nodes", async () => {
+      const tree = createTree({ parent: { key: 1 } });
+      const parent = tree.treeControl.dataNodes[0];
+      const leaf = tree.treeControl.dataNodes[1];
+      expect(tree.getActionsForNode(parent)).toEqual([]);
+      await tree.onRowActionChange(
+        parent,
+        scientificMetadataColumnsService.copyValueAction,
+      );
+      leaf.columnName = "";
+      expect(tree.getActionsForNode(leaf)).toEqual([]);
+      await tree.onRowActionChange(
+        leaf,
+        scientificMetadataColumnsService.copyValueAction,
+      );
+      expect(clipboard.writeText).not.toHaveBeenCalled();
+    });
+
+    it("should report clipboard failures without a success message", async () => {
+      const tree = createTree({ key: 1 });
+      clipboard.writeText.and.rejectWith(new Error("Permission denied"));
+      spyOn(console, "error");
+
+      await tree.onRowActionChange(
+        tree.treeControl.dataNodes[0],
+        scientificMetadataColumnsService.copyValueAction,
+      );
+
+      expect(store.dispatch).toHaveBeenCalledTimes(1);
+      expect(store.dispatch).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          message: jasmine.objectContaining({ type: "error" }),
+        }),
+      );
+    });
+  });
+
   it("should create", () => {
     expect(component).toBeTruthy();
   });

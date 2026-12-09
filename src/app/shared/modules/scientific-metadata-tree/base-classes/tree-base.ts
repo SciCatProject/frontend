@@ -89,7 +89,8 @@ export class TreeBaseComponent {
       }
       if (node.value && typeof node.value === "object") {
         node.children = this.buildDataTree(node.value, level + 1, path);
-        if (!Array.isArray(node.value)) {
+        // Empty objects are leaves and must retain their value for copying.
+        if (!Array.isArray(node.value) && node.children.length > 0) {
           node.value = undefined;
         }
       }
