@@ -235,4 +235,13 @@ describe("AdvancedSearchKeyPickerComponent", () => {
 
     expect(changed).toHaveBeenCalledOnceWith("pressure");
   });
+
+  it("should have the whole key in the tooltip, with its name when it has one", () => {
+    expect(component.getTooltip({ key: "a/very/long/key" })).toBe(
+      "a/very/long/key",
+    );
+    expect(
+      component.getTooltip({ key: "temp.value", humanReadableName: "Temp" }),
+    ).toBe("Temp: temp.value");
+  });
 });

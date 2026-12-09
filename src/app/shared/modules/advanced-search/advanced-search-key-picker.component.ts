@@ -115,6 +115,11 @@ export class AdvancedSearchKeyPickerComponent {
   readonly displayKey = (value: string): string =>
     value === LOAD_MORE ? this.key : value;
 
+  /** The whole key, with its name when it has one. */
+  getTooltip({ key, humanReadableName }: MetadataKey): string {
+    return humanReadableName ? `${humanReadableName}: ${key}` : key;
+  }
+
   loadMore(): void {
     if (this.hasMore() && !this.loading()) {
       this.requests$.next({
