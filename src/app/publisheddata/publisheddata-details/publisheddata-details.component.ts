@@ -1,26 +1,34 @@
 import { Component, OnInit, OnDestroy } from "@angular/core";
-import { PublishedData } from "@scicatproject/scicat-sdk-ts-angular";
+import {
+  PublishedData,
+  ReturnedUserDto,
+} from "@scicatproject/scicat-sdk-ts-angular";
 import { Store } from "@ngrx/store";
 import { ActivatedRoute, Router } from "@angular/router";
 import {
   amendPublishedDataAction,
+  publishPublishedDataAction,
+  registerPublishedDataAction,
   clearCurrentPublishedDataAction,
   deletePublishedDataAction,
   fetchPublishedDataAction,
   fetchRelatedDatasetsAndAddToBatchAction,
-  publishPublishedDataAction,
-  registerPublishedDataAction,
 } from "state-management/actions/published-data.actions";
-import { Subscription } from "rxjs";
+import { Subscription, combineLatest } from "rxjs";
 import { ClipboardService } from "shared/services/clipboard.service";
 import { pluck } from "rxjs/operators";
 import { selectCurrentPublishedData } from "state-management/selectors/published-data.selectors";
 import { AppConfigService } from "app-config.service";
 import {
+  selectCurrentUser,
   selectIsAdmin,
   selectIsLoading,
   selectIsLoggedIn,
 } from "state-management/selectors/user.selectors";
+import {
+  ActionItems,
+  ActionButtonStyle,
+} from "shared/modules/configurable-actions/configurable-action.interfaces";
 
 @Component({
   selector: "publisheddata-details",
@@ -31,14 +39,21 @@ import {
 export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
   currentData$ = this.store.select(selectCurrentPublishedData);
   isAdmin$ = this.store.select(selectIsAdmin);
-  publishedData: PublishedData & { metadata?: any };
-  subscriptions: Subscription[] = [];
   isLoggedIn$ = this.store.select(selectIsLoggedIn);
+  publishedData: (PublishedData & { metadata?: any }) | undefined;
+  subscriptions: Subscription[] = [];
   loading$ = this.store.select(selectIsLoading);
   appConfig = this.appConfigService.getConfig();
   show = false;
+  user: ReturnedUserDto | undefined;
   landingPageUrl = "";
   doi = "";
+
+  actionItems: ActionItems = {
+    datasets: [],
+    publisheddata: [],
+  };
+  actionButtonsStyle: ActionButtonStyle = { raised: true, color: "accent" };
 
   constructor(
     private appConfigService: AppConfigService,
@@ -58,12 +73,28 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
     );
 
     this.subscriptions.push(
-      this.currentData$.subscribe((data) => {
-        this.publishedData = data;
+      combineLatest([
+        this.store.select(selectCurrentUser),
+        this.currentData$,
+      ]).subscribe(([user, data]) => {
+        this.user = user;
+        if (data) {
+          this.publishedData = data;
+          this.actionItems = {
+            datasets: [],
+            publisheddata: [data],
+            encodedDoi: encodeURIComponent(data.doi),
+            user,
+          };
 
-        if (data && this.appConfig.landingPage) {
-          this.landingPageUrl =
-            this.appConfig.landingPage + encodeURIComponent(data.doi);
+          if (this.appConfig.landingPage) {
+            this.landingPageUrl =
+              this.appConfig.landingPage + encodeURIComponent(data.doi);
+          }
+        } else {
+          this.publishedData = undefined;
+          this.actionItems = { datasets: [], publisheddata: [], user };
+          this.landingPageUrl = "";
         }
       }),
     );
@@ -72,6 +103,16 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.store.dispatch(clearCurrentPublishedDataAction());
     this.subscriptions.forEach((subscription) => subscription.unsubscribe());
+  }
+
+  onActionFinished(event: { success: boolean }) {
+    if (event.success) {
+      this.store.dispatch(fetchPublishedDataAction({ id: this.doi }));
+    }
+  }
+
+  onPublishClick(doi: string) {
+    this.store.dispatch(publishPublishedDataAction({ doi }));
   }
 
   onRegisterClick(doi: string) {
@@ -92,10 +133,6 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
     if (confirm("Are you sure you want to delete this published data?")) {
       this.store.dispatch(deletePublishedDataAction({ doi }));
     }
-  }
-
-  onPublishClick(doi: string) {
-    this.store.dispatch(publishPublishedDataAction({ doi }));
   }
 
   onEditClick() {

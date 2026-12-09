@@ -145,6 +145,33 @@ describe("AdminConfigEditComponent datafiles action conditions", () => {
 
   afterEach(() => fixture.destroy());
 
+  it("should preserve published-data conditions while converting form fields", () => {
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const action = {
+      id: "register",
+      label: "Register",
+      enabled: "#publishedDataOwner",
+      disabled: "false",
+      variables: { encodedDoi: "#encodedDoi" },
+      inputs: { doi: "@encodedDoi" },
+    };
+    const form = component.toFormData({
+      labelsLocalization: { dataset: {}, proposal: {} },
+      publishedDataActions: [action],
+    });
+
+    expect(form.publishedDataActions[0].enabled).toBe(action.enabled);
+    expect(form.publishedDataActions[0].disabled).toBe(action.disabled);
+    expect(form.publishedDataActions[0].variables).toEqual([
+      { key: "encodedDoi", value: "#encodedDoi" },
+    ]);
+    expect(form.publishedDataActions[0].inputs).toEqual([
+      { key: "doi", value: "@encodedDoi" },
+    ]);
+    expect(component.toApiData(form).publishedDataActions).toEqual([action]);
+  });
+
   it("should edit a string enabled as conditions and save that form", async () => {
     fixture.autoDetectChanges();
     await fixture.whenStable();

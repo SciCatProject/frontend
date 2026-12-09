@@ -8,6 +8,22 @@
     </error-page>
   }
 } @else {
+  @if (
+    appConfig.publishedDataActionsEnabled &&
+    appConfig.publishedDataActions?.length
+  ) {
+    <div
+      class="published-data-action-row"
+      data-cy="published-data-configurable-actions"
+    >
+      <configurable-actions
+        [actionsConfig]="appConfig.publishedDataActions"
+        [actionItems]="actionItems"
+        [buttonsStyle]="actionButtonsStyle"
+        (actionFinished)="onActionFinished($event)"
+      ></configurable-actions>
+    </div>
+  }
   <div fxLayout="row" fxLayout.xs="column">
     <div fxFlex="80">
       <mat-card>
