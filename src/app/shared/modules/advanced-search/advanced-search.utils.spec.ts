@@ -615,6 +615,46 @@ describe("condition filter utils", () => {
   });
 
   describe("conditionsToQuery", () => {
+    const dateRange = (rhs: string[]) =>
+      datasetCondition({ lhs: "creationTime", relation: "RANGE", rhs });
+
+    it("should leave out a date that is not yyyy-mm-dd or before the year 1000", () => {
+      ["0026-01-01", "2026-01-01-5", "2026-01-01abc", "26-1-1"].forEach(
+        (date) => {
+          expect(conditionsToQuery([dateRange([date, ""])])).toEqual({});
+          expect(isConditionComplete(dateRange([date, ""]))).toBeFalse();
+        },
+      );
+    });
+
+    it("should not take an endless number as a bound", () => {
+      const range = condition({
+        relation: "RANGE",
+        rhs: ["Infinity", "1e400"],
+      });
+
+      expect(isConditionComplete(range)).toBeFalse();
+      expect(
+        isConditionComplete(
+          condition({ relation: "GREATER_THAN", rhs: "1e400" }),
+        ),
+      ).toBeFalse();
+    });
+
+    it("should not put a key with $ into the query", () => {
+      expect(
+        conditionsToQuery([datasetCondition({ lhs: "$where", rhs: "x" })]),
+      ).toEqual({});
+    });
+
+    it("should not make a text search of a relation a dataset field does not have", () => {
+      expect(
+        conditionsToQuery([
+          datasetCondition({ relation: "GREATER_THAN", rhs: "5" }),
+        ]),
+      ).toEqual({});
+    });
+
     const metadata = (lhs: string, rhs: number) =>
       condition({ lhs, relation: "GREATER_THAN", rhs });
 
