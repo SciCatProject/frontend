@@ -10,6 +10,7 @@ import {
 import { DateTime } from "luxon";
 import { MAT_DATE_FORMATS } from "@angular/material/core";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
+import { MAT_TOOLTIP_DEFAULT_OPTIONS } from "@angular/material/tooltip";
 import {
   ConditionSettingScope,
   FilterCondition,
@@ -85,6 +86,8 @@ const toDraft = ({ condition }: ConditionConfig): ConditionConfig => {
 
 const DATE_HELP = "Enter dates as yyyy-mm-dd, e.g. 2026-01-31";
 
+export const TOOLTIP_DELAY_MS = 700;
+
 const HIGHLIGHT_MS = 2500;
 
 const DATE_FORMATS = {
@@ -126,7 +129,17 @@ const blankDraft = (): ConditionConfig => ({
   selector: "advanced-search-dialog",
   templateUrl: "./advanced-search-dialog.component.html",
   styleUrls: ["./advanced-search-dialog.component.scss"],
-  providers: [{ provide: MAT_DATE_FORMATS, useValue: DATE_FORMATS }],
+  providers: [
+    { provide: MAT_DATE_FORMATS, useValue: DATE_FORMATS },
+    {
+      provide: MAT_TOOLTIP_DEFAULT_OPTIONS,
+      useValue: {
+        showDelay: TOOLTIP_DELAY_MS,
+        hideDelay: 0,
+        touchendHideDelay: 1500,
+      },
+    },
+  ],
   standalone: false,
 })
 export class AdvancedSearchDialogComponent implements AfterViewInit {

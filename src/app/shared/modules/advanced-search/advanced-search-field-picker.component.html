@@ -17,7 +17,6 @@
     [matTooltip]="selected.label"
     [matTooltipDisabled]="trigger.panelOpen"
     matTooltipPosition="above"
-    matTooltipShowDelay="300"
     [value]="selected.label"
     [matAutocomplete]="fields"
     [matAutocompleteDisabled]="true"
@@ -45,7 +44,6 @@
         [attr.data-cy]="field.dataCy"
         [matTooltip]="field.label"
         matTooltipPosition="above"
-        matTooltipShowDelay="300"
       >
         <mat-icon class="field-icon">{{
           fieldTypes[field.type].icon
