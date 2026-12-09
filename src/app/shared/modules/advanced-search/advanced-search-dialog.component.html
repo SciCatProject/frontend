@@ -148,7 +148,6 @@
               [matTooltip]="getOperatorLabel(condition.relation)"
               [matTooltipDisabled]="operator.panelOpen"
               matTooltipPosition="above"
-              matTooltipShowDelay="300"
               [panelWidth]="200"
               [value]="condition.relation"
               (selectionChange)="setRelation(row.id, $event.value)"
@@ -159,7 +158,6 @@
                   [value]="option.value"
                   [matTooltip]="option.label"
                   matTooltipPosition="above"
-                  matTooltipShowDelay="300"
                 >
                   <span class="op-symbol">{{ option.symbol }}</span>
                   {{ option.label }}
@@ -239,7 +237,6 @@
               appearance="outline"
               subscriptSizing="dynamic"
               matTooltip="Type dates as yyyy-mm-dd, or pick them from the calendar"
-              matTooltipShowDelay="800"
             >
               <mat-date-range-input
                 [rangePicker]="picker"
