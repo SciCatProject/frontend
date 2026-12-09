@@ -212,6 +212,12 @@ export class TreeViewComponent
     action: ContextMenuItem,
   ): Promise<void> {
     if (
+      !this.getActionsForNode(node).some((item) => item.name === action.name)
+    ) {
+      return;
+    }
+
+    if (
       action.name ===
       this.scientificMetadataColumnsService.addAsColumnAction.name
     ) {

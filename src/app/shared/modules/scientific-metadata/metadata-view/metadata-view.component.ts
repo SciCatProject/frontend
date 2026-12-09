@@ -365,7 +365,14 @@ export class MetadataViewComponent implements OnInit, OnChanges {
   }
 
   async onRowEvent({ event, sender }: IRowEvent<ScientificMetadataTableData>) {
-    if (event !== RowEventType.RowActionMenu || !sender.row) {
+    if (
+      event !== RowEventType.RowActionMenu ||
+      !sender.row ||
+      !this.rowContextMenuEnabled ||
+      !this.rowContextMenuItems.some(
+        (item) => item.name === sender.action?.name,
+      )
+    ) {
       return;
     }
 

@@ -131,6 +131,34 @@ describe("TreeViewComponent", () => {
     fixture.detectChanges();
   });
 
+  [
+    { enabled: false, copyValue: true },
+    { enabled: true, copyValue: false },
+  ].forEach((settings) => {
+    it(`should ignore disabled copy actions: ${JSON.stringify(settings)}`, async () => {
+      const clipboard = jasmine.createSpyObj<Clipboard>("Clipboard", [
+        "writeText",
+      ]);
+      spyOnProperty(navigator, "clipboard", "get").and.returnValue(clipboard);
+      appConfigService.getConfig.and.returnValue({
+        ...metadataFloatFormatConfig,
+        scientificMetadataContextMenu: settings,
+      } as any);
+      const disabled =
+        TestBed.createComponent(TreeViewComponent).componentInstance;
+      disabled.metadata = { key: 1 };
+      disabled.ngOnInit();
+
+      await disabled.onRowActionChange(
+        disabled.treeControl.dataNodes[0],
+        scientificMetadataColumnsService.copyValueAction,
+      );
+
+      expect(clipboard.writeText).not.toHaveBeenCalled();
+      expect(store.dispatch).not.toHaveBeenCalled();
+    });
+  });
+
   it("should create", () => {
     expect(component).toBeTruthy();
   });

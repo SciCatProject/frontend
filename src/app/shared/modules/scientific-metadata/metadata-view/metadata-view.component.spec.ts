@@ -308,6 +308,35 @@ describe("MetadataViewComponent", () => {
   });
 
   describe("#copy actions", () => {
+    [
+      { enabled: false, copyValue: true },
+      { enabled: true, copyValue: false },
+    ].forEach((settings) => {
+      it(`should ignore disabled copy actions: ${JSON.stringify(settings)}`, async () => {
+        const clipboard = jasmine.createSpyObj<Clipboard>("Clipboard", [
+          "writeText",
+        ]);
+        spyOnProperty(navigator, "clipboard", "get").and.returnValue(clipboard);
+        appConfigService.getConfig.and.returnValue({
+          scientificMetadataContextMenu: settings,
+        } as any);
+        const disabled = TestBed.createComponent(
+          MetadataViewComponent,
+        ).componentInstance;
+
+        await disabled.onRowEvent({
+          event: RowEventType.RowActionMenu,
+          sender: {
+            row: { name: "key", rawValue: 1 },
+            action: { name: "copyValue" },
+          },
+        } as any);
+
+        expect(clipboard.writeText).not.toHaveBeenCalled();
+        expect(store.dispatch).not.toHaveBeenCalled();
+      });
+    });
+
     it("should copy the requested metadata representation", async () => {
       const writeText = spyOn(navigator.clipboard, "writeText").and.resolveTo();
       const row = {
