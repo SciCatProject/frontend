@@ -90,7 +90,7 @@ export const FIELD_GUIDE: {
   {
     type: "list",
     title: "List",
-    text: "PID, Group, Type and Keywords take values separated by commas, any one of them is enough.",
+    text: "PID, Type and Keywords take values separated by commas, any one of them is enough.",
     typed: "beam, test",
     finds: "finds datasets with the keyword beam or test",
   },
@@ -127,11 +127,10 @@ const METADATA_RELATIONS: FieldRelation[] = [
   "NUMBER_RANGE",
 ];
 
-/** The fields the side panel had and the run number, the config can add others. */
+/** The fields the side panel had without the group, and the run number. The config can add others. */
 export const DATASET_FIELDS: DatasetField[] = [
   { key: "creationLocation", label: "Location", relation: "CONTAINS" },
   { key: "pid", label: "PID", relation: "IN" },
-  { key: "ownerGroup", label: "Group", relation: "IN" },
   { key: "type", label: "Type", relation: "IN" },
   { key: "keywords", label: "Keywords", relation: "IN" },
   { key: "creationTime", label: "Creation time", relation: "DATE_RANGE" },
