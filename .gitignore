@@ -62,3 +62,6 @@ karma-junit.xml
 config.override.json
 config.override.*.json
 /wip/
+
+# Personal development scripts
+/scripts/personal/
