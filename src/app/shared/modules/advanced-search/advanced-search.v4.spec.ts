@@ -36,7 +36,6 @@ const V4_OPERATORS = [
 const V4_FILTER_FIELDS: Array<keyof OutputDatasetDto> = [
   "creationLocation",
   "pid",
-  "ownerGroup",
   "type",
   "keywords",
   "creationTime",
