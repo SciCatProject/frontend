@@ -433,6 +433,11 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
     );
   }
 
+  /** The name of the operator, the field can be too narrow for it. */
+  getOperatorLabel(relation: FilterCondition["relation"]): string {
+    return getRelationOption(relation).label;
+  }
+
   /** A dataset field has one way of matching, shown where the operator would be. */
   getOperatorText({ relation }: FilterCondition): string {
     switch (relation) {
