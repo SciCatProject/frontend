@@ -213,6 +213,7 @@ export interface AppConfigInterface {
   metadataEditingUnitListDisabled?: boolean;
   defaultDatasetsListSettings?: ListSettings;
   defaultProposalsListSettings?: ListSettings;
+  defaultDatafilesListSettings?: ListSettings; // Only columns are taken into account currently
   /** Samples only have the conditions of the old condition filter to predefine. */
   defaultSamplesListSettings?: Pick<ListSettings, "conditions">;
   thumbnailFetchLimitPerPage: number;
