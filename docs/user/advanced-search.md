@@ -2,12 +2,12 @@
 
 ## What this setting does
 
-The list pages can filter in two ways. The facility-wide frontend configuration picks one of them, they are not shown together.
+The list pages can filter in two ways. The facility-wide frontend configuration picks one of them, they are not shown together. The samples page only has a search when `searchSamples` is on, the same for both.
 
-| `advancedSearchEnabled` | Datasets page                                                                                                                            | Samples page                                 |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `true`                  | The **Advanced search** next to the search box, with the applied filters above the table. No side panel, the table uses the whole width. | The Advanced search and its applied filters. |
-| `false`                 | The **Filters** panel at the side of the table, with the condition filter for scientific metadata in it. No Advanced search.             | The condition filter of the search card.     |
+| `advancedSearchEnabled` | Datasets page                                                                                                                            | Samples page                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `true`                  | The **Advanced search** next to the search box, with the applied filters above the table. No side panel, the table uses the whole width. | The Advanced search and its applied filters, when `searchSamples` is on. |
+| `false`                 | The **Filters** panel at the side of the table, with the condition filter for scientific metadata in it. No Advanced search.             | The condition filter of the search card, when `searchSamples` is on.     |
 
 ## How to set it
 
@@ -37,4 +37,4 @@ Users do not need to change any personal settings. The option is configured glob
 
 ## Choosing the fields
 
-The rows its dialog opens with and the filters applied when the page loads are set with `advancedSearchFields`. Without it, or with an empty list, the dialog of the datasets page opens without filters. Users can always pick another field of the field list or any scientific metadata. See [Advanced search fields](advanced-search-fields.md).
+The rows its dialog opens with and the filters applied when the page loads are set with `advancedSearchFields`. They are for users without saved filters: a user's saved filters always come first. Without the setting, or with an empty list, the dialog of the datasets page opens without rows for such a user. Users can always pick another field of the field list or any scientific metadata. See [Advanced search fields](advanced-search-fields.md).
