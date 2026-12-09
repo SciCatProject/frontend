@@ -139,6 +139,8 @@ export function setDatasetFields(
   const valid = (Array.isArray(fields) ? fields : []).flatMap((field) => {
     // a bad config entry must not stop the app
     if (typeof field?.key !== "string" || !field.key.trim()) return [];
+    // $ would be a query operator
+    if (field.key.trim().startsWith("$")) return [];
     if (isMetadataField(field.key)) {
       return [{ key: METADATA_FIELD, relation: "EQUAL_TO" as FieldRelation }];
     }

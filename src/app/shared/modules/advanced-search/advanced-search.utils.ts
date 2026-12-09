@@ -51,8 +51,9 @@ const isBlank = (value: unknown): boolean =>
   value === null ||
   (typeof value === "string" && value.trim() === "");
 
+// Infinity becomes null in JSON
 const isNumeric = (value: unknown): boolean =>
-  !isBlank(value) && !isNaN(Number(value));
+  !isBlank(value) && Number.isFinite(Number(value));
 
 const COMPARISON_RELATIONS: FilterConditionRelation[] = [
   "GREATER_THAN",
@@ -383,6 +384,10 @@ function datasetConditionToQuery(
   condition: FilterCondition,
 ): Record<string, unknown> {
   const { lhs, relation, rhs } = condition;
+  // $ would be a query operator
+  if (!lhs || lhs.startsWith("$")) {
+    return {};
+  }
   if (relation === "RANGE" && !isDateRange(condition)) {
     return numberRangeToQuery(lhs, condition);
   }
@@ -398,14 +403,17 @@ function datasetConditionToQuery(
     return Object.keys(range).length ? { [lhs]: range } : {};
   }
 
-  return relation === "IN"
-    ? { [lhs]: { $in: splitValues(rhs) } }
-    : {
+  if (relation === "IN") {
+    return { [lhs]: { $in: splitValues(rhs) } };
+  }
+  return relation === "CONTAINS"
+    ? {
         [lhs]: {
           $regex: escapeRegExp(getText(rhs).trim()),
           $options: "i",
         },
-      };
+      }
+    : {};
 }
 
 function numberRangeToQuery(
@@ -447,14 +455,14 @@ function metadataDateRangeToQuery(
 }
 
 function startOfDay(date: string, addDays = 0): string | undefined {
+  // Date reads the year 26 as 1926
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number(date.slice(0, 4)) < 1000) {
+    return undefined;
+  }
   const [year, month, day] = date.split("-").map(Number);
   const given = new Date(year, month - 1, day);
   // 2026-02-31 would become March 3
-  if (
-    isNaN(given.getTime()) ||
-    given.getMonth() !== month - 1 ||
-    given.getDate() !== day
-  ) {
+  if (given.getMonth() !== month - 1 || given.getDate() !== day) {
     return undefined;
   }
   return new Date(year, month - 1, day + addDays).toISOString();
