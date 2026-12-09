@@ -10,7 +10,6 @@
     [matTooltip]="key || 'Search or type a key, e.g. parent.child'"
     [matTooltipDisabled]="trigger.panelOpen"
     matTooltipPosition="above"
-    matTooltipShowDelay="300"
     matTooltipClass="key-tooltip"
     [matAutocomplete]="keys"
     (input)="onInput($any($event.target).value)"
@@ -41,7 +40,6 @@
         [value]="option.key"
         [matTooltip]="getTooltip(option)"
         matTooltipPosition="above"
-        matTooltipShowDelay="300"
         matTooltipClass="key-tooltip"
         data-cy="condition-key-option"
       >
