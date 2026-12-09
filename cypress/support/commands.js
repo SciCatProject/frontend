@@ -393,6 +393,30 @@ Cypress.Commands.add("removeDatasets", () => {
   });
 });
 
+/** Removes only the datasets with these names, the others of the database stay. */
+Cypress.Commands.add("removeDatasetsNamed", (datasetNames) => {
+  cy.login(Cypress.env("secondaryUsername"), Cypress.env("secondaryPassword"));
+  cy.getToken().then((token) => {
+    const filter = { where: { datasetName: { $in: datasetNames } } };
+    cy.request({
+      method: "GET",
+      url:
+        lbBaseUrlV4 +
+        "/datasets?filter=" +
+        encodeURIComponent(JSON.stringify(filter)),
+      headers: getHeader(token),
+    }).then(({ body }) =>
+      body.forEach((dataset) =>
+        cy.request({
+          method: "DELETE",
+          url: lbBaseUrlV4 + "/datasets/" + encodeURIComponent(dataset.pid),
+          headers: getHeader(token),
+        }),
+      ),
+    );
+  });
+});
+
 Cypress.Commands.add("removePublishedData", () => {
   cy.log("Removing published data");
   cy.login(Cypress.env("username"), Cypress.env("password"));
