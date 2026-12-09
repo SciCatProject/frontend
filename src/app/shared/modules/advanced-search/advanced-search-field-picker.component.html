@@ -12,8 +12,12 @@
     autocomplete="off"
     spellcheck="false"
     placeholder="Field type"
-    title="Pick a field or type to find it"
+    #trigger="matAutocompleteTrigger"
     aria-label="Field type"
+    [matTooltip]="selected.label"
+    [matTooltipDisabled]="trigger.panelOpen"
+    matTooltipPosition="above"
+    matTooltipShowDelay="300"
     [value]="selected.label"
     [matAutocomplete]="fields"
     [matAutocompleteDisabled]="true"
@@ -39,8 +43,9 @@
         [value]="field.value"
         [class.chosen]="field.value === selected.value"
         [attr.data-cy]="field.dataCy"
-        [matTooltip]="fieldTypes[field.type].label"
-        matTooltipPosition="right"
+        [matTooltip]="field.label"
+        matTooltipPosition="above"
+        matTooltipShowDelay="300"
       >
         <mat-icon class="field-icon">{{
           fieldTypes[field.type].icon

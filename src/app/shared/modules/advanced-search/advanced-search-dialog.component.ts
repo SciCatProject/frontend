@@ -397,6 +397,10 @@ export class AdvancedSearchDialogComponent implements AfterViewInit {
     );
   }
 
+  getOperatorLabel(relation: FilterCondition["relation"]): string {
+    return getRelationOption(relation).label;
+  }
+
   getOperatorText({ relation }: FilterCondition): string {
     switch (relation) {
       case "RANGE":
