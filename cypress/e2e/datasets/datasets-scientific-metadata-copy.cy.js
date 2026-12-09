@@ -20,6 +20,17 @@ const copyActions = [
   "Copy full entry",
 ];
 
+const configureMetadataMenu = (settings) => {
+  cy.readFile("CI/e2e/frontend.config.e2e.json").then((base) => {
+    const config = { ...base };
+    delete config.scientificMetadataContextMenu;
+    if (settings !== undefined) config.scientificMetadataContextMenu = settings;
+    cy.intercept("GET", "**/admin/config", config).as(
+      "getScientificMetadataMenuConfig",
+    );
+  });
+};
+
 const openDatasetDetails = (name = datasetName) => {
   cy.get(".dataset-table mat-table mat-header-row").should("exist");
   cy.finishedLoading();
@@ -56,6 +67,15 @@ const expectClipboard = (expected) => {
 describe("Datasets Scientific Metadata Copy Actions", () => {
   beforeEach(() => {
     cy.login(Cypress.env("username"), Cypress.env("password"));
+    configureMetadataMenu({
+      enabled: true,
+      copyName: true,
+      copyMachineName: true,
+      copyValue: true,
+      copyFullValue: true,
+      copyFullEntry: true,
+      addAsColumn: false,
+    });
     cy.createDataset({ type: "raw", datasetName, scientificMetadata });
     cy.visit("/datasets");
   });
@@ -126,17 +146,15 @@ const configuredScientificMetadata = {
 describe("Datasets Scientific Metadata Context Menu Configuration", () => {
   beforeEach(() => {
     cy.login(Cypress.env("username"), Cypress.env("password"));
-    cy.intercept("GET", "**/admin/config", {
-      scientificMetadataContextMenu: {
-        enabled: true,
-        copyName: false,
-        copyMachineName: false,
-        copyValue: true,
-        copyFullValue: true,
-        copyFullEntry: false,
-        addAsColumn: true,
-      },
-    }).as("getScientificMetadataMenuConfig");
+    configureMetadataMenu({
+      enabled: true,
+      copyName: false,
+      copyMachineName: false,
+      copyValue: true,
+      copyFullValue: true,
+      copyFullEntry: false,
+      addAsColumn: true,
+    });
     cy.createDataset({
       type: "raw",
       datasetName: configuredDatasetName,
@@ -174,5 +192,42 @@ describe("Datasets Scientific Metadata Context Menu Configuration", () => {
       .contains("button.button-menu", "Copy full value")
       .click();
     expectClipboard(JSON.stringify({ value: 2, unit: "mm" }));
+  });
+});
+
+describe("Disabled Scientific Metadata Context Menus", () => {
+  after(() => {
+    cy.removeDatasets();
+  });
+
+  [
+    { name: "configuration is missing", settings: undefined },
+    {
+      name: "the menu is explicitly disabled",
+      settings: {
+        enabled: false,
+        copyName: true,
+        copyMachineName: true,
+        copyValue: true,
+        copyFullValue: true,
+        copyFullEntry: true,
+        addAsColumn: true,
+      },
+    },
+    { name: "no actions are enabled", settings: { enabled: true } },
+  ].forEach(({ name, settings }) => {
+    it(`should hide menu triggers when ${name}`, () => {
+      cy.login(Cypress.env("username"), Cypress.env("password"));
+      configureMetadataMenu(settings);
+      cy.createDataset({ type: "raw", datasetName, scientificMetadata });
+      cy.visit("/datasets");
+      cy.wait("@getScientificMetadataMenuConfig");
+      openDatasetDetails();
+      cy.get("#scientific-metadata-table dynamic-mat-table mat-row").should(
+        "have.length.greaterThan",
+        0,
+      );
+      cy.get("#scientific-metadata-table row-menu").should("not.exist");
+    });
   });
 });
