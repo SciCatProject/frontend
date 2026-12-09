@@ -52,8 +52,9 @@ const isBlank = (value: unknown): boolean =>
   value === null ||
   (typeof value === "string" && value.trim() === "");
 
+// Infinity would reach the backend as null
 const isNumeric = (value: unknown): boolean =>
-  !isBlank(value) && !isNaN(Number(value));
+  !isBlank(value) && Number.isFinite(Number(value));
 
 const COMPARISON_RELATIONS: FilterConditionRelation[] = [
   "GREATER_THAN",
@@ -417,6 +418,10 @@ function datasetConditionToQuery(
   condition: FilterCondition,
 ): Record<string, unknown> {
   const { lhs, relation, rhs } = condition;
+  // a key with $ would be an operator of the query, not a field
+  if (!lhs || lhs.startsWith("$")) {
+    return {};
+  }
   if (relation === "RANGE" && !isDateRange(condition)) {
     return numberRangeToQuery(lhs, condition);
   }
@@ -433,14 +438,18 @@ function datasetConditionToQuery(
     return Object.keys(range).length ? { [lhs]: range } : {};
   }
 
-  return relation === "IN"
-    ? { [lhs]: { $in: splitValues(rhs) } }
-    : {
+  if (relation === "IN") {
+    return { [lhs]: { $in: splitValues(rhs) } };
+  }
+  // a relation a dataset field does not have, e.g. in edited settings, is no filter
+  return relation === "CONTAINS"
+    ? {
         [lhs]: {
           $regex: escapeRegExp(getText(rhs).trim()),
           $options: "i",
         },
-      };
+      }
+    : {};
 }
 
 /** Both bounds included, a bound that is not a number is left out. */
@@ -487,14 +496,14 @@ function metadataDateRangeToQuery(
 
 /** The start of a day (`2026-01-31`) in the local time zone as an ISO string, undefined for no date. */
 function startOfDay(date: string, addDays = 0): string | undefined {
+  // only yyyy-mm-dd, a year before 1000 is a typing error (Date reads 26 as 1926)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number(date.slice(0, 4)) < 1000) {
+    return undefined;
+  }
   const [year, month, day] = date.split("-").map(Number);
   const given = new Date(year, month - 1, day);
   // a day that does not exist, e.g. 2026-02-31, is not moved into the next month
-  if (
-    isNaN(given.getTime()) ||
-    given.getMonth() !== month - 1 ||
-    given.getDate() !== day
-  ) {
+  if (given.getMonth() !== month - 1 || given.getDate() !== day) {
     return undefined;
   }
   return new Date(year, month - 1, day + addDays).toISOString();

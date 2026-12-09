@@ -5,7 +5,9 @@ import {
   flush,
   tick,
 } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
+import { MatAutocompleteTrigger } from "@angular/material/autocomplete";
 import { Observable, Subject, of } from "rxjs";
 import { MetadataKey } from "state-management/models";
 import { AdvancedSearchModule } from "./advanced-search.module";
@@ -75,18 +77,26 @@ describe("AdvancedSearchKeyPickerComponent", () => {
     expect(new Set(keysOf()).size).toBe(KEY_PAGE_SIZE * 2);
   }));
 
-  it("should only offer to load more while there are more keys", fakeAsync(() => {
-    component.onOpened();
+  it("should only show the row to load more while there are more keys", fakeAsync(() => {
+    const loadMoreRow = () =>
+      document.querySelector("[data-cy=condition-key-load-more]");
+    document.body.appendChild(fixture.nativeElement);
+    fixture.debugElement
+      .query(By.directive(MatAutocompleteTrigger))
+      .injector.get(MatAutocompleteTrigger)
+      .openPanel();
+    fixture.detectChanges();
     tick();
     fixture.detectChanges();
-    expect(component.hasMore()).toBeTrue();
+    expect(loadMoreRow()).not.toBeNull();
 
     source.and.callFake((_term, skip) => of(page(skip, 3)));
     component.loadMore();
     fixture.detectChanges();
 
-    // the template shows the row with hasMore()
-    expect(component.hasMore()).toBeFalse();
+    expect(loadMoreRow()).toBeNull();
+    expect(keysOf().length).toBe(KEY_PAGE_SIZE + 3);
+    flush();
   }));
 
   it("should not load more when the last page was not full", fakeAsync(() => {
