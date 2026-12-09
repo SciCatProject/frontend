@@ -68,3 +68,8 @@ mat-form-field {
 .load-more .more {
   font-weight: 700;
 }
+
+::ng-deep .key-tooltip .mdc-tooltip__surface {
+  max-width: min(480px, 90vw);
+  overflow-wrap: anywhere;
+}
