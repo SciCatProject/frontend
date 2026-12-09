@@ -766,10 +766,17 @@ describe("AdvancedSearchDialogComponent", () => {
     it("should keep the value when another dataset field of the same kind is picked", () => {
       component.setField(id(), "keywords");
       component.set(id(), { rhs: "beam" });
-      component.setField(id(), "ownerGroup");
+      component.setField(id(), "type");
 
-      expect(row().condition.lhs).toBe("ownerGroup");
+      expect(row().condition.lhs).toBe("type");
       expect(row().condition.rhs).toBe("beam");
+    });
+
+    it("should name the operator in full, also the equality variants", () => {
+      expect(component.getOperatorLabel("GREATER_THAN_OR_EQUAL")).toBe(
+        "Greater than or equal to",
+      );
+      expect(component.getOperatorLabel("EQUAL_TO_NUMERIC")).toBe("Equals");
     });
 
     it("should describe how a dataset field is matched in the placeholder", () => {
