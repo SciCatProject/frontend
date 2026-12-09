@@ -63,14 +63,42 @@ Individual actions can be disabled independently. For example, the following con
 ```json
 {
   "scientificMetadataContextMenu": {
+    "enabled": true,
     "copyName": false,
     "copyMachineName": false,
+    "copyValue": true,
+    "copyFullValue": true,
     "copyFullEntry": false
   }
 }
 ```
 
-The context-menu trigger is hidden when the complete menu is disabled.
+The context-menu trigger is hidden when the complete menu is disabled or no actions are enabled.
+
+## Migrating existing configurations
+
+The legacy `addScientificMetadataKeysAsColumn` setting has been replaced and is no longer read. There is no automatic migration: deployments that previously enabled it must update their frontend configuration, including configurations served by the backend.
+
+Replace:
+
+```json
+{
+  "addScientificMetadataKeysAsColumn": true
+}
+```
+
+with:
+
+```json
+{
+  "scientificMetadataContextMenu": {
+    "enabled": true,
+    "addAsColumn": true
+  }
+}
+```
+
+This preserves Add as column without enabling any copy actions. Remove the old key and reload the frontend after saving. Leaving the new configuration absent intentionally disables the menu; an explicit `enabled: false` also disables it regardless of individual action flags.
 
 ## Add as column
 
@@ -117,8 +145,10 @@ Object values are copied as JSON. Scalar values are copied as text.
 ```json
 {
   "scientificMetadataContextMenu": {
+    "enabled": true,
     "copyName": false,
     "copyMachineName": false,
+    "copyValue": true,
     "copyFullValue": false,
     "copyFullEntry": false,
     "addAsColumn": false
