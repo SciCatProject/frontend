@@ -4,7 +4,9 @@ import {
   fakeAsync,
   tick,
 } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
+import { MatTooltip } from "@angular/material/tooltip";
 import { provideLuxonDateAdapter } from "@angular/material-luxon-adapter";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { of } from "rxjs";
@@ -15,6 +17,7 @@ import { AdvancedSearchModule } from "./advanced-search.module";
 import {
   AdvancedSearchDialogComponent,
   AdvancedSearchDialogData,
+  TOOLTIP_DELAY_MS,
 } from "./advanced-search-dialog.component";
 import {
   DATASET_FIELDS,
@@ -770,6 +773,16 @@ describe("AdvancedSearchDialogComponent", () => {
 
       expect(row().condition.lhs).toBe("type");
       expect(row().condition.rhs).toBe("beam");
+    });
+
+    it("should wait 700 ms before showing a tooltip", () => {
+      fixture.detectChanges();
+      const tooltip = fixture.debugElement
+        .query(By.directive(MatTooltip))
+        .injector.get(MatTooltip);
+
+      expect(tooltip.showDelay).toBe(TOOLTIP_DELAY_MS);
+      expect(TOOLTIP_DELAY_MS).toBe(700);
     });
 
     it("should name the operator in full, also the equality variants", () => {
