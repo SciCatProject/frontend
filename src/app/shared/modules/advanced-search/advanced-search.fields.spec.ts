@@ -18,11 +18,10 @@ describe("condition filter fields", () => {
     expect(DATASET_FIELDS.every(({ label }) => !!label)).toBeTrue();
   });
 
-  it("should have the fields of the old filter and the run number", () => {
+  it("should have the fields of the old filter without the group, and the run number", () => {
     expect(DATASET_FIELDS.map(({ label }) => label)).toEqual([
       "Location",
       "PID",
-      "Group",
       "Type",
       "Keywords",
       "Creation time",
