@@ -670,6 +670,89 @@ describe("condition filter utils", () => {
       ).toEqual({ "scientificMetadata.temperature.value": { $eq: "hello" } });
     });
 
+    // every operator of the dialog, as it is applied: normalized, then turned into the query
+    describe("every operator on scientific metadata", () => {
+      const queryOf = (relation: FilterCondition["relation"], rhs, unit = "") =>
+        conditionsToQuery(
+          toActiveConditions([
+            { condition: condition({ relation, rhs, unit }) },
+          ]),
+        );
+      const value = "scientificMetadata.temperature.value";
+      const valueSI = "scientificMetadata.temperature.valueSI";
+      const unitSI = "scientificMetadata.temperature.unitSI";
+
+      [
+        { relation: "EQUAL_TO", rhs: "20", query: { [value]: { $eq: 20 } } },
+        {
+          relation: "EQUAL_TO",
+          rhs: "liquid",
+          query: { [value]: { $eq: "liquid" } },
+        },
+        {
+          relation: "GREATER_THAN",
+          rhs: "20",
+          query: { [value]: { $gt: 20 } },
+        },
+        { relation: "LESS_THAN", rhs: "20", query: { [value]: { $lt: 20 } } },
+        {
+          relation: "GREATER_THAN_OR_EQUAL",
+          rhs: "20",
+          query: { [value]: { $gte: 20 } },
+        },
+        {
+          relation: "LESS_THAN_OR_EQUAL",
+          rhs: "20",
+          query: { [value]: { $lte: 20 } },
+        },
+        {
+          relation: "RANGE",
+          rhs: ["10", "30"],
+          query: { [value]: { $gte: 10, $lte: 30 } },
+        },
+      ].forEach(({ relation, rhs, query }) =>
+        it(`should query ${relation} ${rhs}`, () => {
+          expect(queryOf(relation as FilterCondition["relation"], rhs)).toEqual(
+            query,
+          );
+        }),
+      );
+
+      [
+        { relation: "EQUAL_TO", rhs: "20", op: "$eq", si: 0.2 },
+        { relation: "GREATER_THAN", rhs: "20", op: "$gt", si: 0.2 },
+        { relation: "LESS_THAN", rhs: "20", op: "$lt", si: 0.2 },
+        { relation: "GREATER_THAN_OR_EQUAL", rhs: "20", op: "$gte", si: 0.2 },
+        { relation: "LESS_THAN_OR_EQUAL", rhs: "20", op: "$lte", si: 0.2 },
+      ].forEach(({ relation, rhs, op, si }) =>
+        it(`should query ${relation} ${rhs} cm in meters`, () => {
+          expect(
+            queryOf(relation as FilterCondition["relation"], rhs, "cm"),
+          ).toEqual({ [valueSI]: { [op]: si }, [unitSI]: { $eq: "m" } });
+        }),
+      );
+
+      it("should query a range with a unit in meters", () => {
+        expect(queryOf("RANGE", ["10", "30"], "cm")).toEqual({
+          [valueSI]: { $gte: 0.1, $lte: 0.3 },
+          [unitSI]: { $eq: "m" },
+        });
+      });
+
+      it("should not apply greater or less than with a text", () => {
+        (
+          [
+            "GREATER_THAN",
+            "LESS_THAN",
+            "GREATER_THAN_OR_EQUAL",
+            "LESS_THAN_OR_EQUAL",
+          ] as const
+        ).forEach((relation) =>
+          expect(queryOf(relation, "liquid")).toEqual({}),
+        );
+      });
+    });
+
     it("should compare in SI units when a unit is given", () => {
       expect(
         conditionsToQuery([
