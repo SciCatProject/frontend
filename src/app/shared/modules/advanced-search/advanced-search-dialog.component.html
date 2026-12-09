@@ -140,16 +140,27 @@
             appearance="outline"
             subscriptSizing="dynamic"
           >
+            <!-- a long operator is cut off, the tooltip has all of it -->
             <mat-select
+              #operator
               panelClass="condition-panel"
               aria-label="Operator"
+              [matTooltip]="getOperatorLabel(condition.relation)"
+              [matTooltipDisabled]="operator.panelOpen"
+              matTooltipPosition="above"
+              matTooltipShowDelay="300"
               [panelWidth]="200"
               [value]="condition.relation"
               (selectionChange)="setRelation(row.id, $event.value)"
               data-cy="condition-operator"
             >
               @for (option of relationOptions; track option.value) {
-                <mat-option [value]="option.value">
+                <mat-option
+                  [value]="option.value"
+                  [matTooltip]="option.label"
+                  matTooltipPosition="above"
+                  matTooltipShowDelay="300"
+                >
                   <span class="op-symbol">{{ option.symbol }}</span>
                   {{ option.label }}
                 </mat-option>
