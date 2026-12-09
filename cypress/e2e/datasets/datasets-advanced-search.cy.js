@@ -11,6 +11,7 @@ const datasets = [
     keywords: ["beam", "alpha"],
     creationTime: "2020-01-15T10:00:00.000Z",
     temperature: 25,
+    length: { value: 25, unit: "mm" },
   },
   {
     datasetName: names.beta,
@@ -18,6 +19,7 @@ const datasets = [
     keywords: ["test", "beta"],
     creationTime: "2021-06-15T10:00:00.000Z",
     temperature: 5,
+    length: { value: 5, unit: "cm" },
   },
   {
     datasetName: names.gamma,
@@ -89,15 +91,19 @@ const shows = (...shown) => {
 
 describe("Datasets advanced search", () => {
   beforeEach(() => {
+    // left over from a stopped run
+    cy.removeDatasetsNamed(Object.values(names));
     cy.login(Cypress.env("username"), Cypress.env("password"));
 
-    datasets.forEach(({ temperature, ...dataset }) =>
+    datasets.forEach(({ temperature, length, ...dataset }) =>
       cy.createDataset({
         type: "raw",
         dataFileSize: "small",
         ...dataset,
         scientificMetadata: {
           adv_temperature: { type: "number", value: temperature, unit: "" },
+          // the search compares SI values
+          ...(length && { adv_length: { type: "quantity", ...length } }),
         },
         isPublished: true,
       }),
@@ -115,7 +121,8 @@ describe("Datasets advanced search", () => {
     visitDatasets();
     cy.removeConditions();
 
-    cy.removeDatasets();
+    // the database can be shared
+    cy.removeDatasetsNamed(Object.values(names));
   });
 
   describe("text field, contains", () => {
@@ -274,6 +281,46 @@ describe("Datasets advanced search", () => {
 
       chips().should("have.length", 1).and("contain", "adv_temperature > 10");
       shows(names.alpha, names.gamma);
+
+      cy.removeConditions();
+    });
+
+    [
+      { operator: "=", value: "25", found: [names.alpha] },
+      { operator: "<", value: "25", found: [names.beta] },
+      { operator: "≥", value: "25", found: [names.alpha, names.gamma] },
+      { operator: "≤", value: "25", found: [names.alpha, names.beta] },
+    ].forEach(({ operator, value, found }) =>
+      it(`should find the values ${operator} ${value}`, () => {
+        cy.openAdvancedSearch();
+        cy.fillCondition(0, {
+          field: "Scientific metadata",
+          key: "adv_temperature",
+          operator,
+          value,
+        });
+        apply();
+
+        chips().should("contain", `adv_temperature ${operator} ${value}`);
+        shows(...found);
+
+        cy.removeConditions();
+      }),
+    );
+
+    it("should compare values stored in another unit", () => {
+      cy.openAdvancedSearch();
+      cy.fillCondition(0, {
+        field: "Scientific metadata",
+        key: "adv_length",
+        operator: ">",
+        value: "3",
+        unit: "cm",
+      });
+      apply();
+
+      chips().should("contain", "adv_length > 3 cm");
+      shows(names.beta);
 
       cy.removeConditions();
     });
