@@ -140,7 +140,7 @@ A scientific metadata field always shows its key, for example `detector.distance
 
 When `advancedSearchFields` is missing, `datasets` is an empty list (`[]`), or none of its entries is valid:
 
-- **field list:** the built-in fields, as always: Location, PID, Group, Type, Keywords, Creation time and Run number (`DATASET_FIELDS` in `advanced-search.fields.ts`), and Scientific metadata
+- **field list:** the built-in fields, as always: Location, PID, Type, Keywords, Creation time and Run number (`DATASET_FIELDS` in `advanced-search.fields.ts`), and Scientific metadata
 - **rows of the dialog:** none, the dialog opens empty and the user adds filters with **Add filter**
 
 An entry without `key`, or a dataset field with a `relation` other than `CONTAINS`, `IN`, `DATE_RANGE` or `NUMBER_RANGE`, is left out.
