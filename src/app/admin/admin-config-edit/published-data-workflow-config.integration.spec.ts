@@ -51,14 +51,14 @@ describe("Admin published-data workflow configuration round trip", () => {
     http = TestBed.inject(HttpTestingController);
   }
 
-  async function renderEditor() {
+  async function renderEditor(property = "publishedDataLegacyActionsEnabled") {
     fixture = TestBed.createComponent(AdminConfigEditComponent);
     fixture.componentInstance.uiSchema = {
       type: "VerticalLayout",
       elements: [
         {
           type: "Control",
-          scope: "#/properties/publishedDataLegacyActionsEnabled",
+          scope: `#/properties/${property}`,
         },
       ],
     } as Layout;
@@ -75,54 +75,69 @@ describe("Admin published-data workflow configuration round trip", () => {
     http?.verify();
   });
 
-  it("should preserve false through an HTTP update and fetch into a fresh store and editor", async () => {
-    await configureEditor();
-    const initialConfig = {
-      labelsLocalization: { dataset: {}, proposal: {} },
-      publishedDataLegacyActionsEnabled: true,
-    };
-    store.dispatch(loadConfiguration({ id: "frontendConfig" }));
-    const initialFetch = http.expectOne({ method: "GET", url });
-    initialFetch.flush({ data: initialConfig });
+  for (const property of [
+    "publishedDataLegacyActionsEnabled",
+    "publishedDataActionsEnabled",
+  ]) {
+    for (const initialValue of [true, false]) {
+      it(`should preserve ${property}=${!initialValue} and an empty action list through HTTP save and fresh-store fetch`, async () => {
+        await configureEditor();
+        const initialConfig = {
+          labelsLocalization: { dataset: {}, proposal: {} },
+          publishedDataLegacyActionsEnabled: true,
+          publishedDataActionsEnabled: false,
+          publishedDataActions: [],
+          [property]: initialValue,
+        };
+        store.dispatch(loadConfiguration({ id: "frontendConfig" }));
+        const initialFetch = http.expectOne({ method: "GET", url });
+        initialFetch.flush({ data: initialConfig });
 
-    const checkbox = await renderEditor();
-    expect(checkbox.checked).toBeTrue();
-    checkbox.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(checkbox.checked).toBeFalse();
-    fixture.componentInstance.save();
+        const checkbox = await renderEditor(property);
+        expect(checkbox.checked).toBe(initialValue);
+        checkbox.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(checkbox.checked).toBe(!initialValue);
+        fixture.componentInstance.save();
 
-    const update = http.expectOne({ method: "PUT", url });
-    expect(
-      update.request.body.data.publishedDataLegacyActionsEnabled,
-    ).toBeFalse();
-    // Model persistence at the HTTP boundary, rather than feeding the dispatched
-    // action back into a mocked selector. Clone it to avoid shared references.
-    const persistedConfig = structuredClone(update.request.body);
-    update.flush(structuredClone(persistedConfig));
-    expect((await firstValueFrom(store.select(selectConfig))).data).toEqual(
-      jasmine.objectContaining({ publishedDataLegacyActionsEnabled: false }),
-    );
-    http.verify();
+        const update = http.expectOne({ method: "PUT", url });
+        expect(update.request.body.data[property]).toBe(!initialValue);
+        expect(update.request.body.data.publishedDataActions).toEqual([]);
+        // Model persistence at the HTTP boundary, rather than feeding the dispatched
+        // action back into a mocked selector. Clone it to avoid shared references.
+        const persistedConfig = structuredClone(update.request.body);
+        update.flush(structuredClone(persistedConfig));
+        expect((await firstValueFrom(store.select(selectConfig))).data).toEqual(
+          jasmine.objectContaining({
+            [property]: !initialValue,
+            publishedDataActions: [],
+          }),
+        );
+        http.verify();
 
-    // Simulate a page reload: discard the component, store and effects so the
-    // assertion below cannot pass by reading the update response from cache.
-    fixture.destroy();
-    fixture = undefined;
-    TestBed.resetTestingModule();
-    await configureEditor();
-    store.dispatch(loadConfiguration({ id: "frontendConfig" }));
-    const reload = http.expectOne({ method: "GET", url });
-    reload.flush(structuredClone(persistedConfig));
+        // Simulate a page reload: discard the component, store and effects so the
+        // assertion below cannot pass by reading the update response from cache.
+        fixture.destroy();
+        fixture = undefined;
+        TestBed.resetTestingModule();
+        await configureEditor();
+        store.dispatch(loadConfiguration({ id: "frontendConfig" }));
+        const reload = http.expectOne({ method: "GET", url });
+        reload.flush(structuredClone(persistedConfig));
 
-    const reloadedCheckbox = await renderEditor();
-    expect((await firstValueFrom(store.select(selectConfig))).data).toEqual(
-      jasmine.objectContaining({ publishedDataLegacyActionsEnabled: false }),
-    );
-    expect(
-      fixture.componentInstance.currentData.publishedDataLegacyActionsEnabled,
-    ).toBeFalse();
-    expect(reloadedCheckbox.checked).toBeFalse();
-  });
+        const reloadedCheckbox = await renderEditor(property);
+        expect((await firstValueFrom(store.select(selectConfig))).data).toEqual(
+          jasmine.objectContaining({
+            [property]: !initialValue,
+            publishedDataActions: [],
+          }),
+        );
+        expect(fixture.componentInstance.currentData[property]).toBe(
+          !initialValue,
+        );
+        expect(reloadedCheckbox.checked).toBe(!initialValue);
+      });
+    }
+  }
 });
