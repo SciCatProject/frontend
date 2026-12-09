@@ -775,6 +775,33 @@
       }
     ]
   },
+  "defaultDatafilesListSettings": {
+    "columns": [
+      {
+        "name": "dataFileList.path",
+        "type": "standard",
+        "icon": "text_snippet",
+        "header": "Filename",
+        "enabled": true
+      },
+      {
+        "name": "dataFileList.size",
+        "type": "standard",
+        "icon": "save",
+        "header": "Size",
+        "enabled": true,
+        "pipe": "filesize"
+      },
+      {
+        "name": "dataFileList.time",
+        "type": "date",
+        "icon": "access_time",
+        "header": "Created at",
+        "enabled": true,
+        "format": "yyyy-MM-dd HH:mm"
+      }
+    ]
+  },
   "labelsLocalization": {
     "dataset": {
       "pid": "PID",
