@@ -347,6 +347,7 @@ describe("condition filter fields", () => {
         { relation: "IN" },
         { key: 5 as never, relation: "IN" },
         { key: " ", relation: "IN" },
+        { key: "$where", relation: "IN" },
         { key: "size", relation: "GREATER_THAN" as never },
       ]);
 
