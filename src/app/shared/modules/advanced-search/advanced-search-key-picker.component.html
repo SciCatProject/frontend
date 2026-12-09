@@ -4,9 +4,13 @@
     autocomplete="off"
     spellcheck="false"
     placeholder="Search key"
-    title="Search or type a key, e.g. parent.child"
+    #trigger="matAutocompleteTrigger"
     aria-label="Key"
     [value]="key"
+    [matTooltip]="key || 'Search or type a key, e.g. parent.child'"
+    [matTooltipDisabled]="trigger.panelOpen"
+    matTooltipShowDelay="300"
+    matTooltipClass="key-tooltip"
     [matAutocomplete]="keys"
     (input)="onInput($any($event.target).value)"
     data-cy="condition-key"
@@ -31,7 +35,15 @@
     (optionSelected)="onSelected($event.option.value)"
   >
     @for (option of options(); track option.key) {
-      <mat-option [value]="option.key" data-cy="condition-key-option">
+      <!-- a long key is cut off, the tooltip has all of it -->
+      <mat-option
+        [value]="option.key"
+        [matTooltip]="getTooltip(option)"
+        matTooltipPosition="right"
+        matTooltipShowDelay="300"
+        matTooltipClass="key-tooltip"
+        data-cy="condition-key-option"
+      >
         <span class="option-name">{{
           option.humanReadableName || option.key
         }}</span>
