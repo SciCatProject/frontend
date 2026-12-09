@@ -22,16 +22,18 @@ It is optional. A missing value counts as `false`: the advanced filter is off an
 
 | Where                             | `true`                                                | `false` (default)                            |
 | --------------------------------- | ----------------------------------------------------- | -------------------------------------------- |
-| `dashboard.component.html`        | no `<datasets-filter>`, table at full width           | `<datasets-filter>` in the side column       |
+| `dashboard.component.html`        | no `<datasets-filter>`, table at full width (\*)      | `<datasets-filter>` in the side column       |
 | `dataset-table.component.html`    | `<advanced-search-button>`, `<advanced-search-chips>` | neither                                      |
 | `datasets-filter.component.html`  | not created                                           | `<shared-condition>` for scientific metadata |
 | `sample-dashboard.component.html` | `<advanced-search-button>`, `<advanced-search-chips>` | `<shared-condition>`                         |
+
+(\*) Unless a logged-in user sees the Create Dataset or the shopping cart card, see below. The samples page only renders either filter when `searchSamples` is on.
 
 Both filters work on the same state. The applied conditions are `filters.scientific` (datasets) and `sampleFilters.characteristics` (samples), set with `setScientificConditionsAction` and `setCharacteristicsFilterAction`. The saved ones are the user settings `fe_dataset_table_conditions` and `fe_sample_table_conditions`. The old condition filter adds and removes single conditions through callbacks of its host (`addCondition`, `removeCondition`), which set the whole list. The queries are built by `advanced-search.utils.ts` in both cases.
 
 The predefined conditions of the configuration (`defaultDatasetsListSettings.conditions`, `defaultSamplesListSettings.conditions`) are only read when the advanced search is off, see `fetchUserSettings$` and `loadDefaultSettings$` in `user.effects.ts`.
 
-The datasets dialog opens with the saved filters, without them with a row for each field of `advancedSearchFields` (`getPrefilledFields` in `advanced-search.fields.ts`). Without configured fields it opens with no rows. The field list (`getDatasetFields`) always has the configured fields first, then the other `DATASET_FIELDS`. `advanced-search-field-picker` narrows it down to what is typed. Empty rows are saved with the filters, `withoutUnusedFields` leaves out the ones of dataset fields that are not in the configuration. The samples dialog has no configured fields and opens with one blank row.
+The datasets dialog opens with the saved filters, without them with a row for each field of `advancedSearchFields` (`getPrefilledFields` in `advanced-search.fields.ts`). Without configured fields it opens with no rows. The field list (`getDatasetFields`) always has the configured fields first, then the other `DATASET_FIELDS`. `advanced-search-field-picker` narrows it down to what is typed. Empty rows are saved with the filters, `withoutUnusedFields` leaves out the ones of dataset fields that are not in the configuration. Saved filters always come first, also without configured fields. The samples dialog has no configured fields and opens without saved filters with one blank row.
 
 A keyword clicked on a dataset page becomes the saved advanced filter `keywords`, shown as a chip, when the advanced filter is on. With the old filter it is added to the side filters, see `onClickKeyword` in `dataset-detail.component.ts`.
 
