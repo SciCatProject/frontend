@@ -302,6 +302,8 @@
                       [cdkConnectedOverlayOrigin]="hoverOriginSpan"
                       [cdkConnectedOverlayOpen]="isHoverCardOpen(row, column)"
                       [cdkConnectedOverlayPositions]="metadataOverlayPositions"
+                      [cdkConnectedOverlayPush]="true"
+                      [cdkConnectedOverlayViewportMargin]="8"
                       [cdkConnectedOverlayHasBackdrop]="
                         isHoverCardPinned(row, column)
                       "
@@ -435,6 +437,8 @@
                 [cdkConnectedOverlayOrigin]="hoverOrigin"
                 [cdkConnectedOverlayOpen]="isHoverCardOpen(row, column)"
                 [cdkConnectedOverlayPositions]="overlayPositions"
+                [cdkConnectedOverlayPush]="true"
+                [cdkConnectedOverlayViewportMargin]="8"
                 [cdkConnectedOverlayHasBackdrop]="
                   isHoverCardPinned(row, column)
                 "

@@ -280,21 +280,21 @@ export class DynamicMatTableComponent<T extends TableRow>
       offsetX: -8,
     },
   ];
-  /** Overlay positions for metadata hover */
+  /** Overlay positions for metadata hover, beside the icon so it never covers it */
   metadataOverlayPositions: ConnectedPosition[] = [
+    { originX: "end", originY: "top", overlayX: "start", overlayY: "top" },
     {
-      originX: "center",
-      originY: "center",
-      overlayX: "center",
-      overlayY: "center",
-      offsetX: 8,
+      originX: "end",
+      originY: "bottom",
+      overlayX: "start",
+      overlayY: "bottom",
     },
+    { originX: "start", originY: "top", overlayX: "end", overlayY: "top" },
     {
-      originX: "center",
-      originY: "center",
-      overlayX: "center",
-      overlayY: "center",
-      offsetX: -8,
+      originX: "start",
+      originY: "bottom",
+      overlayX: "end",
+      overlayY: "bottom",
     },
   ];
 
