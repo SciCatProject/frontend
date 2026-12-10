@@ -6,7 +6,7 @@ import {
   waitForAsync,
 } from "@angular/core/testing";
 import { ActivatedRoute, NavigationStart, Router } from "@angular/router";
-import { Store, StoreModule } from "@ngrx/store";
+import { ActionsSubject, Store, StoreModule } from "@ngrx/store";
 
 import {
   MockActivatedRoute,
@@ -19,13 +19,24 @@ import { of } from "rxjs";
 import {
   addDatasetAction,
   changePageAction,
+  fetchFacetCountsAction,
+  fetchFacetCountsFailedAction,
 } from "state-management/actions/datasets.actions";
 import { BrowserAnimationsModule } from "@angular/platform-browser/animations";
-import { provideMockStore } from "@ngrx/store/testing";
+import {
+  MockStore as NgrxMockStore,
+  provideMockStore,
+} from "@ngrx/store/testing";
 import { resetIngestionObject } from "state-management/actions/ingestor.actions";
-import { selectSelectedDatasets } from "state-management/selectors/datasets.selectors";
+import {
+  selectFullfacetParams,
+  selectHasPrefilledFilters,
+  selectPagination,
+  selectSelectedDatasets,
+} from "state-management/selectors/datasets.selectors";
 import {
   selectColumns,
+  selectHasFetchedSettings,
   selectIsLoggedIn,
 } from "state-management/selectors/user.selectors";
 import { MatDialog, MatDialogModule } from "@angular/material/dialog";
@@ -60,6 +71,8 @@ describe("DashboardComponent", () => {
   let fixture: ComponentFixture<DashboardComponent>;
 
   const router = {
+    url: "/datasets",
+    navigate: jasmine.createSpy("navigate"),
     navigateByUrl: jasmine.createSpy("navigateByUrl"),
     events: of(new NavigationStart(1, "/datasets")),
   };
@@ -164,6 +177,85 @@ describe("DashboardComponent", () => {
       expect(dispatchSpy).toHaveBeenCalledWith(
         changePageAction({ page: event.pageIndex, limit: event.pageSize }),
       );
+    });
+  });
+
+  describe("facet counts", () => {
+    let actionsSubject: ActionsSubject;
+    let mockStore: NgrxMockStore;
+
+    const facetCountDispatches = () =>
+      dispatchSpy.calls
+        .allArgs()
+        .filter(([action]) => action.type === fetchFacetCountsAction.type)
+        .length;
+
+    const setPage = (skip: number) => {
+      mockStore.overrideSelector(selectPagination, { skip, limit: 25 });
+      mockStore.refreshState();
+    };
+
+    const setQuery = (text: string) => {
+      mockStore.overrideSelector(selectFullfacetParams, {
+        fields: { text },
+        facets: ["type"],
+      });
+      mockStore.refreshState();
+    };
+
+    beforeEach(inject(
+      [ActionsSubject, Store],
+      (subject: ActionsSubject, ngrxStore: NgrxMockStore) => {
+        actionsSubject = subject;
+        mockStore = ngrxStore;
+        mockStore.overrideSelector(selectHasPrefilledFilters, true);
+        mockStore.overrideSelector(selectHasFetchedSettings, true);
+        mockStore.overrideSelector(selectPagination, { skip: 0, limit: 25 });
+        mockStore.overrideSelector(selectFullfacetParams, {
+          fields: { text: "a" },
+          facets: ["type"],
+        });
+        mockStore.refreshState();
+        dispatchSpy = spyOn(mockStore, "dispatch");
+
+        // recreate the component so it subscribes with the selectors above
+        fixture.destroy();
+        fixture = TestBed.createComponent(DashboardComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+      },
+    ));
+
+    it("should fetch the counts on the first load", () => {
+      expect(facetCountDispatches()).toBe(1);
+    });
+
+    it("should not refetch when only the page changes", () => {
+      setPage(25);
+
+      expect(facetCountDispatches()).toBe(1);
+    });
+
+    it("should refetch when the query changed before a page change", () => {
+      setQuery("b");
+      setPage(25);
+
+      expect(facetCountDispatches()).toBe(2);
+    });
+
+    it("should not refetch for a query whose counts were fetched elsewhere", () => {
+      setQuery("b");
+      actionsSubject.next(fetchFacetCountsAction());
+      setPage(25);
+
+      expect(facetCountDispatches()).toBe(1);
+    });
+
+    it("should retry on the next page change after a failed fetch", () => {
+      actionsSubject.next(fetchFacetCountsFailedAction());
+      setPage(25);
+
+      expect(facetCountDispatches()).toBe(2);
     });
   });
 });
