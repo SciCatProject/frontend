@@ -1,10 +1,11 @@
 import { Component, OnInit, OnDestroy, ViewChild } from "@angular/core";
-import { Store } from "@ngrx/store";
+import { ActionsSubject, Store } from "@ngrx/store";
 import { OutputSampleDto } from "@scicatproject/scicat-sdk-ts-angular";
 import {
   changePageAction,
   fetchSamplesAction,
   fetchSamplesCountAction,
+  fetchSamplesCountFailedAction,
   sortByColumnAction,
   setTextFilterAction,
   prefillFiltersAction,
@@ -12,7 +13,7 @@ import {
 } from "state-management/actions/samples.actions";
 import { BehaviorSubject, combineLatest, Subscription } from "rxjs";
 import {
-  selectFullqueryParams,
+  selectSamplesSearchQuery,
   selectSampleDashboardPageViewModel,
 } from "state-management/selectors/samples.selectors";
 import { DatePipe } from "@angular/common";
@@ -58,6 +59,8 @@ import { ScientificCondition } from "state-management/models";
   standalone: false,
 })
 export class SampleDashboardComponent implements OnInit, OnDestroy {
+  private lastCountQuery: string | null = null;
+
   vm$ = this.store.select(selectSampleDashboardPageViewModel);
 
   @ViewChild("conditionFilter") conditionFilter: SharedConditionComponent;
@@ -142,6 +145,7 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
     private datePipe: DatePipe,
     private route: ActivatedRoute,
     private router: Router,
+    private actionsSubj: ActionsSubject,
     private store: Store,
     private tableConfigService: TableConfigService,
     public dialog: MatDialog,
@@ -197,14 +201,23 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
 
     this.subscriptions.push(
       combineLatest([
-        this.store.select(selectFullqueryParams).pipe(map((p) => p.query)),
+        this.store.select(selectSamplesSearchQuery),
         this.vm$.pipe(filter((vm) => vm.hasPrefilledFilters)),
-      ])
-        .pipe(
-          map(([query]) => query),
-          distinctUntilChanged(deepEqual),
-        )
-        .subscribe(() => this.store.dispatch(fetchSamplesCountAction())),
+      ]).subscribe(([query]) => {
+        const queryKey = JSON.stringify(query);
+        if (queryKey !== this.lastCountQuery) {
+          this.lastCountQuery = queryKey;
+          this.store.dispatch(fetchSamplesCountAction());
+        }
+      }),
+    );
+
+    this.subscriptions.push(
+      this.actionsSubj.subscribe((action) => {
+        if (action.type === fetchSamplesCountFailedAction.type) {
+          this.lastCountQuery = null;
+        }
+      }),
     );
 
     this.subscriptions.push(

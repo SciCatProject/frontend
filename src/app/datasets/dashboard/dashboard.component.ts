@@ -9,6 +9,7 @@ import { DatasetFilters } from "state-management/models";
 import {
   fetchDatasetsAction,
   fetchFacetCountsAction,
+  fetchFacetCountsFailedAction,
   prefillBatchAction,
   prefillFiltersAction,
   fetchDatasetCompleteAction,
@@ -17,12 +18,15 @@ import {
   clearBatchAction,
   setSearchTermsAction,
   setTextFilterAction,
+  setPublicViewModeAction,
+  setArchiveViewModeAction,
 } from "state-management/actions/datasets.actions";
 
 import {
   selectHasPrefilledFilters,
   selectCurrentDataset,
   selectPagination,
+  selectFullfacetParams,
   selectIsBatchNonEmpty,
 } from "state-management/selectors/datasets.selectors";
 import { distinctUntilChanged, filter, map, take } from "rxjs/operators";
@@ -51,6 +55,7 @@ import { IngestorCreationComponent } from "ingestor/ingestor-page/ingestor-creat
   standalone: false,
 })
 export class DashboardComponent implements OnInit, OnDestroy {
+  private lastFacetFetchKey: string | null = null;
   private pagination$ = this.store.select(selectPagination);
   private readyToFetch$ = this.store
     .select(selectHasPrefilledFilters)
@@ -63,7 +68,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   public nonEmpty$ = this.store.select(selectIsBatchNonEmpty);
 
   subscriptions: Subscription[] = [];
-  private lastFacetFetchKey: string | null = null;
 
   appConfig = this.appConfigService.getConfig();
 
@@ -82,6 +86,20 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
   ) {}
+
+  private getFacetFetchKey(): string {
+    let loggedIn: boolean;
+    let params: unknown;
+    this.store
+      .select(selectIsLoggedIn)
+      .pipe(take(1))
+      .subscribe((value) => (loggedIn = value));
+    this.store
+      .select(selectFullfacetParams)
+      .pipe(take(1))
+      .subscribe((value) => (params = value));
+    return JSON.stringify([loggedIn, params]);
+  }
 
   onTextChange(term: string) {
     this.store.dispatch(setSearchTermsAction({ terms: term }));
@@ -111,6 +129,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    const facetCountsTriggers: string[] = [
+      fetchFacetCountsAction.type,
+      setPublicViewModeAction.type,
+      setArchiveViewModeAction.type,
+    ];
+
     this.store.dispatch(prefillBatchAction());
     this.store.dispatch(fetchMetadataKeysAction({}));
 
@@ -135,7 +159,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           }
 
           this.store.dispatch(fetchDatasetsAction());
-          const facetFetchKey = JSON.stringify([loggedIn, hasFetchedSettings]);
+          const facetFetchKey = this.getFacetFetchKey();
           if (facetFetchKey !== this.lastFacetFetchKey) {
             this.lastFacetFetchKey = facetFetchKey;
             this.store.dispatch(fetchFacetCountsAction());
@@ -182,6 +206,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     this.subscriptions.push(
       this.actionsSubj.subscribe((data) => {
+        if (facetCountsTriggers.includes(data.type)) {
+          this.lastFacetFetchKey = this.getFacetFetchKey();
+        }
+        if (data.type === fetchFacetCountsFailedAction.type) {
+          this.lastFacetFetchKey = null;
+        }
         if (data.type === fetchDatasetCompleteAction.type) {
           this.store
             .select(selectCurrentDataset)

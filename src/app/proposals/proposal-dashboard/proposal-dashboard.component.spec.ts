@@ -1,15 +1,18 @@
 import { ProposalDashboardComponent } from "./proposal-dashboard.component";
 import { ActivatedRoute } from "@angular/router";
-import { Store } from "@ngrx/store";
-import { of } from "rxjs";
+import { ActionsSubject, Store } from "@ngrx/store";
+import { BehaviorSubject, of } from "rxjs";
+import { fetchFacetCountsFailedAction } from "state-management/actions/proposals.actions";
 
 describe("ProposalDashboardComponent", () => {
   let component: ProposalDashboardComponent;
   let storeSpy: jasmine.SpyObj<Store<any>>;
+  let actionsSubject: ActionsSubject;
   let activatedRouteStub: Partial<ActivatedRoute>;
 
   beforeEach(() => {
     storeSpy = jasmine.createSpyObj("Store", ["dispatch"]);
+    actionsSubject = new ActionsSubject();
     activatedRouteStub = {
       queryParams: of({
         pageSize: "5",
@@ -21,6 +24,7 @@ describe("ProposalDashboardComponent", () => {
     };
 
     component = new ProposalDashboardComponent(
+      actionsSubject,
       storeSpy as Store<any>,
       activatedRouteStub as ActivatedRoute,
     );
@@ -65,6 +69,7 @@ describe("ProposalDashboardComponent", () => {
       sortDirection: "desc",
     });
     component = new ProposalDashboardComponent(
+      actionsSubject,
       storeSpy as Store<any>,
       activatedRouteStub as ActivatedRoute,
     );
@@ -82,6 +87,7 @@ describe("ProposalDashboardComponent", () => {
       searchQuery: '{"email":"test@example.com"}',
     });
     component = new ProposalDashboardComponent(
+      actionsSubject,
       storeSpy as Store<any>,
       activatedRouteStub as ActivatedRoute,
     );
@@ -92,5 +98,49 @@ describe("ProposalDashboardComponent", () => {
         search: { email: "test@example.com" },
       }),
     );
+  });
+
+  describe("facet counts", () => {
+    const facetCountDispatches = () =>
+      (storeSpy.dispatch as jasmine.Spy).calls
+        .allArgs()
+        .filter(([action]) =>
+          /\[Proposal\] Fetch Facet Counts$/.test(action.type),
+        );
+
+    let params$: BehaviorSubject<any>;
+
+    beforeEach(() => {
+      params$ = new BehaviorSubject({
+        pageIndex: "0",
+        searchQuery: '{"text":"a"}',
+      });
+      activatedRouteStub.queryParams = params$;
+      component = new ProposalDashboardComponent(
+        actionsSubject,
+        storeSpy as Store<any>,
+        activatedRouteStub as ActivatedRoute,
+      );
+      component.ngOnInit();
+    });
+
+    it("should not refetch when only the page changes", () => {
+      params$.next({ pageIndex: "1", searchQuery: '{"text":"a"}' });
+
+      expect(facetCountDispatches().length).toBe(1);
+    });
+
+    it("should refetch when the search query changes", () => {
+      params$.next({ pageIndex: "0", searchQuery: '{"text":"b"}' });
+
+      expect(facetCountDispatches().length).toBe(2);
+    });
+
+    it("should retry on the next update after a failed fetch", () => {
+      actionsSubject.next(fetchFacetCountsFailedAction());
+      params$.next({ pageIndex: "1", searchQuery: '{"text":"a"}' });
+
+      expect(facetCountDispatches().length).toBe(2);
+    });
   });
 });

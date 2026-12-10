@@ -50,7 +50,7 @@ export class SampleEffects {
       ofType(fromActions.fetchSamplesCountAction),
       concatLatestFrom(() => this.fullqueryParams$),
       map(([action, params]) => params),
-      mergeMap(({ query }) =>
+      switchMap(({ query }) =>
         this.sampleApi.samplesControllerCountV3(JSON.stringify(query)).pipe(
           map(({ count }) =>
             fromActions.fetchSamplesCountCompleteAction({
