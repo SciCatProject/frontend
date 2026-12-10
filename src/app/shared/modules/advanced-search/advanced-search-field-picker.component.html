@@ -1,0 +1,59 @@
+<mat-form-field
+  appearance="outline"
+  subscriptSizing="dynamic"
+  (mousedown)="onMousedown($event)"
+>
+  <mat-icon matPrefix class="field-icon">{{
+    fieldTypes[selected.type].icon
+  }}</mat-icon>
+  <input
+    #input
+    matInput
+    autocomplete="off"
+    spellcheck="false"
+    placeholder="Field type"
+    #trigger="matAutocompleteTrigger"
+    aria-label="Field type"
+    [matTooltip]="selected.label"
+    [matTooltipDisabled]="trigger.panelOpen"
+    matTooltipPosition="above"
+    [value]="selected.label"
+    [matAutocomplete]="fields"
+    [matAutocompleteDisabled]="true"
+    (focus)="input.select()"
+    (blur)="allowOpen(false)"
+    (keydown)="onKeydown($event)"
+    (input)="term.set(input.value)"
+    data-cy="condition-field"
+  />
+  <mat-icon matSuffix class="dropdown-icon">arrow_drop_down</mat-icon>
+  <mat-autocomplete
+    #fields="matAutocomplete"
+    class="condition-panel field-panel"
+    hideSingleSelectionIndicator
+    [panelWidth]="250"
+    [autoActiveFirstOption]="!!term()"
+    [displayWith]="displayField"
+    (closed)="onClosed()"
+    (optionSelected)="pick($event.option.value)"
+  >
+    @for (field of getOptions(); track field.value) {
+      <mat-option
+        [value]="field.value"
+        [class.chosen]="field.value === selected.value"
+        [attr.data-cy]="field.dataCy"
+        [matTooltip]="field.label"
+        matTooltipPosition="above"
+      >
+        <mat-icon class="field-icon">{{
+          fieldTypes[field.type].icon
+        }}</mat-icon>
+        {{ field.label }}
+      </mat-option>
+    } @empty {
+      <mat-option disabled data-cy="condition-field-none"
+        >No field found</mat-option
+      >
+    }
+  </mat-autocomplete>
+</mat-form-field>
