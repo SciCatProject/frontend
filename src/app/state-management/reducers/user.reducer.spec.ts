@@ -86,6 +86,37 @@ describe("UserReducer", () => {
     });
   });
 
+  describe("on fetchCurrentUserFailedAction", () => {
+    it("should set currentUser to null", () => {
+      const action = fromActions.fetchCurrentUserFailedAction();
+      const state = userReducer(initialUserState, action);
+
+      expect(state.currentUser).toBeNull();
+    });
+  });
+
+  describe("on fetchUserFailedAction", () => {
+    const error = new HttpErrorResponse({ status: 500 });
+
+    it("should set currentUser to null when no user is loaded", () => {
+      const action = fromActions.fetchUserFailedAction({ error });
+      const state = userReducer(initialUserState, action);
+
+      expect(state.currentUser).toBeNull();
+    });
+
+    it("should keep a loaded user", () => {
+      const user = { id: "user" } as ReturnedUserDto;
+      const action = fromActions.fetchUserFailedAction({ error });
+      const state = userReducer(
+        { ...initialUserState, currentUser: user },
+        action,
+      );
+
+      expect(state.currentUser).toEqual(user);
+    });
+  });
+
   describe("on fetchUserIdentityCompleteAction", () => {
     it("should set profile", () => {
       const userIdentity: UserIdentity = {
