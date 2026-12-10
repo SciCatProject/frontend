@@ -142,8 +142,8 @@ export interface AppConfigInterface {
   datasetRelationshipsEnabled: boolean;
   datasetDetailsShowMissingProposalId: boolean;
   datasetDetailsTabsInclude?: DatasetDetailsTabsInclude;
-  datasetActionsEnabled: boolean;
-  datasetActions: ActionConfig[];
+  datasetsListActionsEnabled: boolean;
+  datasetsListActions: ActionConfig[];
   datafilesActionsEnabled: boolean;
   datafilesActions: ActionConfig[];
   datasetDetailsActionsEnabled: boolean;
@@ -411,11 +411,38 @@ export class AppConfigService {
 
   async loadAppConfig(): Promise<void> {
     try {
-      const config = await firstValueFrom(
-        this.http.get("/api/v3/admin/config").pipe(timeout(2000)),
+      const backendConfig = await firstValueFrom(
+        this.http
+          .get<Partial<AppConfigInterface>>("/api/v3/admin/config")
+          .pipe(timeout(2000)),
       );
+      const migratedBackendConfig = { ...backendConfig };
+      const legacyBackendConfig =
+        migratedBackendConfig as Partial<AppConfigInterface> & {
+          datasetActionsEnabled?: boolean;
+          datasetActions?: ActionConfig[];
+        };
 
-      this.appConfig = Object.assign({}, this.appConfig, config);
+      // Released configurations used datasetActions for detail-page actions,
+      // gated by datafilesActionsEnabled in the detail template. Never migrate
+      // those actions to the list, even when datasetActionsEnabled is present.
+      if (legacyBackendConfig.datasetActions !== undefined) {
+        if (!("datasetDetailsActions" in migratedBackendConfig)) {
+          migratedBackendConfig.datasetDetailsActions =
+            legacyBackendConfig.datasetActions;
+        }
+        if (!("datasetDetailsActionsEnabled" in migratedBackendConfig)) {
+          migratedBackendConfig.datasetDetailsActionsEnabled =
+            migratedBackendConfig.datafilesActionsEnabled;
+        }
+        delete legacyBackendConfig.datasetActions;
+      }
+      delete legacyBackendConfig.datasetActionsEnabled;
+
+      // Asset configuration supplies defaults for older backend configs, while
+      // explicit backend values (including false and []) remain authoritative.
+      const assetConfig = await this.mergeConfig();
+      this.appConfig = mergeConfigs(assetConfig, migratedBackendConfig);
     } catch (err) {
       console.log("No config available in backend, trying with local config.");
       const config = await this.mergeConfig();

@@ -31,7 +31,10 @@ describe("AppMainLayoutComponent", () => {
         providers: [
           { provide: Store, useClass: MockStore },
           { provide: ActivatedRoute, useClass: MockActivatedRoute },
-          { provide: Router, useClass: MockRouter },
+          {
+            provide: Router,
+            useValue: Object.assign(new MockRouter(), { url: "/" }),
+          },
         ],
       },
     });
@@ -46,5 +49,10 @@ describe("AppMainLayoutComponent", () => {
 
   it("should create", () => {
     expect(component).toBeTruthy();
+  });
+
+  it("identifies the datasets list route while ignoring query parameters", () => {
+    expect(component["isDatasetsListUrl"]("/datasets?limit=25")).toBeTrue();
+    expect(component["isDatasetsListUrl"]("/datasets/123")).toBeFalse();
   });
 });

@@ -88,8 +88,8 @@ const appConfig: AppConfigInterface = {
   datasetDetailsShowMissingProposalId: true,
   helpMessages: new HelpMessages(),
   notificationInterceptorEnabled: true,
-  datasetActionsEnabled: false,
-  datasetActions: [],
+  datasetsListActionsEnabled: false,
+  datasetsListActions: [],
   datasetDetailsActionsEnabled: false,
   datasetDetailsActions: [],
   datafilesActionsEnabled: false,
@@ -269,6 +269,59 @@ describe("AppConfigService", () => {
       await service.loadAppConfig();
 
       expect(service["appConfig"]).toEqual(appConfig);
+    });
+
+    it("migrates released detail actions without exposing them on the list", async () => {
+      const legacyAction = {
+        id: "legacy-detail",
+        order: 1,
+        label: "Detail",
+        url: "/detail",
+        authorization: [],
+      };
+      const {
+        datasetDetailsActions,
+        datasetDetailsActionsEnabled,
+        ...legacyConfig
+      } = appConfig;
+      spyOn(service["http"], "get").and.returnValue(
+        of({
+          ...legacyConfig,
+          datasetActionsEnabled: true,
+          datasetActions: [legacyAction],
+          datafilesActionsEnabled: true,
+        }),
+      );
+
+      await service.loadAppConfig();
+
+      expect(service.getConfig().datasetDetailsActions).toEqual([legacyAction]);
+      expect(service.getConfig().datasetDetailsActionsEnabled).toBeTrue();
+      expect(service.getConfig().datasetsListActions).toEqual([]);
+      expect(service.getConfig().datasetsListActionsEnabled).toBeFalse();
+    });
+
+    it("preserves explicit empty and disabled detail settings during migration", async () => {
+      spyOn(service["http"], "get").and.returnValue(
+        of({
+          ...appConfig,
+          datasetActions: [
+            {
+              id: "legacy",
+              order: 1,
+              label: "Legacy",
+              url: "/",
+              authorization: [],
+            },
+          ],
+          datafilesActionsEnabled: true,
+        }),
+      );
+
+      await service.loadAppConfig();
+
+      expect(service.getConfig().datasetDetailsActions).toEqual([]);
+      expect(service.getConfig().datasetDetailsActionsEnabled).toBeFalse();
     });
 
     it("should default paginationPosition to both when missing", async () => {

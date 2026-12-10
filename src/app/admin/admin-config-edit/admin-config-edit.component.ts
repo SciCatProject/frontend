@@ -132,8 +132,13 @@ export class AdminConfigEditComponent implements OnInit, OnDestroy {
         d.labelsLocalization.proposal,
       );
     }
-    if (d.datafilesActions) {
-      d.datafilesActions = d.datafilesActions.map((a: any) => ({
+    for (const actionsKey of [
+      "datafilesActions",
+      "datasetsListActions",
+      "datasetDetailsActions",
+    ]) {
+      if (!d[actionsKey]) continue;
+      d[actionsKey] = d[actionsKey].map((a: any) => ({
         ...a,
         // the form only edits the conditions form, which also covers disabled
         enabled: normalizeEnabled(a),
@@ -170,8 +175,13 @@ export class AdminConfigEditComponent implements OnInit, OnDestroy {
         d.labelsLocalization.proposal,
       );
     }
-    if (Array.isArray(d.datafilesActions)) {
-      d.datafilesActions = d.datafilesActions.map((a: any) => ({
+    for (const actionsKey of [
+      "datafilesActions",
+      "datasetsListActions",
+      "datasetDetailsActions",
+    ]) {
+      if (!Array.isArray(d[actionsKey])) continue;
+      d[actionsKey] = d[actionsKey].map((a: any) => ({
         ...a,
         variables: Array.isArray(a.variables)
           ? this.toObject(a.variables)

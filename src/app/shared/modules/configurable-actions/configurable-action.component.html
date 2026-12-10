@@ -13,6 +13,7 @@
     @if (buttonStyle.raised) {
       <button
         mat-raised-button
+        [attr.data-action-id]="actionConfig.id"
         (click)="performAction()"
         [color]="buttonStyle.color"
         [disabled]="disabled"
@@ -31,6 +32,7 @@
     @if (!buttonStyle.raised) {
       <button
         mat-button
+        [attr.data-action-id]="actionConfig.id"
         [color]="buttonStyle.color"
         (click)="performAction()"
         [disabled]="disabled"
@@ -50,7 +52,7 @@
 }
 
 @if (iframeEnabled) {
-  @if (iframeVisible){
+  @if (iframeVisible) {
     <div
       class="configurable-action-iframe-backdrop"
       (click)="closeIframe()"
@@ -96,11 +98,8 @@
           (load)="onIframeLoad()"
         ></iframe>
 
-        @if (iframeLoading){
-          <div
-            class="configurable-action-iframe-loading"
-            aria-live="polite"
-          >
+        @if (iframeLoading) {
+          <div class="configurable-action-iframe-loading" aria-live="polite">
             <mat-progress-spinner
               color="primary"
               diameter="40"
@@ -111,8 +110,7 @@
         }
       </div>
     </section>
-  }
-  @else{
+  } @else {
     <iframe
       #actionIframe
       class="configurable-action-hidden-iframe"
