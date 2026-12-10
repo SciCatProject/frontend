@@ -317,6 +317,10 @@ describe("AppConfigService", () => {
       get.and.returnValue(of({ ...appConfig, advancedSearchEnabled: true }));
       await service.loadAppConfig();
       expect(service.getConfig().advancedSearchEnabled).toBeTrue();
+
+      get.and.returnValue(of({ ...appConfig, advancedSearchEnabled: false }));
+      await service.loadAppConfig();
+      expect(service.getConfig().advancedSearchEnabled).toBeFalse();
     });
 
     it("should default paginationPosition to both when missing", async () => {
