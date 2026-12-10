@@ -36,10 +36,9 @@ export class SampleEffects {
             JSON.stringify(query),
           )
           .pipe(
-            mergeMap((samples) => [
+            map((samples) =>
               fromActions.fetchSamplesCompleteAction({ samples }),
-              fromActions.fetchSamplesCountAction(),
-            ]),
+            ),
             catchError(() => of(fromActions.fetchSamplesFailedAction())),
           ),
       ),
@@ -198,6 +197,8 @@ export class SampleEffects {
           mergeMap((res) => [
             fromActions.addSampleCompleteAction({ sample: res }),
             fromActions.fetchSamplesAction(),
+            // a new sample changes the total
+            fromActions.fetchSamplesCountAction(),
           ]),
           catchError(() => of(fromActions.addSampleFailedAction())),
         ),

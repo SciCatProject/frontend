@@ -22,6 +22,7 @@ export class ProposalDashboardComponent implements OnInit, OnDestroy {
   params$ = this.route.queryParams;
   defaultPageSize = 10;
   sideFilterCollapsed = false;
+  private lastSearchQuery: string | null = null;
 
   constructor(
     private store: Store,
@@ -51,7 +52,11 @@ export class ProposalDashboardComponent implements OnInit, OnDestroy {
           }),
         );
 
-        this.store.dispatch(fetchFacetCountsAction());
+        const searchQueryKey = JSON.stringify(searchQuery);
+        if (searchQueryKey !== this.lastSearchQuery) {
+          this.lastSearchQuery = searchQueryKey;
+          this.store.dispatch(fetchFacetCountsAction());
+        }
       }),
     );
   }

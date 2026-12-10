@@ -4,13 +4,17 @@ import { OutputSampleDto } from "@scicatproject/scicat-sdk-ts-angular";
 import {
   changePageAction,
   fetchSamplesAction,
+  fetchSamplesCountAction,
   sortByColumnAction,
   setTextFilterAction,
   prefillFiltersAction,
   fetchMetadataKeysAction,
 } from "state-management/actions/samples.actions";
 import { BehaviorSubject, combineLatest, Subscription } from "rxjs";
-import { selectSampleDashboardPageViewModel } from "state-management/selectors/samples.selectors";
+import {
+  selectFullqueryParams,
+  selectSampleDashboardPageViewModel,
+} from "state-management/selectors/samples.selectors";
 import { DatePipe } from "@angular/common";
 import { Router, ActivatedRoute } from "@angular/router";
 import { MatDialogConfig, MatDialog } from "@angular/material/dialog";
@@ -189,6 +193,18 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
             queryParams: { args: JSON.stringify(filters) },
           });
         }),
+    );
+
+    this.subscriptions.push(
+      combineLatest([
+        this.store.select(selectFullqueryParams).pipe(map((p) => p.query)),
+        this.vm$.pipe(filter((vm) => vm.hasPrefilledFilters)),
+      ])
+        .pipe(
+          map(([query]) => query),
+          distinctUntilChanged(deepEqual),
+        )
+        .subscribe(() => this.store.dispatch(fetchSamplesCountAction())),
     );
 
     this.subscriptions.push(

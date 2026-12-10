@@ -63,6 +63,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   public nonEmpty$ = this.store.select(selectIsBatchNonEmpty);
 
   subscriptions: Subscription[] = [];
+  private lastFacetFetchKey: string | null = null;
 
   appConfig = this.appConfigService.getConfig();
 
@@ -134,7 +135,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
           }
 
           this.store.dispatch(fetchDatasetsAction());
-          this.store.dispatch(fetchFacetCountsAction());
+          const facetFetchKey = JSON.stringify([loggedIn, hasFetchedSettings]);
+          if (facetFetchKey !== this.lastFacetFetchKey) {
+            this.lastFacetFetchKey = facetFetchKey;
+            this.store.dispatch(fetchFacetCountsAction());
+          }
           this.router.navigate([this.router.url.split("?")[0]], {
             queryParams: { args: JSON.stringify(pagination) },
             queryParamsHandling: "merge",

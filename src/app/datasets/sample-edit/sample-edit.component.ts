@@ -25,6 +25,7 @@ import { OutputSampleDto } from "@scicatproject/scicat-sdk-ts-angular";
 import {
   changePageAction,
   fetchSamplesAction,
+  fetchSamplesCountAction,
   setTextFilterAction,
   sortByColumnAction,
 } from "state-management/actions/samples.actions";
@@ -85,6 +86,7 @@ export class SampleEditComponent implements OnInit, OnDestroy {
     this.store.dispatch(setTextFilterAction({ text: "" }));
     this.store.dispatch(changePageAction({ page: 0, limit: 10 }));
     this.store.dispatch(fetchSamplesAction());
+    this.store.dispatch(fetchSamplesCountAction());
   }
 
   ngOnInit() {
