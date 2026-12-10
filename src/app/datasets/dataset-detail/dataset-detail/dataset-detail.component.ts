@@ -22,8 +22,11 @@ import { map } from "rxjs/operators";
 import {
   addDatasetFilterAction,
   clearFacetsAction,
+  setScientificConditionsAction,
   updatePropertyAction,
 } from "state-management/actions/datasets.actions";
+import { ConditionConfig } from "state-management/state/user.store";
+import { toActiveConditions } from "shared/modules/advanced-search/advanced-search.utils";
 import { Router } from "@angular/router";
 import { MatSlideToggleChange } from "@angular/material/slide-toggle";
 import { AppConfigService } from "app-config.service";
@@ -42,6 +45,7 @@ import {
 } from "@scicatproject/scicat-sdk-ts-angular";
 import { AttachmentService } from "shared/services/attachment.service";
 import { ClipboardService } from "shared/services/clipboard.service";
+import { AdvancedSearchService } from "shared/modules/advanced-search/advanced-search.service";
 import { CurrentDataset } from "state-management/state/datasets.store";
 import { selectCurrentDatasetInstruments } from "state-management/selectors/instruments.selectors";
 import { selectCurrentDatasetProposals } from "state-management/selectors/proposals.selectors";
@@ -93,6 +97,7 @@ export class DatasetDetailComponent implements OnInit, OnDestroy {
     private router: Router,
     private fb: FormBuilder,
     private clipboardService: ClipboardService,
+    private advancedSearchService: AdvancedSearchService,
   ) {}
 
   ngOnInit() {
@@ -160,13 +165,35 @@ export class DatasetDetailComponent implements OnInit, OnDestroy {
 
   onClickKeyword(keyword: string) {
     this.store.dispatch(clearFacetsAction());
-    this.store.dispatch(
-      addDatasetFilterAction({
-        filterType: "multiSelect",
-        key: "keywords",
-        value: keyword,
-      }),
-    );
+    if (this.appConfig.advancedSearchEnabled !== false) {
+      // the advanced search has no side panel, the keyword becomes its only filter and a chip
+      const configs: ConditionConfig[] = [
+        {
+          condition: {
+            lhs: "keywords",
+            relation: "IN",
+            rhs: [keyword],
+            unit: "",
+            source: "dataset",
+          },
+        },
+      ];
+      this.advancedSearchService.save("dataset", configs);
+      this.store.dispatch(
+        setScientificConditionsAction({
+          conditions: toActiveConditions(configs),
+        }),
+      );
+    } else {
+      // the old condition filter keeps its conditions, as it always did
+      this.store.dispatch(
+        addDatasetFilterAction({
+          filterType: "multiSelect",
+          key: "keywords",
+          value: keyword,
+        }),
+      );
+    }
     this.router.navigateByUrl("/datasets");
   }
 
