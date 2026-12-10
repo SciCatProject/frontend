@@ -7,7 +7,7 @@ import {
 } from "@angular/core/testing";
 
 import { ConfigurableActionComponent } from "./configurable-action.component";
-import { NO_ERRORS_SCHEMA } from "@angular/core";
+import { NO_ERRORS_SCHEMA, SimpleChange } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
 import { MatTableModule } from "@angular/material/table";
@@ -51,6 +51,7 @@ import { of } from "rxjs";
 import { MockStore, provideMockStore } from "@ngrx/store/testing";
 import {
   selectIsAdmin,
+  selectIsLoggedIn,
   selectProfile,
 } from "state-management/selectors/user.selectors";
 import {
@@ -62,7 +63,11 @@ import {
   actionFailureAction,
   actionSuccessAction,
 } from "state-management/actions/actions.actions";
-import { buildDefaultBatchActions } from "./configurable-actions.defaults";
+import {
+  buildDefaultBatchActions,
+  buildDefaultPublishedDataActions,
+} from "./configurable-actions.defaults";
+import { PublishedData } from "@scicatproject/scicat-sdk-ts-angular";
 
 describe("1000: ConfigurableActionComponent", () => {
   let component: ConfigurableActionComponent;
@@ -148,6 +153,7 @@ describe("1000: ConfigurableActionComponent", () => {
     TestBed.compileComponents();
 
     store = TestBed.inject(MockStore);
+    store.overrideSelector(selectIsLoggedIn, false);
     store.overrideSelector(selectProfile, {});
     store.overrideSelector(selectIsAdmin, false);
   }));
@@ -1412,6 +1418,88 @@ describe("1000: ConfigurableActionComponent", () => {
     expect(component.variables["year"]).toBe("2026");
   });
 
+  describe("built-in published-data actions", () => {
+    const doi = "10.1234/record#part";
+    const items: ActionItems = {
+      datasets: [],
+      publisheddata: [{ doi, status: "public" } as PublishedData],
+      encodedDoi: encodeURIComponent(doi),
+    };
+
+    buildDefaultPublishedDataActions().forEach((action) => {
+      it(`${action.label} uses the configured backend and an encoded DOI`, fakeAsync(() => {
+        createComponent(action, items);
+        component["apiConfiguration"].basePath =
+          "https://catalog.example/backend/";
+        component.ngOnChanges({
+          actionItems: new SimpleChange(null, items, false),
+        });
+        if (action.type === "dialog") {
+          spyOn(component.dialog, "open").and.returnValue({
+            afterClosed: () => of({}),
+          } as MatDialogRef<unknown>);
+        }
+        const fetchSpy = spyOn(window, "fetch").and.returnValue(
+          Promise.resolve({
+            ok: true,
+            text: () => Promise.resolve(""),
+          } as Response),
+        );
+        component.performAction();
+        flushMicrotasks();
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(fetchSpy.calls.mostRecent().args[0]).toBe(
+          `https://catalog.example/backend/api/v4/publisheddata/${encodeURIComponent(doi)}/${action.label.toLowerCase()}`,
+        );
+      }));
+    });
+
+    for (const wrapped of [false, true]) {
+      it(`reports invalid publication metadata with property details (${wrapped ? "wrapped" : "raw"} errors)`, fakeAsync(() => {
+        createComponent(buildDefaultPublishedDataActions()[0], items);
+        const dispatch = spyOn(component["store"], "dispatch");
+        const errors = [
+          {
+            instancePath: "/creators/0",
+            keyword: "required",
+            params: { missingProperty: "name" },
+            message: "must have required property 'name'",
+          },
+        ];
+        spyOn(window, "fetch").and.returnValue(
+          Promise.resolve({
+            ok: false,
+            status: 400,
+            text: () =>
+              Promise.resolve(
+                JSON.stringify(wrapped ? { message: errors } : errors),
+              ),
+          } as Response),
+        );
+
+        component.performAction();
+        flushMicrotasks();
+
+        expect(dispatch).toHaveBeenCalledWith(
+          actionFailureAction(
+            "Invalid metadata rejected: metadata.creators[0].name: must have required property 'name'",
+          ),
+        );
+        expect(dispatch).not.toHaveBeenCalledWith(actionSuccessAction());
+      }));
+    }
+
+    it("does not register when confirmation is cancelled", () => {
+      createComponent(buildDefaultPublishedDataActions()[1], items);
+      spyOn(component.dialog, "open").and.returnValue({
+        afterClosed: () => of(undefined),
+      } as MatDialogRef<unknown>);
+      const fetchSpy = spyOn(window, "fetch");
+      component.performAction();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+  });
+
   it("1200: dialog action should open dialog with configured data", () => {
     selectTestCase({
       test: "n/a",
@@ -1533,7 +1621,9 @@ describe("1000: ConfigurableActionComponent", () => {
     component["typeXhr"]();
     flushMicrotasks();
 
-    expect(storeDispatchSpy).toHaveBeenCalledWith(actionFailureAction());
+    expect(storeDispatchSpy).toHaveBeenCalledWith(
+      actionFailureAction("Network failure"),
+    );
   }));
 
   it("1220: #datasetOwner token should enable action for owner", () => {
@@ -1568,7 +1658,120 @@ describe("1000: ConfigurableActionComponent", () => {
     expect(component.disabled).toBeFalse();
   });
 
-  it("1240: #isPublished token should follow dataset publish status", () => {
+  it("1235: !#userIsLoggedIn token should hide action when user is not logged in", () => {
+    store.overrideSelector(selectProfile, undefined);
+    store.overrideSelector(selectIsAdmin, false);
+    store.overrideSelector(selectIsLoggedIn, false);
+    store.refreshState();
+
+    const loginConfig: ActionConfig = {
+      ...mockActionsConfig[0],
+      id: "login-hidden-test",
+      hidden: "!#userIsLoggedIn",
+      variables: {},
+    };
+
+    createComponent(loginConfig, mockActionItemsDatafilesNofiles);
+    expect(component.visible).toBeFalse();
+  });
+
+  it("1236: !#userIsLoggedIn token should show action when user is logged in", () => {
+    store.overrideSelector(selectProfile, mockUserProfiles[0]);
+    store.overrideSelector(selectIsAdmin, false);
+    store.overrideSelector(selectIsLoggedIn, true);
+    store.refreshState();
+
+    const loginConfig: ActionConfig = {
+      ...mockActionsConfig[0],
+      id: "login-visible-test",
+      hidden: "!#userIsLoggedIn",
+      variables: {},
+    };
+
+    createComponent(loginConfig, mockActionItemsDatafilesNofiles);
+    expect(component.visible).toBeTrue();
+  });
+
+  it("1237: #userIsLoggedIn token should hide action when user is logged in", () => {
+    store.overrideSelector(selectProfile, mockUserProfiles[0]);
+    store.overrideSelector(selectIsAdmin, false);
+    store.overrideSelector(selectIsLoggedIn, true);
+    store.refreshState();
+
+    const loginConfig: ActionConfig = {
+      ...mockActionsConfig[0],
+      id: "login-not-visible-test",
+      hidden: "#userIsLoggedIn",
+      variables: {},
+    };
+
+    createComponent(loginConfig, mockActionItemsDatafilesNofiles);
+    expect(component.visible).toBeFalse();
+  });
+
+  it("1240: #publishedDataOwner token should enable action for creator", () => {
+    store.overrideSelector(selectProfile, mockUserProfiles[0]);
+    store.overrideSelector(selectIsAdmin, false);
+    store.refreshState();
+
+    const publishedDataConfig: ActionConfig = {
+      ...mockActionsConfig[0],
+      id: "published-data-owner-enabled-test",
+      enabled: "#publishedDataOwner",
+      variables: {},
+    };
+
+    const publishedDataItems: ActionItems = {
+      datasets: [],
+      publisheddata: [
+        {
+          createdBy: "testuser",
+          doi: "10.1234/test",
+          title: "Test",
+          abstract: "Abstract",
+          datasetPids: [],
+          status: "public",
+        } as PublishedData,
+      ],
+      user: { username: "testuser" },
+    };
+
+    createComponent(publishedDataConfig, publishedDataItems);
+    expect(component.disabled).toBeFalse();
+  });
+
+  it("1250: #publishedDataOwner token should NOT enable action for non-creator", () => {
+    store.overrideSelector(selectProfile, mockUserProfiles[0]);
+    store.overrideSelector(selectIsAdmin, false);
+    store.refreshState();
+
+    const publishedDataConfig: ActionConfig = {
+      ...mockActionsConfig[0],
+      id: "published-data-owner-disabled-test",
+      enabled: "#publishedDataOwner",
+      variables: {},
+    };
+
+    const publishedDataItems: ActionItems = {
+      datasets: [],
+      publisheddata: [
+        {
+          createdBy: "otheruser",
+          doi: "10.1234/test",
+          title: "Test",
+          abstract: "Abstract",
+          datasetPids: [],
+          status: "public",
+        } as PublishedData,
+      ],
+      user: { username: "testuser" },
+    };
+
+    createComponent(publishedDataConfig, publishedDataItems);
+    expect(component.disabled).toBeTrue();
+  });
+
+  it("1260: #isPublished token should follow dataset publish status", () => {
     const publishedItems: ActionItems = {
       datasets: structuredClone(mockActionItemsDatafilesNofiles.datasets),
     };
@@ -1585,7 +1788,7 @@ describe("1000: ConfigurableActionComponent", () => {
     expect(component.disabled).toBeFalse();
   });
 
-  it("1250: #!isPublished token should follow dataset publish status", () => {
+  it("1270: #!isPublished token should follow dataset publish status", () => {
     const unpublishedItems: ActionItems = {
       datasets: structuredClone(mockActionItemsDatafilesNofiles.datasets),
     };
@@ -1602,7 +1805,7 @@ describe("1000: ConfigurableActionComponent", () => {
     expect(component.disabled).toBeFalse();
   });
 
-  it("1260: #Length should evaluate selected file list length", () => {
+  it("1280: #Length should evaluate selected file list length", () => {
     const lengthConfig: ActionConfig = {
       ...mockActionsConfig[0],
       id: "length-enabled-test",
@@ -1619,7 +1822,7 @@ describe("1000: ConfigurableActionComponent", () => {
     expect(component.disabled).toBeFalse();
   });
 
-  it("1270: #MaxDownloadableSize should compare against configured max size", () => {
+  it("1290: #MaxDownloadableSize should compare against configured max size", () => {
     mockAppConfigService.appConfig.maxDirectDownloadSize =
       lowerMaxFileSizeLimit;
 
@@ -1641,7 +1844,7 @@ describe("1000: ConfigurableActionComponent", () => {
     expect(component.disabled).toBeFalse();
   });
 
-  it("1280: hidden expression should hide action when condition is true", () => {
+  it("1300: hidden expression should hide action when condition is true", () => {
     const hiddenConfig: ActionConfig = {
       ...mockActionsConfig[0],
       id: "hidden-test",
@@ -1843,7 +2046,7 @@ describe("1000: ConfigurableActionComponent", () => {
   ];
 
   allKeywordMapSelectors.forEach((testCase) => {
-    it(`1290: ${testCase.name} selector should resolve`, () => {
+    it(`1310: ${testCase.name} selector should resolve`, () => {
       const selectorConfig: ActionConfig = {
         ...mockActionsConfig[0],
         id: `selector-${testCase.name}`,
@@ -1892,13 +2095,19 @@ describe("1000: ConfigurableActionComponent", () => {
         component.actionFinished.subscribe(actionFinishedSpy);
 
         spyOn(window, "fetch").and.returnValue(
-          Promise.resolve(new Response(null, { status, statusText: "Error" })),
+          Promise.resolve({
+            ok: false,
+            status,
+            text: () => Promise.resolve(""),
+          } as Response),
         );
 
         component["typeXhr"]();
         flushMicrotasks();
 
-        expect(storeDispatchSpy).toHaveBeenCalledWith(actionFailureAction());
+        expect(storeDispatchSpy).toHaveBeenCalledWith(
+          actionFailureAction(`HTTP ${status}`),
+        );
         expect(actionFinishedSpy).toHaveBeenCalledWith(
           jasmine.objectContaining({ success: false }),
         );

@@ -7,7 +7,10 @@ import {
   ActionConfig,
   validateAllActionConfigsIn,
 } from "shared/modules/configurable-actions/configurable-action.interfaces";
-import { buildDefaultBatchActions } from "shared/modules/configurable-actions/configurable-actions.defaults";
+import {
+  buildDefaultBatchActions,
+  buildDefaultPublishedDataActions,
+} from "shared/modules/configurable-actions/configurable-actions.defaults";
 import { DEFAULT_DATASET_VIEW_MODES } from "datasets/dataset-view-modes.defaults";
 import {
   DatasetDetailComponentConfig,
@@ -142,7 +145,6 @@ export interface AppConfigInterface {
   datasetRelationshipsEnabled: boolean;
   datasetDetailsShowMissingProposalId: boolean;
   datasetDetailsTabsInclude?: DatasetDetailsTabsInclude;
-  datasetActionsEnabled: boolean;
   datasetActions: ActionConfig[];
   datafilesActionsEnabled: boolean;
   datafilesActions: ActionConfig[];
@@ -150,6 +152,8 @@ export interface AppConfigInterface {
   datasetDetailsActions: ActionConfig[];
   datasetSelectionActionsEnabled: boolean;
   datasetSelectionActions: ActionConfig[];
+  publishedDataActions: ActionConfig[];
+  publishedDataActionsEnabled: boolean;
   editDatasetEnabled: boolean;
   editDatasetSampleEnabled: boolean;
   editMetadataEnabled: boolean;
@@ -499,6 +503,10 @@ export class AppConfigService {
         .datasetDetailComponent.tileRestrictedIconGroups ?? ["admin"];
     }
 
+    // Missing settings mean a legacy deployment, not an intentional opt-out.
+    // Preserve explicit false, custom actions, and an explicitly empty array.
+    config.publishedDataActionsEnabled ??= false;
+    config.publishedDataActions ??= buildDefaultPublishedDataActions();
     applyDefaultBatchActions(config);
     applyDefaultDatasetViewModes(config);
     validateAllActionConfigsIn(config);
