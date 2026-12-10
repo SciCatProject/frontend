@@ -65,6 +65,18 @@ export class AdminConfigEditComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** `5` is "5" and `["a", "b"]` is "a, b", a list with a comma in a value stays a list. */
+  withTextValue(field: any) {
+    const value = field?.value;
+    if (typeof value === "number") {
+      return { ...field, value: String(value) };
+    }
+    return Array.isArray(value) &&
+      !value.some((item) => String(item).includes(","))
+      ? { ...field, value: value.join(", ") }
+      : field;
+  }
+
   onChange(event: any) {
     this.currentData = event;
   }
@@ -130,6 +142,12 @@ export class AdminConfigEditComponent implements OnInit, OnDestroy {
     if (d.labelsLocalization.proposal) {
       d.labelsLocalization.proposal = this.toArray(
         d.labelsLocalization.proposal,
+      );
+    }
+    // the form edits the values as text, the advanced search reads them the same
+    if (Array.isArray(d.advancedSearchFields?.datasets)) {
+      d.advancedSearchFields.datasets = d.advancedSearchFields.datasets.map(
+        (field: any) => this.withTextValue(field),
       );
     }
     if (d.datafilesActions) {
