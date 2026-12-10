@@ -13,6 +13,7 @@ import {
   ProposalClass,
   OutputSampleDto,
 } from "@scicatproject/scicat-sdk-ts-angular";
+import { TableField } from "shared/modules/dynamic-material-table/models/table-field.model";
 
 export interface Pagination {
   skip: number;
@@ -27,6 +28,22 @@ export type CurrentDataset = PartialOutputDatasetDto & {
   proposals?: ProposalClass[];
   samples?: OutputSampleDto[];
   instruments?: Instrument[];
+};
+
+// `addedFrom` values for datasets added to the cart outside the dataset list
+export const BATCH_ADDED_FROM_DETAILS = "details";
+export const BATCH_ADDED_FROM_PUBLISHED_DATA = "publishedData";
+
+/**
+ * A dataset in the cart. `addedFrom` records where it was added from, so
+ * batch actions in the cart can tell (see the default Archive/Retrieve
+ * actions): the archive view mode it was selected in on the dataset list
+ * (e.g. "archivable"), "details" when added from the dataset details page,
+ * or "publishedData" when loaded from a publication's dataset list.
+ * It is unset for datasets added before this was recorded.
+ */
+export type BatchDataset = CurrentDataset & {
+  addedFrom?: string;
 };
 
 export interface DatasetState {
@@ -55,11 +72,12 @@ export interface DatasetState {
     sortField: string;
   };
 
-  batch: CurrentDataset[];
+  batch: BatchDataset[];
 
   openwhiskResult: Record<string, unknown> | undefined;
 
   origDatablocksCount?: number;
+  datafilesColumns?: TableField<any>[];
 }
 
 export const initialDatasetState: DatasetState = {
@@ -110,4 +128,21 @@ export const initialDatasetState: DatasetState = {
   openwhiskResult: undefined,
 
   origDatablocksCount: 0,
+  datafilesColumns: [
+    {
+      name: "path",
+      header: "Path",
+    },
+    {
+      name: "size",
+      header: "Size",
+      pipe: "filesize",
+    },
+    {
+      name: "time",
+      header: "Time",
+      type: "date",
+      format: "yyyy-MM-dd HH:mm",
+    },
+  ],
 };

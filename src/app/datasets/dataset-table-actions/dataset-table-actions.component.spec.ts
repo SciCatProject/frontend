@@ -11,7 +11,7 @@ import { DatasetTableActionsComponent } from "./dataset-table-actions.component"
 import { MockStore } from "shared/MockStubs";
 import { NO_ERRORS_SCHEMA } from "@angular/core";
 import { Store, StoreModule } from "@ngrx/store";
-import { ArchViewMode } from "state-management/models";
+import { DatasetViewMode } from "state-management/models";
 import {
   setArchiveViewModeAction,
   clearBatchAction,
@@ -22,6 +22,7 @@ import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
 import { AppConfigService } from "app-config.service";
+import { DEFAULT_DATASET_VIEW_MODES } from "datasets/dataset-view-modes.defaults";
 
 class MockAppConfigService {
   getConfig = () => ({
@@ -40,6 +41,7 @@ class MockAppConfigService {
     ],
     batchActionsEnabled: false,
     batchActions: [],
+    datasetViews: { modes: DEFAULT_DATASET_VIEW_MODES },
   });
 }
 
@@ -139,18 +141,94 @@ describe("DatasetTableActionsComponent", () => {
     ).toBeNull();
   });
 
+  it("should render configured view mode labels", () => {
+    component.modes = [
+      { id: "to-tape", label: "Ready for tape", where: {} },
+      { id: "on-tape", label: "On tape", where: {} },
+    ];
+    fixture.detectChanges();
+
+    const compiled = fixture.debugElement.nativeElement;
+    expect(compiled.querySelectorAll("mat-button-toggle").length).toEqual(2);
+    expect(compiled.querySelector(".to-tape").textContent).toContain(
+      "Ready for tape",
+    );
+    expect(compiled.querySelector(".archivable")).toBeFalsy();
+  });
+
+  it("should not render the mode toggles when no view modes are configured", () => {
+    expect(component.appConfig.archiveWorkflowEnabled).toBeTrue();
+    component.modes = [];
+    fixture.detectChanges();
+
+    const compiled = fixture.debugElement.nativeElement;
+    expect(compiled.querySelector("mat-button-toggle-group")).toBeFalsy();
+  });
+
   describe("#onModeChange()", () => {
     it("should dispatch a SetViewModeAction and a clearSelectionAction", () => {
       dispatchSpy = spyOn(store, "dispatch");
-      const modeToggle = ArchViewMode.all;
+      const viewMode: DatasetViewMode = {
+        id: "on-tape",
+        label: "On tape",
+        where: { "datasetlifecycle.retrievable": true },
+      };
 
-      component.onModeChange(modeToggle);
+      component.onModeChange(viewMode);
 
       expect(dispatchSpy).toHaveBeenCalledTimes(2);
       expect(dispatchSpy).toHaveBeenCalledWith(
-        setArchiveViewModeAction({ modeToggle }),
+        setArchiveViewModeAction({
+          modeToggle: "on-tape",
+          mode: { "datasetlifecycle.retrievable": true },
+        }),
       );
       expect(dispatchSpy).toHaveBeenCalledWith(clearSelectionAction());
+    });
+  });
+
+  describe("batch actions while the Selection is not empty", () => {
+    it("should force them disabled with a tooltip that explains why", () => {
+      component.appConfig = {
+        ...component.appConfig,
+        batchActions: [
+          {
+            id: "a",
+            order: 1,
+            label: "Archive",
+            url: "",
+            authorization: [],
+            disabled: false,
+            enabled: { conditions: [], enabledTooltip: "unrelated" },
+          },
+        ],
+      } as typeof component.appConfig;
+
+      const [action] = component["buildBatchActionsConfig"](true);
+
+      expect(action.disabled).toBeUndefined();
+      expect(action.enabled).toEqual({
+        conditions: [
+          {
+            condition: "false",
+            disabledTooltip: jasmine.stringContaining(
+              "datasets are in your Selection",
+            ),
+          },
+        ],
+      });
+    });
+
+    it("should leave them unchanged when the Selection is empty", () => {
+      const batchActions = [
+        { id: "a", order: 1, label: "Archive", url: "", authorization: [] },
+      ];
+      component.appConfig = {
+        ...component.appConfig,
+        batchActions,
+      } as typeof component.appConfig;
+
+      expect(component["buildBatchActionsConfig"](false)).toEqual(batchActions);
     });
   });
 

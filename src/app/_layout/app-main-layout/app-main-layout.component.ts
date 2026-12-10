@@ -10,8 +10,8 @@ import { filter } from "rxjs/operators";
   standalone: false,
 })
 export class AppMainLayoutComponent implements OnDestroy {
-  isDatasetsListRoute = false;
   private routerSubscription: Subscription;
+  isDatasetsListRoute = false;
 
   constructor(private router: Router) {
     this.isDatasetsListRoute = this.isDatasetsListUrl(this.router.url);

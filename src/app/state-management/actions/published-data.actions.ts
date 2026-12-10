@@ -158,6 +158,11 @@ export const updatePublishedDataFailedAction = createAction(
   "[PublishedData] Update Published Data Failed",
 );
 
+export const setTextFilterAction = createAction(
+  "[PublishedData] Set Text Filter",
+  props<{ text: string }>(),
+);
+
 export const changePageAction = createAction(
   "[PublishedData] Change Page",
   props<{ page: number; limit: number }>(),
@@ -170,6 +175,10 @@ export const sortByColumnAction = createAction(
 
 export const clearPublishedDataStateAction = createAction(
   "[PublischedData] Clear State",
+);
+
+export const clearCurrentPublishedDataAction = createAction(
+  "[PublishedData] Clear Current Published Data",
 );
 
 export const storeEditingPublishedDataDoiAction = createAction(

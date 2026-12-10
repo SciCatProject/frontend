@@ -48,7 +48,7 @@ import {
   distinctUntilChanged,
   filter,
 } from "rxjs/operators";
-import { Subject, Subscription, timer } from "rxjs";
+import { combineLatest, Subject, Subscription, timer } from "rxjs";
 import { MatMenuTrigger } from "@angular/material/menu";
 import { ContextMenuItem } from "../models/context-menu.model";
 import {
@@ -75,6 +75,8 @@ import {
 } from "../models/table-menu.model";
 import { TableDataSource } from "../cores/table-data-source";
 import { DatePipe } from "@angular/common";
+import { FileSizePipe } from "shared/pipes/filesize.pipe";
+import { TimeDurationPipe } from "shared/pipes/time-duration.pipe";
 import { AppConfigService } from "app-config.service";
 import { EventsService } from "shared/events.service";
 import { get as lodashGet } from "lodash-es";
@@ -261,6 +263,23 @@ export class DynamicMatTableComponent<T extends TableRow>
       offsetX: 4,
     },
   ];
+  /** Overlay positions for the thumbnail preview, to the right of the thumbnail first */
+  thumbnailPreviewPositions: ConnectedPosition[] = [
+    {
+      originX: "end",
+      originY: "center",
+      overlayX: "start",
+      overlayY: "center",
+      offsetX: 8,
+    },
+    {
+      originX: "start",
+      originY: "center",
+      overlayX: "end",
+      overlayY: "center",
+      offsetX: -8,
+    },
+  ];
   /** Overlay positions for metadata hover */
   metadataOverlayPositions: ConnectedPosition[] = [
     {
@@ -344,6 +363,8 @@ export class DynamicMatTableComponent<T extends TableRow>
     private overlayPositionBuilder: OverlayPositionBuilder,
     public readonly config: TableSetting,
     private datePipe: DatePipe,
+    private fileSizePipe: FileSizePipe,
+    private timeDurationPipe: TimeDurationPipe,
     public appConfigService: AppConfigService,
     public eventsService: EventsService,
   ) {
@@ -403,6 +424,21 @@ export class DynamicMatTableComponent<T extends TableRow>
 
   private normalizeColumnName(column?: TableField<T>) {
     return (column?.name || "").trim();
+  }
+
+  private applyColumnPipe(value: unknown, column: TableField<any>) {
+    const pipeArgs = column.pipeArgs ?? [];
+
+    switch (column.pipe) {
+      case "date":
+        return this.datePipe.transform(value as string, pipeArgs[0] as string);
+      case "filesize":
+        return this.fileSizePipe.transform(Number(value));
+      case "timeduration":
+        return this.timeDurationPipe.transform(Number(value));
+      default:
+        return value;
+    }
   }
 
   makeKey = (row: any, col: any) => (row?.id ?? row) + "::" + col?.name;
@@ -524,6 +560,8 @@ export class DynamicMatTableComponent<T extends TableRow>
     this.standardDataSource.sort = this.sort;
     this.dataSource.subscribe((x) => {
       x = x || [];
+      // a removed row sends no mouseleave and its index is reused
+      this.hoverKey = null;
       this.rowSelectionModel.clear();
       this.initSystemField(x);
       this.standardDataSource.data = x;
@@ -664,11 +702,12 @@ export class DynamicMatTableComponent<T extends TableRow>
       });
     }
 
-    this.liveConnectionErrSub = this.eventsService.connectionError$.subscribe(
-      (hasError) => {
-        this.liveBorder = !hasError;
-      },
-    );
+    this.liveConnectionErrSub = combineLatest([
+      this.eventsService.connectionError$,
+      this.eventsService.evicted$,
+    ]).subscribe(([hasError, evicted]) => {
+      this.liveBorder = !hasError && !evicted;
+    });
   }
 
   public get inverseOfTranslation(): number {
@@ -1181,7 +1220,7 @@ export class DynamicMatTableComponent<T extends TableRow>
     if (fieldName.includes(",")) {
       const fields = fieldName.split(",").map((f) => f.trim());
       const values = fields.map((field) =>
-        this.getColumnValue(data, { name: field }),
+        this.getColumnValue(data, { ...column, name: field, emptyValue: "" }),
       );
       return values.filter((value) => value !== "").join(", ");
     }
@@ -1192,7 +1231,7 @@ export class DynamicMatTableComponent<T extends TableRow>
       : data[fieldName];
 
     if (value === null || value === undefined) {
-      return "";
+      return column.emptyValue || "";
     }
 
     // If column format for date is provided, format the value
@@ -1211,6 +1250,11 @@ export class DynamicMatTableComponent<T extends TableRow>
         console.error("Date format error:", e);
         return value;
       }
+    }
+
+    if (column.pipe) {
+      const pipedValue = this.applyColumnPipe(value, column);
+      return pipedValue ?? column.emptyValue ?? "";
     }
 
     return value;

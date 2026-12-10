@@ -62,7 +62,7 @@ The former hard-coded Add to Selection button is represented by the local action
 }
 ```
 
-This action does not require a `url`. It is disabled while no datasets are selected. When activated, it dispatches the normal `addToBatchAction` and then clears the table selection. Existing datasets in the selection/cart are preserved. Network-oriented action types (`form`, `xhr`, `link`, `json-download`, and `dialog`) are unchanged.
+This action does not require a `url`. It is disabled while no datasets are selected. When activated, it dispatches the normal `addToBatchAction` and then clears the table selection. Existing datasets in the selection/cart are preserved. Newly added datasets record the current configured view ID from `currentArchViewMode` as their `addedFrom` provenance; callers without a view context do not invent one. Network-oriented action types (`form`, `xhr`, `link`, `json-download`, and `dialog`) are unchanged.
 
 ### Dataset-detail migration
 
@@ -75,7 +75,7 @@ This action does not require a `url`. It is disabled while no datasets are selec
 }
 ```
 
-Deployments that previously used `datasetActions` for dataset-detail actions must rename those properties to the dataset-details pair. This avoids showing detail-page actions on the datasets list after upgrading.
+Deployments that previously used `datasetActions` for dataset-detail actions should rename those properties to the dataset-details pair. Backend configurations are migrated automatically: `datasetActions` becomes `datasetDetailsActions`, and the old detail template's `datafilesActionsEnabled` gate supplies `datasetDetailsActionsEnabled` unless an explicit new value exists. Explicit `false` and empty action arrays remain authoritative. Asset/additional configuration files should use the new names. Legacy detail actions are never migrated to the datasets list.
 
 ## Concepts
 

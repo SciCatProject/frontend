@@ -31,7 +31,10 @@ describe("AppMainLayoutComponent", () => {
         providers: [
           { provide: Store, useClass: MockStore },
           { provide: ActivatedRoute, useClass: MockActivatedRoute },
-          { provide: Router, useClass: MockRouter },
+          {
+            provide: Router,
+            useValue: Object.assign(new MockRouter(), { url: "/" }),
+          },
         ],
       },
     });

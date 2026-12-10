@@ -4,7 +4,11 @@ import { provideMockActions } from "@ngrx/effects/testing";
 import { provideMockStore } from "@ngrx/store/testing";
 import { selectQueryParams } from "state-management/selectors/published-data.selectors";
 import * as fromActions from "state-management/actions/published-data.actions";
-import { clearBatchAction } from "state-management/actions/datasets.actions";
+import {
+  addToBatchAction,
+  clearBatchAction,
+  selectDatasetsAction,
+} from "state-management/actions/datasets.actions";
 import { hot, cold } from "jasmine-marbles";
 import { MessageType } from "state-management/models";
 import {
@@ -53,7 +57,15 @@ describe("PublishedDataEffects", () => {
         PublishedDataEffects,
         provideMockActions(() => actions),
         provideMockStore({
-          selectors: [{ selector: selectQueryParams, value: {} }],
+          selectors: [
+            {
+              selector: selectQueryParams,
+              value: {
+                filter: { where: { $text: { $search: "test" } } },
+                limits: { order: "createdAt:desc", skip: 0, limit: 25 },
+              },
+            },
+          ],
         }),
         {
           provide: PublishedDataV4Service,
@@ -100,6 +112,12 @@ describe("PublishedDataEffects", () => {
 
         const expected = cold("--(bc)", { b: outcome1, c: outcome2 });
         expect(effects.fetchAllPublishedData$).toBeObservable(expected);
+        expect(
+          publishedDataApi.publishedDataV4ControllerFindAllV4,
+        ).toHaveBeenCalledWith(
+          JSON.stringify({ order: "createdAt:desc", skip: 0, limit: 25 }),
+          JSON.stringify({ where: { $text: { $search: "test" } } }),
+        );
       });
 
       it("should result in a fetchAllPublishedDataFailedAction", () => {
@@ -155,6 +173,37 @@ describe("PublishedDataEffects", () => {
     });
   });
 
+  describe("fetchRelatedDatasetsAndAddToBatch$", () => {
+    it("should add the publication's datasets to the batch tagged as publishedData", () => {
+      const datasets = [{ pid: "testPid" }];
+      const action = fromActions.fetchRelatedDatasetsAndAddToBatchAction({
+        datasetPids: ["testPid"],
+        publishedDataDoi: "testDOI",
+      });
+
+      actions = hot("-a", { a: action });
+      const response = cold("-a|", { a: datasets });
+      injectedStub(
+        DatasetsV4Service,
+      ).datasetsV4ControllerFindAllV4.and.returnValue(response);
+
+      const expected = cold("--(bcdef)", {
+        b: clearBatchAction(),
+        c: selectDatasetsAction({ datasets: datasets as never }),
+        d: addToBatchAction({ addedFrom: "publishedData" }),
+        e: fromActions.fetchRelatedDatasetsAndAddToBatchCompleteAction({
+          publishedDataDoi: "testDOI",
+        }),
+        f: fromActions.storeEditingPublishedDataDoiAction({
+          publishedDataDoi: "testDOI",
+        }),
+      });
+      expect(effects.fetchRelatedDatasetsAndAddToBatch$).toBeObservable(
+        expected,
+      );
+    });
+  });
+
   describe("fetchCount$", () => {
     it("should result in a fetchCountCompleteAction", () => {
       const count = 100;
@@ -169,6 +218,11 @@ describe("PublishedDataEffects", () => {
 
       const expected = cold("--b", { b: outcome });
       expect(effects.fetchCount$).toBeObservable(expected);
+      expect(
+        publishedDataApi.publishedDataV4ControllerCountV4,
+      ).toHaveBeenCalledWith(
+        JSON.stringify({ where: { $text: { $search: "test" } } }),
+      );
     });
 
     it("should result in a fetchCountFailedAction", () => {

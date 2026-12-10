@@ -7,6 +7,15 @@ import {
 } from "shared/MockStubs";
 
 describe("Ingestor Actions", () => {
+  describe("getConfigurationFailure", () => {
+    it("should create an action with error", () => {
+      const error = new Error("fetch failed");
+      const action = fromActions.getConfigurationFailure({ err: error });
+      expect(action.type).toBe("[Ingestor] Get Configuration Failure");
+      expect(action.err).toEqual(error);
+    });
+  });
+
   describe("setIngestorEndpoint", () => {
     it("should create an action with endpoint", () => {
       const action = fromActions.setIngestorEndpoint({
@@ -39,12 +48,16 @@ describe("Ingestor Actions", () => {
       const versionResponse = { version: "1.0.0" };
       const userInfoResponse = { logged_in: true };
       const healthResponse = { status: "ok" };
+      const configurations: { creationLocations: Array<string> } = {
+        creationLocations: ["/foo/bar/"],
+      };
 
       const action = fromActions.connectIngestorSuccess({
         versionResponse,
         userInfoResponse,
         authIsDisabled: false,
         healthResponse,
+        configurations,
       });
 
       expect(action.type).toBe("[Ingestor] Completed Ingestor Connection");

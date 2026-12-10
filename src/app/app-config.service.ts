@@ -8,8 +8,10 @@ import {
   validateAllActionConfigsIn,
 } from "shared/modules/configurable-actions/configurable-action.interfaces";
 import { buildDefaultBatchActions } from "shared/modules/configurable-actions/configurable-actions.defaults";
+import { DEFAULT_DATASET_VIEW_MODES } from "datasets/dataset-view-modes.defaults";
 import {
   DatasetDetailComponentConfig,
+  DatasetViewsConfig,
   IngestorComponentConfig,
   LabelsLocalization,
   ListSettings,
@@ -135,6 +137,7 @@ export interface AppConfigInterface {
   archiveWorkflowEnabled: boolean;
   datasetJsonScientificMetadata: boolean;
   datasetPageSizeOptions?: number[];
+  paginationPosition?: "top" | "bottom" | "both";
   datasetReduceEnabled: boolean;
   datasetRelationshipsEnabled: boolean;
   datasetDetailsShowMissingProposalId: boolean;
@@ -208,6 +211,7 @@ export interface AppConfigInterface {
   metadataEditingUnitListDisabled?: boolean;
   defaultDatasetsListSettings?: ListSettings;
   defaultProposalsListSettings?: ListSettings;
+  defaultDatafilesListSettings?: ListSettings; // Only columns are taken into account currently
   thumbnailFetchLimitPerPage: number;
   maxFileUploadSizeInMb?: string;
   datasetDetailComponent?: DatasetDetailComponentConfig;
@@ -229,6 +233,7 @@ export interface AppConfigInterface {
   aboutSettings?: AboutSettings;
   batchActionsEnabled?: boolean;
   batchActions?: ActionConfig[];
+  datasetViews?: DatasetViewsConfig;
   realTimeUpdatesEnabled?: boolean;
   additionalConfigs?: string[];
 }
@@ -294,6 +299,20 @@ function normalizeAdditionalConfigs(value: unknown): string[] {
     return [];
   }
   return urls;
+}
+
+/**
+ * The dataset list view toggles (Archivable, Retrievable, ...) used to be
+ * hardcoded and shown whenever archiveWorkflowEnabled was true. Keep that
+ * behavior for configs that don't set datasetViews.modes; an explicit array,
+ * including an empty one, is left untouched.
+ */
+function applyDefaultDatasetViewModes(config: AppConfigInterface): void {
+  if (!config.archiveWorkflowEnabled || config.datasetViews?.modes) return;
+  config.datasetViews = {
+    ...config.datasetViews,
+    modes: DEFAULT_DATASET_VIEW_MODES,
+  };
 }
 
 @Injectable({
@@ -404,38 +423,21 @@ export class AppConfigService {
           datasetActions?: ActionConfig[];
         };
 
-      // Before the datasets-list action settings were renamed, they were
-      // stored under datasetActionsEnabled/datasetActions. Preserve those
-      // configurations under the new names.
-      if (
-        !("datasetsListActionsEnabled" in migratedBackendConfig) &&
-        "datasetActionsEnabled" in legacyBackendConfig
-      ) {
-        migratedBackendConfig.datasetsListActionsEnabled =
-          legacyBackendConfig.datasetActionsEnabled as boolean;
-        if (legacyBackendConfig.datasetActions !== undefined) {
-          migratedBackendConfig.datasetsListActions =
+      // Released configurations used datasetActions for detail-page actions,
+      // gated by datafilesActionsEnabled in the detail template. Never migrate
+      // those actions to the list, even when datasetActionsEnabled is present.
+      if (legacyBackendConfig.datasetActions !== undefined) {
+        if (!("datasetDetailsActions" in migratedBackendConfig)) {
+          migratedBackendConfig.datasetDetailsActions =
             legacyBackendConfig.datasetActions;
         }
-        delete legacyBackendConfig.datasetActionsEnabled;
+        if (!("datasetDetailsActionsEnabled" in migratedBackendConfig)) {
+          migratedBackendConfig.datasetDetailsActionsEnabled =
+            migratedBackendConfig.datafilesActionsEnabled;
+        }
         delete legacyBackendConfig.datasetActions;
       }
-
-      // Before dataset detail actions were renamed, they were stored under
-      // datasetActions. Only configurations without either datasets-list
-      // action setting should be migrated as legacy detail actions; the
-      // renamed datasets-list settings must not be interpreted as detail actions.
-      if (
-        !("datasetDetailsActions" in migratedBackendConfig) &&
-        !("datasetsListActionsEnabled" in migratedBackendConfig) &&
-        legacyBackendConfig.datasetActions
-      ) {
-        migratedBackendConfig.datasetDetailsActions =
-          legacyBackendConfig.datasetActions;
-        migratedBackendConfig.datasetDetailsActionsEnabled =
-          migratedBackendConfig.datafilesActionsEnabled;
-        delete legacyBackendConfig.datasetActions;
-      }
+      delete legacyBackendConfig.datasetActionsEnabled;
 
       // Asset configuration supplies defaults for older backend configs, while
       // explicit backend values (including false and []) remain authoritative.
@@ -448,6 +450,15 @@ export class AppConfigService {
     }
 
     const config: AppConfigInterface = this.appConfig as AppConfigInterface;
+
+    if (
+      config.paginationPosition !== "top" &&
+      config.paginationPosition !== "bottom" &&
+      config.paginationPosition !== "both"
+    ) {
+      config.paginationPosition = "both";
+    }
+
     if (
       "defaultMainPage" in config &&
       isMainPageConfiguration(config.defaultMainPage)
@@ -514,6 +525,7 @@ export class AppConfigService {
     }
 
     applyDefaultBatchActions(config);
+    applyDefaultDatasetViewModes(config);
     validateAllActionConfigsIn(config);
 
     this.appConfig = config;

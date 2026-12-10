@@ -366,9 +366,11 @@ export const selectOpenwhiskResult = createSelector(
 
 export const selectRelatedDatasetsPageViewModel = createSelector(
   selectDatasetState,
-  ({ relatedDatasets, relatedDatasetsCount }) => ({
+  selectCurrentDataset,
+  ({ relatedDatasets, relatedDatasetsCount }, dataset) => ({
     relatedDatasets,
     relatedDatasetsCount,
+    dataset,
   }),
 );
 
@@ -406,6 +408,11 @@ const toLegacyDateRange = (value: DateRangeFilter): DateRange => ({
 export const selectCurrentOrigDatablocksCount = createSelector(
   selectDatasetState,
   (state) => state.origDatablocksCount ?? 0,
+);
+
+export const selectDefaultDatafilesColumns = createSelector(
+  selectDatasetState,
+  (state) => state.datafilesColumns ?? [],
 );
 
 export const selectDatafilesPageViewModel = createSelector(
