@@ -7,15 +7,13 @@ describe("Datasets list configurable actions", () => {
     cy.removeDatasets();
   });
 
-  function visitDatasetsList() {
+  it("renders Add to Selection above the table and disables it without selected rows", () => {
+    cy.createDataset({ type: "raw" });
+
     cy.visit("/datasets");
     cy.get(".dataset-table mat-table mat-header-row").should("exist");
     cy.finishedLoading();
-  }
 
-  it("renders Add to Selection above the table and disables it without selected rows", () => {
-    cy.createDataset({ type: "raw" });
-    visitDatasetsList();
 
     cy.get('[data-cy="dataset-list-actions"]')
       .should("exist")
@@ -32,30 +30,42 @@ describe("Datasets list configurable actions", () => {
     cy.createDataset({ type: "raw" });
     cy.createDataset({ type: "raw" });
     cy.createDataset({ type: "raw" });
-    visitDatasetsList();
+
+    cy.visit("/datasets");
+    cy.get(".dataset-table mat-table mat-header-row").should("exist");
+    cy.finishedLoading();
 
     cy.get(".dataset-table mat-row").should("have.length.at.least", 4);
 
     // Seed the existing selection with the first dataset.
-    cy.get(".dataset-table mat-row").eq(0).invoke("text").as("existingDataset");
+    // Keep PID snapshots: query aliases would replay against the old table
+    // after navigation, and the selection table displays different columns.
+    cy.get(".dataset-table mat-row")
+      .eq(0)
+      .find(".mat-column-pid")
+      .invoke("text")
+      .as("existingDataset", { type: "static" });
     cy.get(".dataset-table mat-row input[type='checkbox']").eq(0).click();
     cy.get('[data-action-id="add-to-selection"]').click();
 
     // Select the second and third datasets, leaving the fourth unselected.
     cy.get(".dataset-table mat-row")
       .eq(1)
+      .find(".mat-column-pid")
       .invoke("text")
-      .as("selectedDatasetOne");
+      .as("selectedDatasetOne", { type: "static" });
     cy.get(".dataset-table mat-row")
       .eq(2)
+      .find(".mat-column-pid")
       .invoke("text")
-      .as("selectedDatasetTwo");
+      .as("selectedDatasetTwo", { type: "static" });
     cy.get(".dataset-table mat-row input[type='checkbox']").eq(1).click();
     cy.get(".dataset-table mat-row input[type='checkbox']").eq(2).click();
     cy.get(".dataset-table mat-row")
       .eq(3)
+      .find(".mat-column-pid")
       .invoke("text")
-      .as("unselectedDataset");
+      .as("unselectedDataset", { type: "static" });
 
     cy.get('[data-action-id="add-to-selection"]')
       .should("not.be.disabled")
