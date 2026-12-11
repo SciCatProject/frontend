@@ -1,4 +1,4 @@
-import { DataFiles_File } from "datasets/datafiles/datafiles.interfaces";
+import { DataFile } from "datasets/datafiles/datafiles.interfaces";
 import {
   Instrument,
   PartialOutputDatasetDto,
@@ -6,6 +6,14 @@ import {
 import { DynamicField } from "../dialog/dialog.component";
 
 export type DialogField = { key: string } & DynamicField;
+
+export interface IframeConfig {
+  name: string;
+  title?: string;
+  hidden?: boolean;
+  width?: string;
+  height?: string;
+}
 
 export interface DialogConfig {
   title?: string;
@@ -49,7 +57,8 @@ export interface ActionConfig {
   icon?: string;
   type?: ActionType;
   url: string;
-  target?: "_blank" | "_self" | "_parent" | "_top";
+  target?: "_blank" | "_self" | "_parent" | "_top" | "iframe";
+  iframeConfig?: IframeConfig;
   authorization: string[];
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   // all conditions of an array must hold
@@ -167,7 +176,7 @@ export function validateAllActionConfigsIn(config: object): void {
 }
 
 export interface ActionItemDataset extends PartialOutputDatasetDto {
-  files?: DataFiles_File[];
+  files?: DataFile[];
 }
 
 export interface ActionItems {

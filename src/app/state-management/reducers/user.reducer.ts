@@ -56,6 +56,15 @@ const reducer = createReducer(
       isLoggedIn: true,
     }),
   ),
+  on(
+    fromActions.fetchCurrentUserFailedAction,
+    fromActions.fetchUserFailedAction,
+    // null: the fetch failed, undefined: not fetched yet; keep a loaded user
+    (state): UserState => ({
+      ...state,
+      currentUser: state.currentUser ?? null,
+    }),
+  ),
 
   on(
     fromActions.fetchUserIdentityCompleteAction,

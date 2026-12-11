@@ -393,6 +393,35 @@
           }
         }
       },
+      "defaultDatafilesListSettings": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "header": { "type": "string" },
+                "enabled": { "type": "boolean" },
+                "width": { "type": "number" },
+                "type": {
+                  "type": "string",
+                  "enum": ["standard", "date"]
+                },
+                "format": { "type": "string" },
+                "pipe": {
+                  "type": "string",
+                  "enum": ["date", "filesize", "timeduration"]
+                },
+                "emptyValue": { "type": "string" },
+                "icon": { "type": "string" }
+              },
+              "required": ["name"]
+            }
+          }
+        }
+      },
       "labelsLocalization": {
         "type": "object",
         "properties": {
@@ -457,6 +486,22 @@
                 "viewMode": {
                   "type": "string",
                   "enum": ["table", "json", "tree"]
+                },
+                "icon": {
+                  "type": "string"
+                },
+                "headerColor": {
+                  "type": "string",
+                  "enum": [
+                    "primary",
+                    "accent",
+                    "warn",
+                    "header-1",
+                    "header-2",
+                    "header-3",
+                    "header-4",
+                    "header-5"
+                  ]
                 },
                 "authorization": {
                   "type": "array",
@@ -1023,6 +1068,22 @@
                   {
                     "type": "HorizontalLayout",
                     "elements": [
+                      { "type": "Control", "scope": "#/properties/icon" },
+                      { "type": "Control", "scope": "#/properties/headerColor" }
+                    ],
+                    "rule": {
+                      "effect": "HIDE",
+                      "condition": {
+                        "scope": "#/properties/type",
+                        "schema": {
+                          "const": "statusBanner"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "HorizontalLayout",
+                    "elements": [
                       {
                         "type": "Control",
                         "scope": "#/properties/authorization"
@@ -1189,6 +1250,25 @@
                   {
                     "type": "Control",
                     "scope": "#/properties/defaultProposalsListSettings/properties/filters",
+                    "options": { "showSortButtons": true }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Group",
+            "label": "Default Datafiles List Settings",
+            "options": { "expandable": true },
+            "elements": [
+              {
+                "type": "Group",
+                "options": { "expandable": true },
+                "label": "Columns list",
+                "elements": [
+                  {
+                    "type": "Control",
+                    "scope": "#/properties/defaultDatafilesListSettings/properties/columns",
                     "options": { "showSortButtons": true }
                   }
                 ]

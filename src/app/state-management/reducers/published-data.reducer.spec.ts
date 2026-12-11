@@ -60,6 +60,47 @@ describe("PublishedData Reducer", () => {
     });
   });
 
+  describe("on fetchPublishedDataFailedAction", () => {
+    it("should clear currentPublishedData", () => {
+      const action = fromActions.fetchPublishedDataFailedAction();
+      const state = publishedDataReducer(
+        { ...initialPublishedDataState, currentPublishedData: publishedData },
+        action,
+      );
+
+      expect(state.currentPublishedData).toBeUndefined();
+    });
+  });
+
+  describe("on clearCurrentPublishedDataAction", () => {
+    it("should clear currentPublishedData", () => {
+      const action = fromActions.clearCurrentPublishedDataAction();
+      const state = publishedDataReducer(
+        { ...initialPublishedDataState, currentPublishedData: publishedData },
+        action,
+      );
+
+      expect(state.currentPublishedData).toBeUndefined();
+    });
+  });
+
+  describe("on setTextFilterAction", () => {
+    it("should set text filter and set skip filter to 0", () => {
+      const text = "doi";
+      const action = fromActions.setTextFilterAction({ text });
+      const state = publishedDataReducer(
+        {
+          ...initialPublishedDataState,
+          filters: { ...initialPublishedDataState.filters, skip: 25 },
+        },
+        action,
+      );
+
+      expect(state.filters.text).toEqual(text);
+      expect(state.filters.skip).toEqual(0);
+    });
+  });
+
   describe("on changePageAction", () => {
     it("should set skip and limit filters", () => {
       const page = 1;

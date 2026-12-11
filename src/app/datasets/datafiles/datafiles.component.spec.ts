@@ -6,6 +6,7 @@ import { MatTableModule } from "@angular/material/table";
 import { PipesModule } from "shared/pipes/pipes.module";
 import { RouterModule } from "@angular/router";
 import { StoreModule } from "@ngrx/store";
+import { MockStore, provideMockStore } from "@ngrx/store/testing";
 import {
   MockAuthService,
   MockDatafilesActionsComponent,
@@ -90,6 +91,7 @@ describe("DatafilesComponent", () => {
         StoreModule.forRoot({}),
       ],
       declarations: [DatafilesComponent],
+      providers: [provideMockStore()],
     });
 
     TestBed.overrideComponent(DatafilesComponent, {
@@ -150,6 +152,107 @@ describe("DatafilesComponent", () => {
 
   it("should create", () => {
     expect(component).toBeTruthy();
+  });
+
+  describe("#convertSavedColumns()", () => {
+    it("strips the dataFileList prefix and sets the index from order", () => {
+      const [column] = component.convertSavedColumns([
+        {
+          name: "dataFileList.path",
+          order: 2,
+          type: "standard",
+          enabled: true,
+        },
+      ]);
+
+      expect(column.name).toEqual("path");
+      expect(column.index).toEqual(2);
+    });
+
+    it("shows a column that omits enabled", () => {
+      const [column] = component.convertSavedColumns([
+        { name: "path", order: 0, type: "standard" } as any,
+      ]);
+
+      expect(column.display).toEqual("visible");
+    });
+
+    it("shows enabled columns and hides only explicitly disabled ones", () => {
+      const columns = component.convertSavedColumns([
+        { name: "a", order: 0, type: "standard", enabled: true },
+        { name: "b", order: 1, type: "standard", enabled: false },
+      ]);
+
+      expect(columns.map((c) => c.display)).toEqual(["visible", "hidden"]);
+    });
+  });
+
+  describe("#getDefaultTableSettingsConfig()", () => {
+    it("wraps the default columns in a current default setting", () => {
+      const columns = [{ name: "path" }];
+
+      const config = component.getDefaultTableSettingsConfig(columns);
+
+      expect(config.settingList.length).toEqual(1);
+      expect(config.settingList[0].isDefaultSetting).toBeTrue();
+      expect(config.settingList[0].isCurrentSetting).toBeTrue();
+      expect(config.settingList[0].columnSetting).toEqual(columns);
+    });
+
+    it("returns a new object on every call", () => {
+      const columns = [{ name: "path" }];
+
+      expect(component.getDefaultTableSettingsConfig(columns)).not.toBe(
+        component.getDefaultTableSettingsConfig(columns),
+      );
+    });
+  });
+
+  describe("#initTable()", () => {
+    it("uses the columns of the current setting", () => {
+      const config = component.getDefaultTableSettingsConfig([
+        { name: "path" },
+      ]);
+
+      component.initTable(config);
+
+      expect(component.tableColumns).toEqual([{ name: "path" }]);
+      expect(component.tableSettingsConfig).toBe(config);
+    });
+  });
+
+  describe("table columns", () => {
+    const setState = (hasFetchedSettings: boolean, userColumns: any[] = []) => {
+      component.ngOnDestroy();
+      const store = TestBed.inject(MockStore);
+      store.setState({
+        datasets: { datafilesColumns: [{ name: "storeDefault" }] },
+        users: {
+          hasFetchedSettings,
+          settings: { fe_datafiles_table_columns: userColumns },
+        },
+      } as any);
+      component.subscriptions = [];
+      component.ngOnInit();
+    };
+
+    it("shows the default columns when settings were not fetched", () => {
+      setState(false);
+
+      expect(component.tableColumns.map((c) => c.name)).toEqual([
+        "storeDefault",
+      ]);
+    });
+
+    it("applies the saved user columns once settings are fetched", () => {
+      setState(true, [
+        { name: "storeDefault", order: 0, type: "standard", enabled: false },
+      ]);
+
+      expect(component.tableColumns.map((c) => [c.name, c.display])).toEqual([
+        ["storeDefault", "hidden"],
+      ]);
+    });
   });
 
   describe("#getAllFiles()", () => {
