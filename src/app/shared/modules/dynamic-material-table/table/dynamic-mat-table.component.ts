@@ -340,6 +340,10 @@ export class DynamicMatTableComponent<T extends TableRow>
     }
   }
 
+  // a click on a sorted header only switches the direction, for tables that
+  // always have a sort
+  @Input() disableSortClear = false;
+
   @Input() emptyMessage = "No data available";
   @Input() emptyIcon = "info";
   @Input() sideFilterCollapsed = false;
@@ -550,13 +554,6 @@ export class DynamicMatTableComponent<T extends TableRow>
 
   ngAfterViewInit(): void {
     this.standardDataSource.paginator = this.paginator;
-    if (this.tableSetting.tableSort) {
-      this.sort.sort({
-        id: this.tableSetting.tableSort.sortColumn,
-        start: this.tableSetting.tableSort.sortDirection,
-        disableClear: false,
-      });
-    }
     this.standardDataSource.sort = this.sort;
     this.dataSource.subscribe((x) => {
       x = x || [];
