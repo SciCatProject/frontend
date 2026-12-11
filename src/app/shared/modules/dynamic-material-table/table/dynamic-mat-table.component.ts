@@ -338,6 +338,10 @@ export class DynamicMatTableComponent<T extends TableRow>
     }
   }
 
+  // a click on a sorted header only switches the direction, for tables that
+  // always have a sort
+  @Input() disableSortClear = false;
+
   @Input() emptyMessage = "No data available";
   @Input() emptyIcon = "info";
   @Input() sideFilterCollapsed = false;

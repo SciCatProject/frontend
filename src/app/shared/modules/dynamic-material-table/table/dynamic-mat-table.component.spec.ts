@@ -263,6 +263,7 @@ describe("DynamicMatTableComponent", () => {
     pagingMode="server-side"
     [columns]="columns"
     [setting]="setting"
+    [disableSortClear]="disableSortClear"
     [dataSource]="dataSource"
     [pagination]="pagination"
     (onTableEvent)="events.push($event)"
@@ -277,6 +278,7 @@ class SortHostComponent {
   setting: ITableSetting = {
     tableSort: { sortColumn: "creationTime", sortDirection: "desc" },
   };
+  disableSortClear = false;
   dataSource = new BehaviorSubject<any[]>([
     { datasetName: "a", creationTime: "2026-01-01" },
   ]);
@@ -354,13 +356,41 @@ describe("DynamicMatTableComponent sort header", () => {
     expect(sortEvents()).toEqual([]);
   });
 
-  it("emits a sort event when a header is clicked", () => {
-    const header = fixture.debugElement
+  const clickHeader = (name: string) => {
+    fixture.debugElement
       .queryAll(By.css("[mat-sort-header]"))
-      .find((h) => h.nativeElement.textContent.trim() === "Dataset Name");
-
-    header.nativeElement.click();
+      .find((h) => h.nativeElement.textContent.trim() === name)
+      .nativeElement.click();
     fixture.detectChanges();
+  };
+
+  it("clears the sort after descending by default", () => {
+    clickHeader("Creation Time");
+
+    expect(sortEvents()[0].sender).toEqual({
+      active: "creationTime",
+      direction: "",
+    });
+    expect(sortedHeaders()).toEqual([]);
+  });
+
+  it("switches back to ascending when the sort can't be cleared", () => {
+    host.disableSortClear = true;
+    fixture.detectChanges();
+
+    clickHeader("Creation Time");
+
+    expect(sortEvents()[0].sender).toEqual({
+      active: "creationTime",
+      direction: "asc",
+    });
+    expect(sortedHeaders()).toEqual([
+      { header: "Creation Time", sort: "ascending" },
+    ]);
+  });
+
+  it("emits a sort event when a header is clicked", () => {
+    clickHeader("Dataset Name");
 
     expect(sortEvents().length).toBe(1);
     expect(sortEvents()[0].sender).toEqual({

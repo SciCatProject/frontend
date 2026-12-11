@@ -112,6 +112,7 @@
     matSort
     [matSortActive]="tableSetting.tableSort?.sortColumn"
     [matSortDirection]="tableSetting.tableSort?.sortDirection ?? ''"
+    [matSortDisableClear]="disableSortClear"
     class="dynamic-table"
     multiTemplateDataRows
     [cdkDropListDisabled]="false"
