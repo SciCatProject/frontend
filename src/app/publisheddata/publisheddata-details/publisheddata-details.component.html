@@ -37,13 +37,17 @@
             }
           </table>
         </mat-card-content>
-        @if (isLoggedIn$ | async) {
-          <mat-card-actions>
+        @if (
+          appConfig.publishedDataLegacyActionsEnabled !== false &&
+          (isLoggedIn$ | async)
+        ) {
+          <mat-card-actions data-cy="publishedDataWorkflowActions">
             @if (publishedData.status === "registered") {
               <button
                 mat-raised-button
                 color="primary"
                 (click)="onAmendClick(publishedData.doi)"
+                data-cy="amendButton"
               >
                 Amend
               </button>
