@@ -32,6 +32,22 @@ export function convertToSIUnit(
   }
 }
 
+export function booleanLiteralToMongoQuery(condition: ScientificCondition) {
+  const { lhs, rhs, relation } = condition;
+  if (
+    lhs &&
+    (rhs === "true" || rhs === "false") &&
+    (relation === "EQUAL_TO" ||
+      relation === "EQUAL_TO_STRING" ||
+      relation === "EQUAL_TO_NUMERIC")
+  ) {
+    return {
+      [`scientificMetadata.${lhs}.value`]: { $in: [rhs, rhs === "true"] },
+    };
+  }
+  return undefined;
+}
+
 export function conditionToMongoQuery(
   condition: ScientificCondition,
 ): Record<string, any> {
@@ -40,6 +56,9 @@ export function conditionToMongoQuery(
   if (!lhs || rhs === null || rhs === undefined) {
     return {};
   }
+
+  const booleanQuery = booleanLiteralToMongoQuery(condition);
+  if (booleanQuery) return booleanQuery;
 
   const query: Record<string, any> = {};
   const valuePath = unit

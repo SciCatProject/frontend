@@ -224,6 +224,7 @@ export interface ScientificCondition {
   relation: ScientificConditionRelation;
   rhs: string | number | (string | number)[];
   unit: string;
+  enabled?: boolean;
   unitsOptions?: string[];
   human_name?: string;
 }

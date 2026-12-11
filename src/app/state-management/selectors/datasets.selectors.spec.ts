@@ -342,6 +342,75 @@ describe("test dataset selectors", () => {
     });
   });
 
+  describe("dataset conditions with boolean literals", () => {
+    it("uses the same typed matches for the list and facet counts", () => {
+      const archive = { "datasetlifecycle.archivable": true };
+      const label = {
+        lhs: "label",
+        relation: "EQUAL_TO_STRING",
+        rhs: "True",
+        unit: "",
+      } as const;
+      const limit = {
+        lhs: "size",
+        relation: "GREATER_THAN",
+        rhs: 5,
+        unit: "",
+      } as const;
+      const state: DatasetState = {
+        ...initialDatasetState,
+        filters: {
+          ...initialDatasetState.filters,
+          mode: archive,
+          scientific: [
+            {
+              lhs: "active",
+              relation: "EQUAL_TO_STRING",
+              rhs: "true",
+              unit: "",
+            },
+            { lhs: "archived", relation: "EQUAL_TO", rhs: "false", unit: "" },
+            {
+              lhs: "reviewed",
+              relation: "EQUAL_TO_STRING",
+              rhs: "false",
+              unit: "",
+              enabled: false,
+            },
+            label,
+            limit,
+          ],
+        },
+      };
+      const booleanMatches = {
+        "scientificMetadata.active.value": { $in: ["true", true] },
+        "scientificMetadata.archived.value": { $in: ["false", false] },
+      };
+
+      const { query } =
+        fromDatasetSelectors.selectFullqueryParams.projector(state);
+      const { fields } = fromDatasetSelectors.selectFullfacetParams.projector(
+        state,
+        initialUserState.settings.fe_dataset_table_filters,
+      );
+
+      expect<Record<string, unknown>>(query).toEqual({
+        creationTime: initialDatasetState.filters.creationTime,
+        isPublished: false,
+        ...archive,
+        ...booleanMatches,
+        "scientificMetadata.label.value": { $eq: "True" },
+        "scientificMetadata.size.value": { $gt: 5 },
+      });
+      expect(fields).toEqual({
+        creationTime: { begin: "2019-10-03", end: "2019-10-04" },
+        isPublished: false,
+        mode: { ...archive, ...booleanMatches },
+        scientific: [label, limit],
+      });
+    });
+  });
+
   describe("selectTotalSets", () => {
     it("should select total set number", () => {
       expect(

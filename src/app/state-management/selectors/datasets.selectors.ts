@@ -1,7 +1,10 @@
 import { DatasetState } from "state-management/state/datasets.store";
 import { createFeatureSelector, createSelector } from "@ngrx/store";
 import { selectFilters as selectUserFilters } from "state-management/selectors/user.selectors";
-import { scientificConditionsToQuery } from "shared/modules/shared-condition/utils";
+import {
+  booleanLiteralToMongoQuery,
+  scientificConditionsToQuery,
+} from "shared/modules/shared-condition/utils";
 import { DateRange, DateRangeFilter } from "state-management/models";
 
 const selectDatasetState = createFeatureSelector<DatasetState>("datasets");
@@ -272,11 +275,26 @@ export const selectFullfacetParams = createSelector(
   (state, userFilters) => {
     const filter = state.filters;
     const pagination = state.pagination;
-    const { skip, limit, sortField, modeToggle, ...theRest } = {
-      ...filter,
-      ...pagination,
-    };
-    const fields = restrictFilter(theRest);
+    const { skip, limit, sortField, modeToggle, mode, scientific, ...theRest } =
+      { ...filter, ...pagination };
+
+    let facetMode = mode;
+    const legacyConditions = (scientific ?? []).filter((condition) => {
+      if (condition.enabled === false) return false;
+
+      const booleanQuery = booleanLiteralToMongoQuery(condition);
+      if (!booleanQuery) return true;
+
+      // Pass the MongoDB predicate through mode so facet counts match both
+      // the string and boolean values, just like the dataset list.
+      facetMode = { ...facetMode, ...booleanQuery };
+      return false;
+    });
+    const fields = restrictFilter({
+      ...theRest,
+      mode: facetMode,
+      scientific: legacyConditions,
+    });
     const facets = userFilters
       .filter(
         (f) => f.enabled && (f.type === "multiSelect" || f.type === "checkbox"),
