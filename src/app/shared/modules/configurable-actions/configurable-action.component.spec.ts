@@ -3,6 +3,7 @@ import {
   TestBed,
   fakeAsync,
   flushMicrotasks,
+  tick,
   waitForAsync,
 } from "@angular/core/testing";
 
@@ -1418,6 +1419,93 @@ describe("1000: ConfigurableActionComponent", () => {
     expect(component.variables["year"]).toBe("2026");
   });
 
+  describe("XHR lifecycle", () => {
+    function setup() {
+      createComponent(buildDefaultPublishedDataActions()[0], {
+        datasets: [],
+        publisheddata: [
+          { doi: "10.1/test", status: "private" } as PublishedData,
+        ],
+        encodedDoi: "10.1%2Ftest",
+      });
+      return spyOn(component.actionFinished, "emit");
+    }
+
+    it("ignores repeated execution while a request is pending", fakeAsync(() => {
+      const finished = setup();
+      let complete!: (response: Response) => void;
+      const request = spyOn(window, "fetch").and.returnValue(
+        new Promise((resolve) => (complete = resolve)),
+      );
+      component.performAction();
+      component.performAction();
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(component.disabled).toBeTrue();
+      complete({ ok: true, text: () => Promise.resolve("") } as Response);
+      flushMicrotasks();
+      expect(finished).toHaveBeenCalledTimes(1);
+    }));
+
+    for (const stalledBody of [false, true]) {
+      it(`bounds a stalled ${stalledBody ? "response body" : "connection"}`, fakeAsync(() => {
+        const finished = setup();
+        const dispatch = spyOn(component["store"], "dispatch");
+        const request = spyOn(window, "fetch").and.returnValue(
+          stalledBody
+            ? Promise.resolve({
+                ok: true,
+                text: () => new Promise(() => {}),
+              } as Response)
+            : new Promise(() => {}),
+        );
+        component.performAction();
+        flushMicrotasks();
+        tick(60_000);
+        flushMicrotasks();
+        expect(request.calls.mostRecent().args[1]?.signal?.aborted).toBeTrue();
+        expect(finished).toHaveBeenCalledTimes(1);
+        expect(finished.calls.mostRecent().args[0].success).toBeFalse();
+        expect(dispatch).toHaveBeenCalledWith(
+          actionFailureAction(
+            "Action timed out after 60 seconds. Its server outcome is unknown.",
+          ),
+        );
+      }));
+    }
+
+    for (const malformed of [false, true]) {
+      it(`reports ${malformed ? "invalid JSON" : "a lost response"} with the originating DOI`, fakeAsync(() => {
+        const finished = setup();
+        spyOn(window, "fetch").and.returnValue(
+          malformed
+            ? Promise.resolve({
+                ok: true,
+                text: () => Promise.resolve("not JSON"),
+              } as Response)
+            : Promise.reject(new TypeError("Network error")),
+        );
+        component.performAction();
+        flushMicrotasks();
+        expect(finished).toHaveBeenCalledTimes(1);
+        expect(finished.calls.mostRecent().args[0]).toEqual(
+          jasmine.objectContaining({ success: false, doi: "10.1/test" }),
+        );
+      }));
+    }
+
+    it("aborts on destruction without emitting a stale completion", fakeAsync(() => {
+      const finished = setup();
+      const request = spyOn(window, "fetch").and.returnValue(
+        new Promise(() => {}),
+      );
+      component.performAction();
+      component.ngOnDestroy();
+      flushMicrotasks();
+      expect(request.calls.mostRecent().args[1]?.signal?.aborted).toBeTrue();
+      expect(finished).not.toHaveBeenCalled();
+    }));
+  });
+
   describe("built-in published-data actions", () => {
     const doi = "10.1234/record#part";
     const items: ActionItems = {
@@ -2377,7 +2465,7 @@ describe("1000: ConfigurableActionComponent", () => {
     expect(storeDispatchSpy.calls.argsFor(1)[0]).toEqual(actionSuccessAction());
   });
 
-  it("1360: destroying the component while an xhr request is in flight does not cancel the request or throw", async () => {
+  it("1360: destroying the component cancels an in-flight xhr without dispatching a stale result", async () => {
     selectTestCase({
       test: "n/a",
       action: actionSelectorType.download_all,
@@ -2411,13 +2499,11 @@ describe("1000: ConfigurableActionComponent", () => {
     component["typeXhr"]();
     component.ngOnDestroy();
 
-    // The component has no cancellation mechanism (no AbortController): the
-    // in-flight request still resolves and dispatches after destroy, and
-    // destroying the component does not throw while that happens.
+    // Destruction cancels the browser operation; no stale success is dispatched.
     await expectAsync(
       new Promise((resolve) => setTimeout(resolve, 0)),
     ).toBeResolved();
-    expect(storeDispatchSpy).toHaveBeenCalledWith(actionSuccessAction());
+    expect(storeDispatchSpy).not.toHaveBeenCalled();
   });
 
   describe("1420: addedFrom in the cart", () => {

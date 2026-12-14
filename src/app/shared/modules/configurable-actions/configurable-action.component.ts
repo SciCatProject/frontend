@@ -49,6 +49,7 @@ import {
 import { sessionTimeoutAction } from "state-management/actions/user.actions";
 import { formatPublishedDataValidationError } from "./published-data-validation-error";
 import { PublicationTransitionService } from "./publication-transition.service";
+import { boundedActionRequest } from "./bounded-action-request";
 
 @Component({
   selector: "configurable-action",
@@ -66,6 +67,7 @@ export class ConfigurableActionComponent
   private running = false;
   private requestDoi: string | undefined;
   private destroyed = false;
+  private requestController?: AbortController;
 
   private releaseUnsentAction() {
     this.running = false;
@@ -468,22 +470,33 @@ export class ConfigurableActionComponent
 
   private typeXhr() {
     const url = this.interpolate(this.actionConfig.url);
-    fetch(url, {
-      method: this.actionConfig.method || "POST",
-      headers: this.buildRequestHeaders(),
-      body: this.preparePayload(),
-    })
-      .then(async (r) => {
-        if (!r.ok) throw await this.responseError(r);
-        const text = await r.text();
-        // Empty responses are valid; non-empty JSON action responses must parse.
-        const data: unknown = text ? JSON.parse(text) : {};
+    const controller = new AbortController();
+    this.requestController = controller;
+    boundedActionRequest(async (signal) => {
+      const response = await fetch(url, {
+        method: this.actionConfig.method || "POST",
+        headers: this.buildRequestHeaders(),
+        body: this.preparePayload(),
+        signal,
+      });
+      if (!response.ok) throw await this.responseError(response);
+      const text = await response.text();
+      // Empty responses are valid; non-empty JSON action responses must parse.
+      return text ? (JSON.parse(text) as unknown) : {};
+    }, controller)
+      .then((data) => {
+        if (this.destroyed) return;
         this.store.dispatch(actionSuccessAction());
         this.actionFinishedEmit(true, data);
       })
       .catch((err: Error) => {
+        if (this.destroyed) return;
         this.store.dispatch(actionFailureAction(err.message));
         this.actionFinishedEmit(false, err);
+      })
+      .finally(() => {
+        if (this.requestController === controller)
+          this.requestController = undefined;
       });
     return true;
   }
@@ -848,6 +861,7 @@ export class ConfigurableActionComponent
 
   ngOnDestroy() {
     this.destroyed = true;
+    this.requestController?.abort();
     this.subscriptions.forEach((s) => s.unsubscribe());
     if (this.form?.parentNode) this.form.parentNode.removeChild(this.form);
   }
