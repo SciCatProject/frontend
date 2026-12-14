@@ -29,7 +29,8 @@ export interface ConditionConfig {
 
 // NOTE It IS ok to make up a state of other sub states
 export interface UserState {
-  currentUser: ReturnedUserDto | undefined;
+  // undefined until fetched, null if the fetch failed
+  currentUser: ReturnedUserDto | null | undefined;
   accountType?: string;
   profile?: any;
 
