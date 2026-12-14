@@ -48,7 +48,6 @@ includes an optional Private action and restricts its actions to creators/admins
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `#encodedDoi`                                  | Current record's DOI encoded with `encodeURIComponent`; use this in URL path segments, not the raw DOI.                                 |
 | `#PublishedData[n]Field[x]`                    | Field `x` of record `n` (zero-based), e.g. `#PublishedData[0]Field[status]`. Field names are simple property names, not nested paths.   |
-| `#publisheddata[0].status`                     | Equivalent direct context lookup; context keys are case-sensitive.                                                                      |
 | `#PublishedData0Doi` / `#PublishedData0Status` | Raw DOI / status of the first record.                                                                                                   |
 | `#publishedDataOwner`                          | Condition token: a record's `createdBy` matches the current user's `username`. This is creator ownership, not dataset group membership. |
 | `#userIsAdmin` / `#userIsLoggedIn`             | Condition tokens for administrator / login state.                                                                                       |
@@ -95,6 +94,26 @@ controls from anonymous users and `enabled` for status/ownership conditions.
 after confirmation. Cancel sends no request. Successful requests refresh the
 record. XHR actions accept empty successful responses or valid JSON; malformed
 non-empty JSON responses are reported as failures.
+
+## Transition safety and recovery
+
+Legacy and configurable controls share a page-scoped transition lock. Starting
+an XHR action (including a confirmation dialog followed by XHR) disables both
+control sets. Cancelling confirmation releases the lock without sending a request.
+After a sent action succeeds or fails, the frontend refreshes the record before
+allowing another transition. No failed mutation is automatically retried.
+
+Configurable XHR actions have a 60-second timeout covering both the connection
+and response body. A timeout aborts the browser request and displays a failure
+notification. This does **not** guarantee that the backend cancelled the action:
+a lost response, invalid JSON, or timeout may follow a committed transition.
+The frontend therefore reconciles the displayed state with the server even after
+failure. If the refresh fails, controls stay locked and an **outcome unknown**
+message offers **Refresh record** to recover safely.
+
+Navigating away aborts the configurable request in the browser and suppresses
+stale completion notifications. Always verify server state before repeating an
+irreversible operation after a disconnect or navigation.
 
 Publish and Amend use POST requests to the same record URL with `/publish` and
 `/amend`, enabled for `private` and `registered` records respectively. A Private
