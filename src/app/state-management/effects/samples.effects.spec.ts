@@ -91,17 +91,16 @@ describe("SampleEffects", () => {
 
   describe("fetchSamples$", () => {
     describe("ofType fetchSamplesAction", () => {
-      it("should result in a fetchSamplesCompleteAction and a fetchSamplesCountAction", () => {
+      it("should result in a fetchSamplesCompleteAction", () => {
         const samples = [sample];
         const action = fromActions.fetchSamplesAction();
-        const outcome1 = fromActions.fetchSamplesCompleteAction({ samples });
-        const outcome2 = fromActions.fetchSamplesCountAction();
+        const outcome = fromActions.fetchSamplesCompleteAction({ samples });
 
         actions = hot("-a", { a: action });
         const response = cold("-a|", { a: samples });
         sampleApi.samplesControllerFullqueryV3.and.returnValue(response);
 
-        const expected = cold("--(bc)", { b: outcome1, c: outcome2 });
+        const expected = cold("--b", { b: outcome });
         expect(effects.fetchSamples$).toBeObservable(expected);
       });
 
@@ -313,16 +312,21 @@ describe("SampleEffects", () => {
   });
 
   describe("addSample$", () => {
-    it("should result in a addSampleCompleteAction and a fetchSamplesAction", () => {
+    it("should result in a addSampleCompleteAction, a fetchSamplesAction and a fetchSamplesCountAction", () => {
       const action = fromActions.addSampleAction({ sample });
       const outcome1 = fromActions.addSampleCompleteAction({ sample });
       const outcome2 = fromActions.fetchSamplesAction();
+      const outcome3 = fromActions.fetchSamplesCountAction();
 
       actions = hot("-a", { a: action });
       const response = cold("-a|", { a: sample });
       sampleApi.samplesControllerCreateV3.and.returnValue(response);
 
-      const expected = cold("--(bc)", { b: outcome1, c: outcome2 });
+      const expected = cold("--(bcd)", {
+        b: outcome1,
+        c: outcome2,
+        d: outcome3,
+      });
       expect(effects.addSample$).toBeObservable(expected);
     });
 

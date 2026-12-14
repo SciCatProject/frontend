@@ -112,7 +112,6 @@ export class DatasetEffects {
       ofType(
         fromActions.fetchFacetCountsAction,
         fromActions.setPublicViewModeAction,
-        fromActions.sortByColumnAction,
         fromActions.setArchiveViewModeAction,
       ),
       concatLatestFrom(() => [this.fullfacetParams$, this.currentUser$]),
