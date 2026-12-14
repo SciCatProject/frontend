@@ -48,7 +48,7 @@ export function buildDefaultPublishedDataActions(): ActionConfig[] {
     variables: {
       baseUrl: "#apiBaseUrl",
       encodedDoi: "#encodedDoi",
-      status: "#publisheddata[0].status",
+      status: "#PublishedData[0]Field[status]",
     },
     hidden: `!#userIsLoggedIn || @status !== '${status}'`,
     enabled: `#userIsLoggedIn && @status === '${status}'`,

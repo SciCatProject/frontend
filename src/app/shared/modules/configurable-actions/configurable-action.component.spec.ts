@@ -1426,7 +1426,21 @@ describe("1000: ConfigurableActionComponent", () => {
       encodedDoi: encodeURIComponent(doi),
     };
 
-    buildDefaultPublishedDataActions().forEach((action) => {
+    buildDefaultPublishedDataActions().forEach((action, index) => {
+      it(`${action.label} resolves its fallback status and visibility`, () => {
+        const status = ["private", "public", "registered"][index];
+        createComponent(action, {
+          ...items,
+          publisheddata: [{ doi, status } as PublishedData],
+        });
+        component.isLoggedIn = true;
+        expect(component.visible).toBeTrue();
+        expect(component.disabled).toBeFalse();
+        expect(component.variables["status"]).toBe(status);
+        component.isLoggedIn = false;
+        expect(component.visible).toBeFalse();
+        expect(component.disabled).toBeTrue();
+      });
       it(`${action.label} uses the configured backend and an encoded DOI`, fakeAsync(() => {
         createComponent(action, items);
         component["apiConfiguration"].basePath =
