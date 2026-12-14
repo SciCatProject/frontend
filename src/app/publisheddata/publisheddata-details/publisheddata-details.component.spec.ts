@@ -172,6 +172,41 @@ describe("PublisheddataDetailsComponent", () => {
   });
 
   describe("transition safety", () => {
+    it("opens only one confirmation and releases both control sets on cancellation", () => {
+      const child = fixture.debugElement.query(
+        (element) =>
+          element.componentInstance instanceof ConfigurableActionComponent,
+      ).componentInstance as ConfigurableActionComponent;
+      child.actionConfig = buildDefaultPublishedDataActions()[1];
+      const closed = new Subject();
+      const dialog = spyOn(child.dialog, "open").and.returnValue({
+        afterClosed: () => closed,
+      } as any);
+      const request = spyOn(window, "fetch");
+      const dispatch = spyOn(store, "dispatch");
+      child.performAction();
+      child.performAction();
+      component.onPublishClick(component.doi);
+      expect(dialog).toHaveBeenCalledTimes(1);
+      expect(dispatch).not.toHaveBeenCalled();
+      closed.next(undefined);
+      expect(component.transition.busy).toBeFalse();
+      expect(request).not.toHaveBeenCalled();
+    });
+
+    it("offers recovery if an in-flight configurable action is removed", fakeAsync(() => {
+      const child = fixture.debugElement.query(
+        (element) =>
+          element.componentInstance instanceof ConfigurableActionComponent,
+      ).componentInstance as ConfigurableActionComponent;
+      child.actionConfig = buildDefaultPublishedDataActions()[0];
+      spyOn(window, "fetch").and.returnValue(new Promise(() => {}));
+      child.performAction();
+      child.ngOnDestroy();
+      flushMicrotasks();
+      expect(component.transition.phase).toBe("unknown");
+      expect(component.transition.busy).toBeTrue();
+    }));
     it("blocks legacy controls during configurable XHR and refreshes after failure", fakeAsync(() => {
       const dispatch = spyOn(store, "dispatch");
       const child = fixture.debugElement.query(

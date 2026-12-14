@@ -866,6 +866,14 @@ export class ConfigurableActionComponent
   }
 
   ngOnDestroy() {
+    // Removing an action on the same page must not strand an invisible lock.
+    if (
+      this.transition?.owner === this &&
+      this.transition.phase === "pending"
+    ) {
+      if (this.requestController) this.transition.phase = "unknown";
+      else this.transition.cancel(this);
+    }
     this.destroyed = true;
     this.requestController?.abort();
     this.subscriptions.forEach((s) => s.unsubscribe());
