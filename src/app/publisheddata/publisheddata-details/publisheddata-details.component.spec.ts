@@ -285,6 +285,54 @@ describe("PublisheddataDetailsComponent", () => {
       expect(component.transition.busy).toBeFalse();
     });
 
+    it("keeps replacement Register controls locked when legacy Publish updates status before refresh", () => {
+      component.appConfig.publishedDataActions =
+        buildDefaultPublishedDataActions();
+      component.appConfig.publishedDataLegacyActionsEnabled = true;
+      store.overrideSelector(selectIsLoggedIn, true);
+      store.overrideSelector(selectCurrentPublishedData, {
+        ...createPublishedData("private"),
+        doi: component.doi,
+      });
+      store.refreshState();
+      fixture.detectChanges();
+      component.onPublishClick(component.doi);
+
+      const publishedData = {
+        ...createPublishedData("public"),
+        doi: component.doi,
+      };
+      // Model the reducer accepting the successful POST body before the GET.
+      store.overrideSelector(selectCurrentPublishedData, publishedData);
+      store.refreshState();
+      actions.next(
+        publicationActions.publishPublishedDataCompleteAction({
+          publishedData,
+        }),
+      );
+      fixture.detectChanges();
+      const buttons = () =>
+        Array.from(
+          fixture.nativeElement.querySelectorAll(
+            '[data-cy="publishedDataWorkflowActions"] button, [data-cy="published-data-configurable-actions"] button',
+          ),
+        ) as HTMLButtonElement[];
+      expect(buttons().length).toBe(2);
+      expect(
+        buttons().every(
+          (button) =>
+            button.textContent.includes("Register") && button.disabled,
+        ),
+      ).toBeTrue();
+      expect(component.transition.phase).toBe("refreshing");
+
+      actions.next(
+        publicationActions.fetchPublishedDataCompleteAction({ publishedData }),
+      );
+      fixture.detectChanges();
+      expect(buttons().every((button) => !button.disabled)).toBeTrue();
+    });
+
     it("refreshes ambiguous failures and keeps an unknown outcome locked", () => {
       const dispatch = spyOn(store, "dispatch");
       component.onActionFinished({ success: false });

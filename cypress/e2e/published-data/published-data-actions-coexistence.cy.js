@@ -25,19 +25,53 @@ describe("Independent publication action flags", () => {
   for (const row of [legacyRow, configurableRow]) {
     it(`locks both control sets while ${row} submits and reconciles`, () => {
       const state = visitPublication({ legacy: true });
+      let releasePublish;
+      let releaseRefresh;
+      let refreshStarted = false;
+      const publishGate = new Cypress.Promise((resolve) => {
+        releasePublish = resolve;
+      });
+      const refreshGate = new Cypress.Promise((resolve) => {
+        releaseRefresh = resolve;
+      });
       cy.intercept(
         { method: "POST", pathname: `${publicationPath}/publish` },
-        { statusCode: 200, body: { ...state, status: "public" }, delay: 800 },
+        (request) =>
+          publishGate.then(() =>
+            request.reply({
+              statusCode: 200,
+              body: { ...state, status: "public" },
+            }),
+          ),
       ).as("delayedPublish");
-      cy.intercept(
-        { method: "GET", pathname: publicationPath },
-        { statusCode: 200, body: { ...state, status: "public" }, delay: 800 },
-      ).as("reconciledRecord");
+      cy.intercept({ method: "GET", pathname: publicationPath }, (request) => {
+        refreshStarted = true;
+        return refreshGate.then(() =>
+          request.reply({
+            statusCode: 200,
+            body: { ...state, status: "public" },
+          }),
+        );
+      }).as("reconciledRecord");
       cy.contains(`${row} button`, "Publish").click();
       cy.contains(`${legacyRow} button`, "Publish").should("be.disabled");
       cy.contains(`${configurableRow} button`, "Publish").should("be.disabled");
+      cy.then(() => {
+        releasePublish();
+      });
       cy.wait("@delayedPublish");
-      cy.contains(`${configurableRow} button`, "Publish").should("be.disabled");
+      cy.wrap(null).should(() => expect(refreshStarted).to.equal(true));
+      // Legacy Publish updates the record from the POST response immediately;
+      // configurable Publish updates it on refresh. Either way, every visible
+      // transition must stay disabled until the GET response is released.
+      for (const controls of [legacyRow, configurableRow]) {
+        cy.get(`${controls} button`)
+          .should("have.length", 1)
+          .and("be.disabled");
+      }
+      cy.then(() => {
+        releaseRefresh();
+      });
       cy.wait("@reconciledRecord");
       cy.get('[data-cy="status"]').should("contain.text", "public");
       cy.contains(`${legacyRow} button`, "Register").should("be.enabled");
