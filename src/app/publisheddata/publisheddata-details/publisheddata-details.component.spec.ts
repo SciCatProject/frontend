@@ -39,6 +39,9 @@ import {
   selectIsLoading,
   selectIsLoggedIn,
 } from "state-management/selectors/user.selectors";
+import { Actions } from "@ngrx/effects";
+import { Subject } from "rxjs";
+import * as publicationActions from "state-management/actions/published-data.actions";
 import { ConfigurableActionComponent } from "shared/modules/configurable-actions/configurable-action.component";
 
 const getConfig = () => ({
@@ -68,9 +71,11 @@ describe("PublisheddataDetailsComponent", () => {
   let component: PublisheddataDetailsComponent;
   let fixture: ComponentFixture<PublisheddataDetailsComponent>;
   let store: MockStore;
+  let actions: Subject<any>;
   let clipboardService: jasmine.SpyObj<ClipboardService>;
 
   beforeEach(waitForAsync(() => {
+    actions = new Subject();
     TestBed.configureTestingModule({
       declarations: [PublisheddataDetailsComponent],
       imports: [
@@ -84,6 +89,7 @@ describe("PublisheddataDetailsComponent", () => {
       providers: [
         provideHttpClient(withInterceptorsFromDi()),
         provideMockStore(),
+        { provide: Actions, useFactory: () => new Actions(actions) },
         { provide: Router, useClass: MockRouter },
         { provide: ActivatedRoute, useClass: MockActivatedRoute },
         { provide: PublishedDataService, useClass: MockPublishedDataApi },
@@ -155,6 +161,65 @@ describe("PublisheddataDetailsComponent", () => {
       expect(dispatchSpy).toHaveBeenCalledOnceWith(
         clearCurrentPublishedDataAction(),
       );
+    });
+  });
+
+  describe("transition safety", () => {
+    it("blocks both control sets until reconciliation completes", () => {
+      const dispatch = spyOn(store, "dispatch");
+      component.onPublishClick(component.doi);
+      component.onPublishClick(component.doi);
+      component.onAmendClick(component.doi);
+      expect(dispatch).toHaveBeenCalledTimes(1);
+      const child = fixture.debugElement.query(
+        (element) =>
+          element.componentInstance instanceof ConfigurableActionComponent,
+      ).componentInstance as ConfigurableActionComponent;
+      expect(child.disabled).toBeTrue();
+      actions.next(
+        publicationActions.publishPublishedDataCompleteAction({
+          publishedData: createPublishedData("public"),
+        }),
+      );
+      expect(component.transition.phase).toBe("refreshing");
+      component.onPublishClick(component.doi);
+      expect(dispatch).toHaveBeenCalledTimes(2);
+      actions.next(
+        publicationActions.fetchPublishedDataCompleteAction({
+          publishedData: {
+            ...createPublishedData("public"),
+            doi: component.doi,
+          },
+        }),
+      );
+      expect(component.transition.busy).toBeFalse();
+    });
+
+    it("refreshes ambiguous failures and keeps an unknown outcome locked", () => {
+      const dispatch = spyOn(store, "dispatch");
+      component.onActionFinished({ success: false });
+      expect(dispatch).toHaveBeenCalledWith(
+        fetchPublishedDataAction({ id: component.doi }),
+      );
+      actions.next(publicationActions.fetchPublishedDataFailedAction());
+      fixture.detectChanges();
+      expect(component.transition.phase).toBe("unknown");
+      expect(
+        fixture.nativeElement.querySelector(
+          '[data-cy="publication-outcome-unknown"]',
+        ),
+      ).not.toBeNull();
+      component.refreshPublication();
+      expect(component.transition.phase).toBe("refreshing");
+    });
+
+    it("releases cancellation and ignores completion from another record", () => {
+      spyOn(window, "confirm").and.returnValue(false);
+      component.onRegisterClick(component.doi);
+      expect(component.transition.busy).toBeFalse();
+      const dispatch = spyOn(store, "dispatch");
+      component.onActionFinished({ success: false, doi: "another-record" });
+      expect(dispatch).not.toHaveBeenCalled();
     });
   });
 

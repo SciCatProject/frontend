@@ -1,3 +1,10 @@
+@if (transition.phase === "unknown") {
+  <div role="alert" data-cy="publication-outcome-unknown">
+    The publication outcome is unknown. Refresh the record before trying another
+    transition.
+    <button mat-button (click)="refreshPublication()">Refresh record</button>
+  </div>
+}
 @if (!publishedData) {
   @if ((loading$ | async) === false) {
     <error-page
@@ -62,6 +69,7 @@
               <button
                 mat-raised-button
                 color="primary"
+                [disabled]="transition.busy"
                 (click)="onAmendClick(publishedData.doi)"
                 data-cy="amendButton"
               >
@@ -72,6 +80,7 @@
               <button
                 mat-raised-button
                 color="primary"
+                [disabled]="transition.busy"
                 (click)="onRegisterClick(publishedData.doi)"
                 data-cy="registerButton"
               >
@@ -82,6 +91,7 @@
               <button
                 mat-raised-button
                 color="primary"
+                [disabled]="transition.busy"
                 (click)="onPublishClick(publishedData.doi)"
                 data-cy="publishButton"
               >

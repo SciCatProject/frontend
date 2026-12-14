@@ -10,6 +10,7 @@ import {
   ChangeDetectorRef,
   ElementRef,
   ViewChild,
+  inject,
 } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import {
@@ -47,6 +48,7 @@ import {
 } from "state-management/actions/actions.actions";
 import { sessionTimeoutAction } from "state-management/actions/user.actions";
 import { formatPublishedDataValidationError } from "./published-data-validation-error";
+import { PublicationTransitionService } from "./publication-transition.service";
 
 @Component({
   selector: "configurable-action",
@@ -58,6 +60,17 @@ export class ConfigurableActionComponent
   implements OnInit, OnChanges, OnDestroy
 {
   private iframeLoadArmed = false;
+  private readonly transition = inject(PublicationTransitionService, {
+    optional: true,
+  });
+  private running = false;
+  private requestDoi: string | undefined;
+  private destroyed = false;
+
+  private releaseUnsentAction() {
+    this.running = false;
+    this.transition?.cancel(this);
+  }
   @ViewChild("actionIframe")
   private iframeRef?: ElementRef<HTMLIFrameElement>;
   private cachedLinkUrl: string | null = null;
@@ -79,6 +92,7 @@ export class ConfigurableActionComponent
     success: boolean;
     result?: unknown;
     error?: Error;
+    doi?: string;
   }>();
 
   userProfile$ = this.store.select(selectProfile);
@@ -599,32 +613,50 @@ export class ConfigurableActionComponent
 
   private typeDialog() {
     const dialogData = this.prepareDialogData();
-    if (!dialogData) return;
+    if (!dialogData) {
+      this.releaseUnsentAction();
+      return;
+    }
     const dialogRef = this.dialog.open(DialogComponent, {
       width: this.actionConfig.dialog?.width || "450px",
       data: dialogData,
     });
 
-    dialogRef
-      .afterClosed()
-      .subscribe((result: Record<string, unknown> | undefined) => {
-        if (!result) return;
-        const dialogRes: Record<string, unknown> = {};
-        this.actionConfig.dialog?.fields?.forEach((f) => {
-          const v = result[f.key];
-          dialogRes[f.key] =
-            v && typeof v === "object" && "option" in v
-              ? (v as Record<string, unknown>).option
-              : v;
-        });
-        this.variables["dialog"] = dialogRes;
-        if (this.actionConfig.onSuccess)
-          try {
-            this.executeNextStep(this.actionConfig.onSuccess);
-          } catch (error) {
-            console.error("Configurable action error on dialog success", error);
+    this.subscriptions.push(
+      dialogRef
+        .afterClosed()
+        .subscribe((result: Record<string, unknown> | undefined) => {
+          if (!result) {
+            this.releaseUnsentAction();
+            return;
           }
-      });
+          const dialogRes: Record<string, unknown> = {};
+          this.actionConfig.dialog?.fields?.forEach((f) => {
+            const v = result[f.key];
+            dialogRes[f.key] =
+              v && typeof v === "object" && "option" in v
+                ? (v as Record<string, unknown>).option
+                : v;
+          });
+          this.variables["dialog"] = dialogRes;
+          // A dialog opened for an old route must not submit against a new record.
+          if (this.transition && this.transition.doi !== this.requestDoi) {
+            this.releaseUnsentAction();
+            return;
+          }
+          if (this.actionConfig.onSuccess)
+            try {
+              this.executeNextStep(this.actionConfig.onSuccess);
+            } catch (error) {
+              this.releaseUnsentAction();
+              console.error(
+                "Configurable action error on dialog success",
+                error,
+              );
+            }
+          else this.releaseUnsentAction();
+        }),
+    );
   }
 
   private executeNextStep(nextStep: ActionType) {
@@ -633,7 +665,9 @@ export class ConfigurableActionComponent
       else if (nextStep === "form") this.typeForm();
       else if (nextStep === "json-download") this.typeJsonToDownload();
       else console.warn("Unsupported onSuccess action type:", nextStep);
+      if (nextStep !== "xhr") this.releaseUnsentAction();
     } catch (error) {
+      this.releaseUnsentAction();
       console.error("Configurable action error on execute next step", error);
     }
   }
@@ -674,7 +708,10 @@ export class ConfigurableActionComponent
   }
 
   private actionFinishedEmit(success: boolean, payload?: unknown) {
+    this.running = false;
+    if (this.destroyed) return;
     this.actionFinished.emit({
+      doi: this.requestDoi,
       success,
       result: success ? payload : undefined,
       error: !success ? (payload as Error) : undefined,
@@ -727,6 +764,16 @@ export class ConfigurableActionComponent
   }
 
   performAction() {
+    if (this.running || this.transition?.busy) return;
+    const guarded =
+      this.actionConfig.type === "xhr" ||
+      (this.actionConfig.type === "dialog" &&
+        this.actionConfig.onSuccess === "xhr");
+    if (guarded) {
+      if (this.transition && !this.transition.begin(this)) return;
+      this.running = true;
+      this.requestDoi = this.actionItems.publisheddata?.[0]?.doi;
+    }
     this.resolveVariableContext();
     const type = this.actionConfig.type || "form";
     switch (type) {
@@ -756,7 +803,9 @@ export class ConfigurableActionComponent
   }
 
   get disabled(): boolean {
-    return this.enabledState().disabled;
+    return (
+      this.running || !!this.transition?.busy || this.enabledState().disabled
+    );
   }
 
   get tooltip(): string {
@@ -798,6 +847,7 @@ export class ConfigurableActionComponent
   }
 
   ngOnDestroy() {
+    this.destroyed = true;
     this.subscriptions.forEach((s) => s.unsubscribe());
     if (this.form?.parentNode) this.form.parentNode.removeChild(this.form);
   }

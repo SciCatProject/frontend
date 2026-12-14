@@ -24,6 +24,7 @@ export class ConfigurableActionsComponent {
     success: boolean;
     result?: unknown;
     error?: Error;
+    doi?: string;
   }>();
 
   constructor(public appConfigService: AppConfigService) {}

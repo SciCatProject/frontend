@@ -1,4 +1,7 @@
-import { Component, OnInit, OnDestroy } from "@angular/core";
+import { Component, OnInit, OnDestroy, inject } from "@angular/core";
+import { Actions, ofType } from "@ngrx/effects";
+import * as publicationActions from "state-management/actions/published-data.actions";
+import { PublicationTransitionService } from "shared/modules/configurable-actions/publication-transition.service";
 import {
   PublishedData,
   ReturnedUserDto,
@@ -35,6 +38,7 @@ import {
   templateUrl: "./publisheddata-details.component.html",
   styleUrls: ["./publisheddata-details.component.scss"],
   standalone: false,
+  providers: [PublicationTransitionService],
 })
 export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
   currentData$ = this.store.select(selectCurrentPublishedData);
@@ -48,6 +52,8 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
   user: ReturnedUserDto | undefined;
   landingPageUrl = "";
   doi = "";
+  readonly transition = inject(PublicationTransitionService);
+  private readonly actions = inject(Actions, { optional: true });
 
   actionItems: ActionItems = {
     datasets: [],
@@ -64,9 +70,44 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
+    if (this.actions) {
+      this.subscriptions.push(
+        this.actions
+          .pipe(
+            ofType(
+              publicationActions.publishPublishedDataCompleteAction,
+              publicationActions.publishPublishedDataFailedAction,
+              publicationActions.registerPublishedDataCompleteAction,
+              publicationActions.registerPublishedDataFailedAction,
+              publicationActions.amendPublishedDataCompleteAction,
+              publicationActions.amendPublishedDataFailedAction,
+            ),
+          )
+          .subscribe(() => {
+            if (this.transition.owner === this) this.refreshPublication();
+          }),
+        this.actions
+          .pipe(ofType(publicationActions.fetchPublishedDataCompleteAction))
+          .subscribe(({ publishedData }) => {
+            if (
+              this.transition.phase === "refreshing" &&
+              publishedData.doi === this.doi
+            ) {
+              this.transition.reset(this.doi);
+            }
+          }),
+        this.actions
+          .pipe(ofType(publicationActions.fetchPublishedDataFailedAction))
+          .subscribe(() => {
+            if (this.transition.phase === "refreshing")
+              this.transition.phase = "unknown";
+          }),
+      );
+    }
     this.subscriptions.push(
       this.route.params.pipe(pluck("id")).subscribe((id: string) => {
         this.doi = id;
+        this.transition.reset(id);
         this.store.dispatch(clearCurrentPublishedDataAction());
         this.store.dispatch(fetchPublishedDataAction({ id }));
       }),
@@ -105,27 +146,37 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
     this.subscriptions.forEach((subscription) => subscription.unsubscribe());
   }
 
-  onActionFinished(event: { success: boolean }) {
-    if (event.success) {
-      this.store.dispatch(fetchPublishedDataAction({ id: this.doi }));
-    }
+  onActionFinished(event: { success: boolean; doi?: string }) {
+    if (event.doi && event.doi !== this.doi) return;
+    // A failed response does not imply the mutation was rolled back.
+    this.refreshPublication();
+  }
+
+  refreshPublication() {
+    this.transition.phase = "refreshing";
+    this.store.dispatch(fetchPublishedDataAction({ id: this.doi }));
   }
 
   onPublishClick(doi: string) {
+    if (!this.transition.begin(this)) return;
     this.store.dispatch(publishPublishedDataAction({ doi }));
   }
 
   onRegisterClick(doi: string) {
+    if (!this.transition.begin(this)) return;
     if (
       confirm(
         "Are you sure you want to register this published data? Keep in mind that no further changes can be made after this action.",
       )
     ) {
       this.store.dispatch(registerPublishedDataAction({ doi }));
+    } else {
+      this.transition.cancel(this);
     }
   }
 
   onAmendClick(doi: string) {
+    if (!this.transition.begin(this)) return;
     this.store.dispatch(amendPublishedDataAction({ doi }));
   }
 
