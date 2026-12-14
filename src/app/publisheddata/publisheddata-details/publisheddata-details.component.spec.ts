@@ -1,4 +1,11 @@
-import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
+import {
+  ComponentFixture,
+  TestBed,
+  waitForAsync,
+  fakeAsync,
+  flushMicrotasks,
+} from "@angular/core/testing";
+import { buildDefaultPublishedDataActions } from "shared/modules/configurable-actions/configurable-actions.defaults";
 import { PublisheddataDetailsComponent } from "./publisheddata-details.component";
 import {
   MockActivatedRoute,
@@ -165,6 +172,51 @@ describe("PublisheddataDetailsComponent", () => {
   });
 
   describe("transition safety", () => {
+    it("blocks legacy controls during configurable XHR and refreshes after failure", fakeAsync(() => {
+      const dispatch = spyOn(store, "dispatch");
+      const child = fixture.debugElement.query(
+        (element) =>
+          element.componentInstance instanceof ConfigurableActionComponent,
+      ).componentInstance as ConfigurableActionComponent;
+      child.actionConfig = buildDefaultPublishedDataActions()[0];
+      const request = spyOn(window, "fetch").and.returnValue(
+        Promise.reject(new TypeError("Lost response")),
+      );
+      child.performAction();
+      child.performAction();
+      component.onAmendClick(component.doi);
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(dispatch).not.toHaveBeenCalled();
+      // The record DOI in this fixture differs from the mocked route ID.
+      component.doi = child.actionItems.publisheddata![0].doi;
+      flushMicrotasks();
+      expect(component.transition.phase).toBe("refreshing");
+      expect(dispatch).toHaveBeenCalledWith(
+        fetchPublishedDataAction({ id: component.doi }),
+      );
+    }));
+
+    it("ignores legacy completion from a previous record", () => {
+      component.onPublishClick(component.doi);
+      const dispatch = spyOn(store, "dispatch");
+      actions.next(
+        publicationActions.publishPublishedDataCompleteAction({
+          publishedData: {
+            ...createPublishedData("public"),
+            doi: "old-record",
+          },
+        }),
+      );
+      actions.next(
+        publicationActions.amendPublishedDataFailedAction({
+          error: [],
+          doi: "old-record",
+        }),
+      );
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(component.transition.phase).toBe("pending");
+    });
+
     it("blocks both control sets until reconciliation completes", () => {
       const dispatch = spyOn(store, "dispatch");
       component.onPublishClick(component.doi);
@@ -178,7 +230,10 @@ describe("PublisheddataDetailsComponent", () => {
       expect(child.disabled).toBeTrue();
       actions.next(
         publicationActions.publishPublishedDataCompleteAction({
-          publishedData: createPublishedData("public"),
+          publishedData: {
+            ...createPublishedData("public"),
+            doi: component.doi,
+          },
         }),
       );
       expect(component.transition.phase).toBe("refreshing");

@@ -69,10 +69,6 @@ export class ConfigurableActionComponent
   private destroyed = false;
   private requestController?: AbortController;
 
-  private releaseUnsentAction() {
-    this.running = false;
-    this.transition?.cancel(this);
-  }
   @ViewChild("actionIframe")
   private iframeRef?: ElementRef<HTMLIFrameElement>;
   private cachedLinkUrl: string | null = null;
@@ -130,6 +126,11 @@ export class ConfigurableActionComponent
     public dialog: MatDialog,
     private apiConfiguration: ApiConfiguration,
   ) {}
+
+  private releaseUnsentAction() {
+    this.running = false;
+    this.transition?.cancel(this);
+  }
 
   private get contextItems(): ActionItems {
     return {
@@ -787,20 +788,25 @@ export class ConfigurableActionComponent
       this.running = true;
       this.requestDoi = this.actionItems.publisheddata?.[0]?.doi;
     }
-    this.resolveVariableContext();
-    const type = this.actionConfig.type || "form";
-    switch (type) {
-      case "json-download":
-        return this.typeJsonToDownload();
-      case "xhr":
-        return this.typeXhr();
-      case "link":
-        return this.typeLink();
-      case "dialog":
-        return this.typeDialog();
-      case "form":
-      default:
-        return this.typeForm();
+    try {
+      this.resolveVariableContext();
+      const type = this.actionConfig.type || "form";
+      switch (type) {
+        case "json-download":
+          return this.typeJsonToDownload();
+        case "xhr":
+          return this.typeXhr();
+        case "link":
+          return this.typeLink();
+        case "dialog":
+          return this.typeDialog();
+        case "form":
+        default:
+          return this.typeForm();
+      }
+    } catch (error) {
+      this.releaseUnsentAction();
+      throw error;
     }
   }
 

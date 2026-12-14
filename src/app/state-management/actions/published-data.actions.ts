@@ -88,7 +88,7 @@ export const registerPublishedDataCompleteAction = createAction(
 );
 export const registerPublishedDataFailedAction = createAction(
   "[PublishedData] Register Published Data Failed",
-  props<{ error: { message: string }[] }>(),
+  props<{ error: { message: string }[]; doi?: string }>(),
 );
 
 export const amendPublishedDataAction = createAction(
@@ -101,7 +101,7 @@ export const amendPublishedDataCompleteAction = createAction(
 );
 export const amendPublishedDataFailedAction = createAction(
   "[PublishedData] Amend Published Data Failed",
-  props<{ error: string[] }>(),
+  props<{ error: string[]; doi?: string }>(),
 );
 
 export const deletePublishedDataAction = createAction(
@@ -127,7 +127,7 @@ export const publishPublishedDataCompleteAction = createAction(
 );
 export const publishPublishedDataFailedAction = createAction(
   "[PublishedData] Publish Published Data Failed",
-  props<{ error: { message: string }[] }>(),
+  props<{ error: { message: string }[]; doi?: string }>(),
 );
 
 export const resyncPublishedDataAction = createAction(

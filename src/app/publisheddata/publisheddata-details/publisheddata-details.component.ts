@@ -41,6 +41,7 @@ import {
   providers: [PublicationTransitionService],
 })
 export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
+  private readonly actions = inject(Actions, { optional: true });
   currentData$ = this.store.select(selectCurrentPublishedData);
   isAdmin$ = this.store.select(selectIsAdmin);
   isLoggedIn$ = this.store.select(selectIsLoggedIn);
@@ -53,7 +54,6 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
   landingPageUrl = "";
   doi = "";
   readonly transition = inject(PublicationTransitionService);
-  private readonly actions = inject(Actions, { optional: true });
 
   actionItems: ActionItems = {
     datasets: [],
@@ -83,8 +83,11 @@ export class PublisheddataDetailsComponent implements OnInit, OnDestroy {
               publicationActions.amendPublishedDataFailedAction,
             ),
           )
-          .subscribe(() => {
-            if (this.transition.owner === this) this.refreshPublication();
+          .subscribe((event) => {
+            const doi =
+              "publishedData" in event ? event.publishedData.doi : event.doi;
+            if (this.transition.owner === this && doi === this.doi)
+              this.refreshPublication();
           }),
         this.actions
           .pipe(ofType(publicationActions.fetchPublishedDataCompleteAction))
