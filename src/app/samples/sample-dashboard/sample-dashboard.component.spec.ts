@@ -139,13 +139,14 @@ describe("SampleDashboardComponent", () => {
     });
   });
 
+  const temperature: FilterCondition = {
+    lhs: "temperature",
+    relation: "GREATER_THAN",
+    rhs: 5,
+    unit: "",
+  };
+
   describe("old condition filter", () => {
-    const temperature: FilterCondition = {
-      lhs: "temperature",
-      relation: "GREATER_THAN",
-      rhs: 5,
-      unit: "",
-    };
     const pressure: FilterCondition = { ...temperature, lhs: "pressure" };
     const withCharacteristics = (characteristicsFilter: FilterCondition[]) =>
       (component.vm$ = of({ characteristicsFilter }) as never);
@@ -196,6 +197,57 @@ describe("SampleDashboardComponent", () => {
       expect(
         withConfig({ searchSamples: true, advancedSearchEnabled: false }),
       ).toBeFalse();
+    });
+  });
+
+  describe("filters of the page", () => {
+    afterEach(() => (config = { addSampleEnabled: true }));
+
+    const openPage = (testConfig: Record<string, unknown>) => {
+      config = testConfig;
+      const page = TestBed.createComponent(SampleDashboardComponent);
+      page.componentInstance.vm$ = of({
+        samples: [],
+        filters: {},
+        characteristicsFilter: [],
+        hasPrefilledFilters: false,
+      }) as never;
+      spyOn(store, "select").and.returnValue(of([{ condition: temperature }]));
+      dispatchSpy = spyOn(store, "dispatch");
+      page.detectChanges();
+      return page.nativeElement as HTMLElement;
+    };
+    const applySaved = setCharacteristicsFilterAction({
+      characteristics: [temperature],
+    });
+
+    it("should apply the saved conditions with the advanced search", () => {
+      openPage({ searchSamples: true });
+
+      expect(dispatchSpy).toHaveBeenCalledWith(applySaved);
+    });
+
+    it("should not apply the saved conditions when the samples can't be searched", () => {
+      openPage({ searchSamples: false });
+
+      expect(dispatchSpy).not.toHaveBeenCalledWith(applySaved);
+    });
+
+    it("should only show the old condition filter with scienceSearchEnabled", () => {
+      const oldFilter = { searchSamples: true, advancedSearchEnabled: false };
+
+      const page = openPage({ ...oldFilter, scienceSearchEnabled: false });
+
+      expect(page.querySelector("app-search-bar")).not.toBeNull();
+      expect(page.querySelector("shared-condition")).toBeNull();
+    });
+
+    it("should show the old condition filter when scienceSearchEnabled is on", () => {
+      const oldFilter = { searchSamples: true, advancedSearchEnabled: false };
+
+      const page = openPage({ ...oldFilter, scienceSearchEnabled: true });
+
+      expect(page.querySelector("shared-condition")).not.toBeNull();
     });
   });
 

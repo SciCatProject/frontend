@@ -255,7 +255,7 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
         ),
     );
 
-    if (!this.oldFilter) {
+    if (this.showGlobalTextSearch) {
       this.subscriptions.push(
         this.store
           .select(selectFetchedConditions("sample"))
