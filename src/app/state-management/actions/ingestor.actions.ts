@@ -8,6 +8,7 @@ import {
   GetBrowseDatasetResponse,
   GetExtractorResponse,
   GetTransferResponse,
+  OtherConfigurationsResponse,
   OtherHealthResponse,
   OtherVersionResponse,
   PostDatasetRequest,
@@ -36,6 +37,7 @@ export const connectIngestorSuccess = createAction(
     userInfoResponse: UserInfo;
     authIsDisabled: boolean;
     healthResponse: OtherHealthResponse;
+    configurations: OtherConfigurationsResponse;
   }>(),
 );
 
@@ -113,6 +115,11 @@ export const getExtractionMethodsSuccess = createAction(
 
 export const getExtractionMethodsFailure = createAction(
   "[Ingestor] Get Extraction Methods Failure",
+  props<{ err: Error }>(),
+);
+
+export const getConfigurationFailure = createAction(
+  "[Ingestor] Get Configuration Failure",
   props<{ err: Error }>(),
 );
 

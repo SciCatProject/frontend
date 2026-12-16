@@ -202,6 +202,11 @@ export const selectFullqueryParams = createSelector(
   },
 );
 
+export const selectSamplesSearchQuery = createSelector(
+  selectFullqueryParams,
+  ({ query }) => query,
+);
+
 export const selectDatasetsQueryParams = createSelector(
   selectDatasetFilters,
   (filters) => {
