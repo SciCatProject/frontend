@@ -4,6 +4,16 @@ Datafiles actions are configurable actions specific to all or selected datafiles
 The button can be configured with text or icon or both.
 At the moment there are only two kind of actions: form and json-download.
 
+## Action groups and where they are rendered
+
+The dataset page supports three configurable-action groups, each with its own pair of configuration keys:
+
+- `datasetActionsEnabled` / `datasetActions`: actions rendered **above the tabs** of the dataset page.
+- `datasetDetailsActionsEnabled` / `datasetDetailsActions`: actions rendered only in the **Details** tab of the dataset page.
+- `datafilesActionsEnabled` / `datafilesActions`: actions rendered only in the **Datafiles** tab of the dataset page.
+
+All three groups share the same action item format described below. Note that `datafilesActionsEnabled` no longer gates the actions of the dataset details page: use `datasetDetailsActionsEnabled` for the Details tab instead.
+
 ## Configuration
 The configuration of the datafiles actions is done by adding an array of action objects under the __datafilesActions__ key of the SciCat frontend configuration file.
 Each object in the array configure one action.

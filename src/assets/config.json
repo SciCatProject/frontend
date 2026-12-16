@@ -295,6 +295,8 @@
       "target": "_blank"
     }
   ],
+  "datasetActionsEnabled": false,
+  "datasetActions": [],
   "datasetDetailsActionsEnabled": false,
   "datasetDetailsActions": [],
   "selectionActionsEnabled": true,
