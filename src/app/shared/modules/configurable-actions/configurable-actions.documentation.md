@@ -14,6 +14,16 @@ The dataset page supports three configurable-action groups, each with its own pa
 
 All three groups share the same action item format described below. Note that `datafilesActionsEnabled` no longer gates the actions of the dataset details page: use `datasetDetailsActionsEnabled` for the Details tab instead.
 
+### Breaking change: migrating configs that used `datasetActions` on the details page
+
+Previously the dataset details page rendered the `datasetActions` array gated by `datafilesActionsEnabled`. With the naming convention above:
+
+- `datafilesActionsEnabled` / `datafilesActions` only affect the **Datafiles** tab.
+- The **Details** tab reads `datasetDetailsActionsEnabled` / `datasetDetailsActions`.
+- `datasetActionsEnabled` / `datasetActions` only affect the actions **above the tabs**.
+
+If your configuration defines `datasetActions` for the dataset details page, rename that array to `datasetDetailsActions` and set `datasetDetailsActionsEnabled: true` (and use `datasetActionsEnabled` / `datasetActions` for actions that should appear above the tabs). If the new keys are absent, they are treated as disabled and empty — missing keys never throw and never render anything — so without this rename the previously configured buttons are **silently not rendered**.
+
 ## Configuration
 The configuration of the datafiles actions is done by adding an array of action objects under the __datafilesActions__ key of the SciCat frontend configuration file.
 Each object in the array configure one action.
