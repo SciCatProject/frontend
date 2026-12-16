@@ -40,6 +40,7 @@ export interface Settings {
   fe_file_table_columns?: TableColumn[];
   fe_job_table_columns?: TableColumn[];
   fe_publisheddata_table_columns?: TableColumn[];
+  fe_datafiles_table_columns?: TableColumn[];
 }
 
 export interface TableColumn {
@@ -54,6 +55,9 @@ export interface TableColumn {
   tooltip?: string;
   width?: number;
   sort?: FieldSort;
+  emptyValue?: string;
+  pipe?: "date" | "filesize" | "timeduration";
+  pipeArgs?: unknown[];
 }
 
 export interface LabelsLocalization {
@@ -96,6 +100,16 @@ interface AttachmentOptions {
 }
 type viewModeOptions = "table" | "json" | "tree";
 
+type themePalette =
+  | "primary"
+  | "accent"
+  | "warn"
+  | "header-1"
+  | "header-2"
+  | "header-3"
+  | "header-4"
+  | "header-5";
+
 export interface CustomizationItem {
   type: CustomizationType;
   label: string;
@@ -109,6 +123,8 @@ export interface CustomizationItem {
   authorization?: string[];
   visible?: boolean;
   restrictedIconVisible?: boolean;
+  icon?: string;
+  headerColor?: themePalette;
 }
 
 export type ComputedField = Field & {
@@ -169,6 +185,25 @@ export enum ArchViewMode {
   system_error = "system error",
   user_error = "user error",
 }
+
+/**
+ * A named query preset for the dataset list, configured via
+ * `datasetViews.modes`. `id` is stored in the filters (`modeToggle`) and is
+ * what batch action `hidden` expressions match `#currentArchViewMode`
+ * against, so it should stay stable; `label` is only for display.
+ */
+export interface DatasetViewMode {
+  id: string;
+  label: string;
+  // Mongo query, as the where of the v4 dataset filter
+  where: Record<string, unknown>;
+  tooltip?: string;
+}
+
+// the dataset list view modes
+export interface DatasetViewsConfig {
+  modes?: DatasetViewMode[];
+}
 export enum JobViewMode {
   myJobs = "my jobs",
   allJobs = "all jobs",
@@ -200,7 +235,7 @@ export interface GenericFilters {
 }
 
 export interface DatasetFilters extends GenericFilters {
-  modeToggle: ArchViewMode;
+  modeToggle: string;
   text: string;
   ownerGroup: string[];
   type: string[];
@@ -225,8 +260,13 @@ export interface LogbookFilters extends GenericFilters {
   showImages: boolean;
 }
 
+export interface PublishedDataFilters extends GenericFilters {
+  text: string;
+}
+
 export interface JobFilters extends GenericFilters {
   mode: Record<string, string> | undefined;
+  text: string;
 }
 
 export type ConditionSettingScope = "dataset" | "sample";
@@ -259,6 +299,11 @@ export const SETTINGS_CONFIG = [
     scope: "publisheddata",
     configKey: "columns",
   },
+  {
+    key: "fe_datafiles_table_columns",
+    scope: "datafiles",
+    configKey: "columns",
+  },
 ];
 
 export type SettingScope =
@@ -268,7 +313,8 @@ export type SettingScope =
   | "instrument"
   | "file"
   | "job"
-  | "publisheddata";
+  | "publisheddata"
+  | "datafiles";
 export type SettingKind = "columns" | "filters" | "conditions";
 
 export const getSettingKey = (

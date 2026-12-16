@@ -29,7 +29,8 @@ export interface ConditionConfig {
 
 // NOTE It IS ok to make up a state of other sub states
 export interface UserState {
-  currentUser: ReturnedUserDto | undefined;
+  // undefined until fetched, null if the fetch failed
+  currentUser: ReturnedUserDto | null | undefined;
   accountType?: string;
   profile?: any;
 
@@ -82,6 +83,7 @@ export const initialUserState: UserState = {
     fe_file_table_columns: [],
     fe_job_table_columns: [],
     fe_publisheddata_table_columns: [],
+    fe_datafiles_table_columns: [],
   },
 
   message: undefined,

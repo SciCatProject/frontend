@@ -8,6 +8,7 @@ import { ServiceGuard } from "./service.guard";
 import { IngestorGuard } from "./ingestor.guard";
 import { MainPageGuard } from "./main-page";
 import { RedirectingComponent } from "./redirecting.component";
+import { currentUserGuard } from "./current-user.guard";
 import { AdminGuard } from "./admin.guard";
 
 export const routes: Routes = [
@@ -38,6 +39,7 @@ export const routes: Routes = [
       {
         path: "",
         component: AppMainLayoutComponent,
+        canActivate: [currentUserGuard],
         children: [
           {
             path: "datasets",

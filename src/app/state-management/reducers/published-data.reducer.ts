@@ -49,10 +49,27 @@ const reducer = createReducer(
   ),
 
   on(
+    fromActions.fetchPublishedDataFailedAction,
+    fromActions.clearCurrentPublishedDataAction,
+    (state): PublishedDataState => ({
+      ...state,
+      currentPublishedData: undefined,
+    }),
+  ),
+
+  on(
     fromActions.publishPublishedDataCompleteAction,
     (state, { publishedData }): PublishedDataState => ({
       ...state,
       currentPublishedData: publishedData,
+    }),
+  ),
+
+  on(
+    fromActions.setTextFilterAction,
+    (state, { text }): PublishedDataState => ({
+      ...state,
+      filters: { ...state.filters, text, skip: 0 },
     }),
   ),
 
