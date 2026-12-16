@@ -17,10 +17,10 @@ export class AttachmentService {
       return result;
     }
 
-    const mime = encoded.match(/data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+).*,.*/);
+    const mime = encoded.match(/^data:([^;,]+)[;,]/);
 
     if (mime && mime.length) {
-      result = mime[1];
+      result = mime[1].toLowerCase();
     }
 
     return result;
@@ -33,7 +33,12 @@ export class AttachmentService {
 
     const mimeType = this.base64MimeType(encoded);
 
-    if (mimeType?.startsWith("image/")) {
+    if (!mimeType) {
+      // Not a data URI (e.g. a plain http(s) URL): return it unchanged.
+      return encoded;
+    }
+
+    if (mimeType.startsWith("image/")) {
       return encoded;
     }
 
@@ -61,7 +66,7 @@ export class AttachmentService {
 
     const mimeType = this.base64MimeType(encoded);
     const strippedData = encoded.replace(
-      new RegExp(`^data:${mimeType};base64,`),
+      new RegExp(`^data:${mimeType};base64,`, "i"),
       "",
     );
 
