@@ -98,6 +98,7 @@ describe("DatasetDetailDynamicComponent", () => {
                   element: "internalLink",
                   source: "sampleIds",
                   internalLinkLabel: "description",
+                  internalLinkTarget: "_self",
                   order: 1,
                 },
                 {
@@ -128,9 +129,9 @@ describe("DatasetDetailDynamicComponent", () => {
         expect(links.map((link) => link.title)).toEqual(labels);
         links.forEach((link) => link.click());
         expect(click.calls.allArgs()).toEqual([
-          ["proposalIds", "p1"],
-          ["sampleIds", "s1"],
-          ["instrumentIds", "i1"],
+          ["proposalIds", "p1", undefined],
+          ["sampleIds", "s1", "_self"],
+          ["instrumentIds", "i1", undefined],
         ]);
       });
     });
@@ -393,6 +394,18 @@ describe("DatasetDetailDynamicComponent", () => {
         "_blank",
         "noopener",
       );
+    });
+
+    it("should navigate in the current tab when the target is _self", () => {
+      component.onClickInternalLink(
+        InternalLinkType.PROPOSALS,
+        "proposal/1",
+        "_self",
+      );
+      expect(component["router"].navigateByUrl).toHaveBeenCalledOnceWith(
+        "/proposals/proposal%2F1",
+      );
+      expect(window.open).not.toHaveBeenCalled();
     });
 
     it("should show an error for an invalid link type", () => {

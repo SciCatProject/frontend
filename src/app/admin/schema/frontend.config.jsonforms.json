@@ -542,6 +542,13 @@
                         "description": "Related-document field to display (e.g. title for proposals, description for samples, name for instruments), or id (default) for the original ID. Falls back to the ID when unavailable.",
                         "default": "id"
                       },
+                      "internalLinkTarget": {
+                        "type": "string",
+                        "title": "Internal Link Target",
+                        "description": "where the link opens: _blank for a new tab, or _self to stay e the same one.",
+                        "enum": ["_blank", "_self"],
+                        "default": "_blank"
+                      },
                       "order": { "type": "number" }
                     },
                     "required": ["element", "source", "order"]
@@ -1146,6 +1153,17 @@
                           {
                             "type": "Control",
                             "scope": "#/properties/internalLinkLabel",
+                            "rule": {
+                              "effect": "SHOW",
+                              "condition": {
+                                "scope": "#/properties/element",
+                                "schema": { "const": "internalLink" }
+                              }
+                            }
+                          },
+                          {
+                            "type": "Control",
+                            "scope": "#/properties/internalLinkTarget",
                             "rule": {
                               "effect": "SHOW",
                               "condition": {

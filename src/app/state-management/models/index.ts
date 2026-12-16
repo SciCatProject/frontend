@@ -138,6 +138,7 @@ export interface Field {
   order: number;
   path?: string;
   internalLinkLabel?: string;
+  internalLinkTarget?: InternalLinkTarget;
 }
 
 // Type alias for allowed customization types
@@ -147,6 +148,8 @@ type CustomizationType =
   | "datasetJsonView"
   | "attachments"
   | "statusBanner";
+
+export type InternalLinkTarget = "_blank" | "_self";
 
 // Type alias for allowed field types
 type FieldType = "text" | "copy" | "linky" | "tag" | "date" | "internalLink";
