@@ -94,7 +94,11 @@
                               ) {
                                 <a
                                   (click)="
-                                    onClickInternalLink(field.source, item.id)
+                                    onClickInternalLink(
+                                      field.source,
+                                      item.id,
+                                      field.internalLinkTarget
+                                    )
                                   "
                                   [title]="item.label"
                                   [ngClass]="{ disabled: !item.id }"

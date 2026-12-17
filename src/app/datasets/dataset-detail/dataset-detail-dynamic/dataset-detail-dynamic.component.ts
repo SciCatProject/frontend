@@ -28,6 +28,7 @@ import { FormBuilder, FormGroup } from "@angular/forms";
 import {
   CustomizationItem,
   DatasetViewFieldType,
+  InternalLinkTarget,
   InternalLinkType,
   Message,
   MessageType,
@@ -371,7 +372,11 @@ export class DatasetDetailDynamicComponent implements OnInit, OnDestroy {
     }
   }
 
-  onClickInternalLink(internalLinkType: string, id: string): void {
+  onClickInternalLink(
+    internalLinkType: string,
+    id: string,
+    target: InternalLinkTarget = "_blank",
+  ): void {
     const encodedId = encodeURIComponent(id);
     let path: string;
 
@@ -391,6 +396,10 @@ export class DatasetDetailDynamicComponent implements OnInit, OnDestroy {
       default:
         this.snackBar.open("The URL is not valid", "Close", { duration: 2000 });
         return;
+    }
+    if (target === "_self") {
+      this.router.navigateByUrl(path);
+      return;
     }
     window.open(
       this.router.serializeUrl(this.router.parseUrl(path)),
