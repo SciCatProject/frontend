@@ -410,6 +410,7 @@ These are the actual built-in defaults (from `configurable-actions.defaults.ts`)
     "pids": "#DatasetsPid",
     "datasetList": "#DatasetsPidEmptyFilesMap",
     "lifecycles": "#DatasetsField[datasetlifecycle]",
+    "archiveViewMode": "#currentArchViewMode",
     "totalSize": "#DatasetsTotalSize"
   },
   "dialog": {
@@ -420,7 +421,7 @@ These are the actual built-in defaults (from `configurable-actions.defaults.ts`)
   "enabled": {
     "conditions": [
       { "condition": "#Length(@pids) > 0", "disabledTooltip": "Select one or more datasets to archive." },
-      { "condition": "@lifecycles.every((l) => l?.archivable === true && l?.retrievable === false)", "disabledTooltip": "Some of the selected datasets are not archivable." },
+      { "condition": "@archiveViewMode === '#currentArchViewMode' || @lifecycles.every((l) => l?.archivable === true && l?.retrievable === false)", "disabledTooltip": "Some of the selected datasets are not archivable." },
       { "condition": "@totalSize > 0", "disabledTooltip": "The selected datasets have a total size of 0 bytes, so there is nothing to archive." }
     ]
   }
@@ -449,6 +450,7 @@ These are the actual built-in defaults (from `configurable-actions.defaults.ts`)
     "pids": "#DatasetsPid",
     "datasetList": "#DatasetsPidEmptyFilesMap",
     "lifecycles": "#DatasetsField[datasetlifecycle]",
+    "archiveViewMode": "#currentArchViewMode",
     "totalPackedSize": "#DatasetsTotalPackedSize"
   },
   "dialog": {
@@ -467,7 +469,7 @@ These are the actual built-in defaults (from `configurable-actions.defaults.ts`)
   "enabled": {
     "conditions": [
       { "condition": "#Length(@pids) > 0", "disabledTooltip": "Select one or more datasets to retrieve." },
-      { "condition": "@lifecycles.every((l) => l?.retrievable === true && l?.archivable === false)", "disabledTooltip": "Some of the selected datasets are not retrievable." },
+      { "condition": "@archiveViewMode === '#currentArchViewMode' || @lifecycles.every((l) => l?.retrievable === true && l?.archivable === false)", "disabledTooltip": "Some of the selected datasets are not retrievable." },
       { "condition": "@totalPackedSize > 0", "disabledTooltip": "The selected datasets have a total packed size of 0 bytes, so there is no archived data to retrieve." }
     ]
   }
@@ -479,7 +481,8 @@ A few things worth noting if you adapt these:
 - The `option` field's `options` is left empty (`[]`) in a custom config on purpose if you rely on `retrieveDestinations`; only the *built-in default* Retrieve action gets it auto-populated by `applyDefaultBatchActions`. A custom `batchActions` entry must supply its own `options` (statically, or by referencing `retrieveDestinations` yourself if you re-add that wiring).
 - `#DatasetsPidEmptyFilesMap` already returns a JSON-stringified array, so it's interpolated as `{{ @datasetList }}` (no trailing `[]`) — using `{{ @datasetList[] }}` here would double-encode it.
 - **Archive is a plain confirmation dialog, not a data-collecting one.** `type: "dialog"` + `onSuccess: "xhr"` with `dialog.fields: []` (no fields at all) renders just the title/description and Cancel/Ok buttons — clicking Ok closes the dialog with a truthy (but empty) result, which is enough to trigger the `onSuccess` step; clicking Cancel closes with no result and nothing further happens. This is the pattern to reach for whenever you want a "are you sure?" prompt without asking the user for any input — compare to Retrieve, which uses the same `type`/`onSuccess` pair but adds a real `option` field to actually collect a value.
-- **Both actions are always visible, and are enabled based on the selected datasets only, not on the dataset list's current view.** Archive is enabled only when every selected dataset has `datasetlifecycle.archivable === true` and `datasetlifecycle.retrievable === false`; Retrieve is the mirror image. These are the same conditions as the "Archivable" and "Retrievable" archive view modes (see `DEFAULT_DATASET_VIEW_MODES` in `dataset-view-modes.defaults.ts`). `#DatasetsField[datasetlifecycle]` returns one lifecycle object per selected dataset, so `.every(...)` is false for a mixed selection and true for an empty one, which is why the `#Length(@pids) > 0` and size conditions are kept. Earlier versions hid the actions outside their matching view, which made them hard to find.
+- **Both actions are always visible. On the dataset list they are enabled based on the selected datasets, not on the current view.** Archive is enabled there only when every selected dataset has `datasetlifecycle.archivable === true` and `datasetlifecycle.retrievable === false`; Retrieve is the mirror image. These are the same conditions as the "Archivable" and "Retrievable" archive view modes (see `DEFAULT_DATASET_VIEW_MODES` in `dataset-view-modes.defaults.ts`). `#DatasetsField[datasetlifecycle]` returns one lifecycle object per selected dataset, so `.every(...)` is false for a mixed selection and true for an empty one, which is why the `#Length(@pids) > 0` and size conditions are kept. Earlier versions hid the actions outside their matching view, which made them hard to find.
+- **The cart skips the lifecycle check.** Its datasets are stored in `localStorage`, so their lifecycle may be outdated; only the selection and size conditions apply, and the backend should validate the lifecycle when the job is created. The cart doesn't provide `#currentArchViewMode`, so the selector resolves to its own text (not `undefined`), which is what `@archiveViewMode === '#currentArchViewMode'` detects.
 
 ## Batch actions: where cart datasets came from (`addedFrom`)
 
@@ -491,7 +494,7 @@ Every dataset in the cart records where it was added from, as `addedFrom`:
 
 `details` and `publishedData` are reserved, so don't use them as view `id`s.
 
-Actions read it with `#DatasetsField[addedFrom]`, one value per dataset. The built-in Archive/Retrieve actions don't use it, so the cart behaves as before. A deployment that wants the cart to give the same guarantee as the dataset list, where Archive is only enabled in the `archivable` view, can add the check to its own `batchActions`:
+Actions read it with `#DatasetsField[addedFrom]`, one value per dataset. The built-in Archive/Retrieve actions don't use it, so the cart behaves as before. A deployment that wants Archive enabled in the cart only for datasets added from the `archivable` view can add the check to its own `batchActions`:
 
 ```json
 "variables": {

@@ -2256,6 +2256,7 @@ describe("1000: ConfigurableActionComponent", () => {
       lifecycles: Record<string, boolean>[],
       extra: Partial<ActionItems> = {},
     ): ActionItems => ({
+      currentArchViewMode: "all",
       ...extra,
       datasets: lifecycles.map(
         (datasetlifecycle, i) =>
@@ -2328,16 +2329,19 @@ describe("1000: ConfigurableActionComponent", () => {
       );
     });
 
-    it("1407: in the cart (no view mode), Archive and Retrieve should depend on the lifecycle only", () => {
-      createComponent(archiveAction, itemsWith([archivable]));
+    it("1407: in the cart (no view mode), Archive and Retrieve should not depend on the lifecycle", () => {
+      const { datasets } = itemsWith([archivable, retrievable, inProgress]);
+
+      createComponent(archiveAction, { datasets });
       expect(component.disabled).toBeFalse();
 
-      createComponent(retrieveAction, itemsWith([retrievable]));
+      createComponent(retrieveAction, { datasets });
       expect(component.disabled).toBeFalse();
     });
 
     it("1404: datasets without a lifecycle should not enable Archive or Retrieve", () => {
       const items: ActionItems = {
+        currentArchViewMode: "all",
         datasets: [{ pid: "p", size: 1, packedSize: 1 } as ActionItemDataset],
       };
       createComponent(archiveAction, items);
@@ -2384,6 +2388,7 @@ describe("1000: ConfigurableActionComponent", () => {
       packedSize: number,
       datasetlifecycle: Record<string, boolean> = archivable,
     ): ActionItems => ({
+      currentArchViewMode: "all",
       datasets: [
         {
           pid: "pid-0",

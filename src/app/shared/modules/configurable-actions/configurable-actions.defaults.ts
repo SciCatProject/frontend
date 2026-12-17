@@ -15,13 +15,18 @@ import { ActionConfig } from "./configurable-action.interfaces";
  * retrieve dialog was built.
  */
 /**
- * Both actions are always visible and are enabled only when every selected
- * dataset is in the matching lifecycle state, using the same conditions as
- * the "archivable" and "retrievable" archive view modes (see
- * DEFAULT_DATASET_VIEW_MODES in dataset-view-modes.defaults.ts). They don't
+ * Both actions are always visible. On the dataset list they are enabled only
+ * when every selected dataset is in the matching lifecycle state, using the
+ * same conditions as the "archivable" and "retrievable" archive view modes
+ * (see DEFAULT_DATASET_VIEW_MODES in dataset-view-modes.defaults.ts). They don't
  * depend on the dataset list's current view: they used to be hidden outside
  * their matching view, so users had to know to switch view before the
  * buttons appeared.
+ *
+ * The cart (batch-view) skips the lifecycle check, because its datasets are
+ * stored in localStorage and their lifecycle may be outdated. It doesn't
+ * provide `#currentArchViewMode`, so there the selector resolves to its own
+ * text, which is what the conditions below match on.
  */
 export function buildDefaultBatchActions(
   retrieveDestinationOptions: DialogOptionData[],
@@ -49,6 +54,7 @@ export function buildDefaultBatchActions(
         pids: "#DatasetsPid",
         datasetList: "#DatasetsPidEmptyFilesMap",
         lifecycles: "#DatasetsField[datasetlifecycle]",
+        archiveViewMode: "#currentArchViewMode",
         totalSize: "#DatasetsTotalSize",
       },
       dialog: {
@@ -65,7 +71,7 @@ export function buildDefaultBatchActions(
           },
           {
             condition:
-              "@lifecycles.every((l) => l?.archivable === true && l?.retrievable === false)",
+              "@archiveViewMode === '#currentArchViewMode' || @lifecycles.every((l) => l?.archivable === true && l?.retrievable === false)",
             disabledTooltip:
               "Some of the selected datasets are not archivable.",
           },
@@ -98,6 +104,7 @@ export function buildDefaultBatchActions(
         pids: "#DatasetsPid",
         datasetList: "#DatasetsPidEmptyFilesMap",
         lifecycles: "#DatasetsField[datasetlifecycle]",
+        archiveViewMode: "#currentArchViewMode",
         totalPackedSize: "#DatasetsTotalPackedSize",
       },
       dialog: {
@@ -122,7 +129,7 @@ export function buildDefaultBatchActions(
           },
           {
             condition:
-              "@lifecycles.every((l) => l?.retrievable === true && l?.archivable === false)",
+              "@archiveViewMode === '#currentArchViewMode' || @lifecycles.every((l) => l?.retrievable === true && l?.archivable === false)",
             disabledTooltip:
               "Some of the selected datasets are not retrievable.",
           },
