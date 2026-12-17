@@ -1,7 +1,7 @@
 version: "3.4"
 services:
   reverse-proxy:
-    image: traefik:2.10
+    image: traefik:v3.6
     command: --api.insecure=true --providers.docker=true --entrypoints.web.address=:80
     ports:
       - 8080:80
@@ -42,12 +42,16 @@ services:
       mongodb:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/api/v3/health"]
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('node:http').get('http://127.0.0.1:3000/api/v3/health', res => { res.resume(); process.exitCode = res.statusCode === 200 ? 0 : 1; }).on('error', () => process.exit(1));"
       interval: 30s
       timeout: 10s
       retries: 5
     labels:
-      - "traefik.http.routers.backend.rule=PathPrefix(`/api/v3`, `/auth/msad`)"
+      - "traefik.http.routers.backend.rule=PathPrefix(`/api/v3`) || PathPrefix(`/auth/msad`)"
       - "traefik.http.routers.backend.entrypoints=web"
   frontend:
     build:
