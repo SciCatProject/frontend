@@ -635,6 +635,53 @@ describe("Datasets general", () => {
     });
   });
 
+  it("matches string and boolean metadata values in an equality condition", () => {
+    const fixtures = [
+      ["Cypress flag string true", "true"],
+      ["Cypress flag boolean true", true],
+      ["Cypress flag string false", "false"],
+      ["Cypress flag boolean false", false],
+    ];
+    fixtures.forEach(([datasetName, value]) => {
+      cy.createDataset({
+        datasetName,
+        scientificMetadata: { cypress_flag: { value, unit: "" } },
+      });
+    });
+
+    cy.visit("/datasets");
+    cy.finishedLoading();
+    cy.get('[data-cy="add-condition-button"]').click();
+    cy.get('input[name="lhs"]').type("cypress_flag");
+    cy.get("mat-dialog-container").find('button[type="submit"]').click();
+    cy.contains(
+      ".condition-panel mat-expansion-panel-header",
+      "cypress_flag",
+    ).click();
+    cy.get(".condition-panel mat-select").click();
+    cy.contains("mat-option", "is equal to").click();
+
+    ["false", "true"].forEach((literal) => {
+      cy.get(".condition-panel input[matInput]").first().clear().type(literal);
+      cy.get('[data-cy="filter-search-button"]').click();
+
+      cy.get(".dataset-table mat-row").should("have.length", 2);
+      cy.contains(
+        ".dataset-table mat-row",
+        `Cypress flag string ${literal}`,
+      ).should("exist");
+      cy.contains(
+        ".dataset-table mat-row",
+        `Cypress flag boolean ${literal}`,
+      ).should("exist");
+      cy.get(".dataset-table .mat-mdc-paginator-range-label")
+        .first()
+        .should("contain.text", "of 2");
+    });
+
+    cy.get('[data-cy="remove-condition-button"]').click();
+  });
+
   describe("Scientific notation in condition panel test", () => {
     beforeEach(() => {
       cy.createDataset({
