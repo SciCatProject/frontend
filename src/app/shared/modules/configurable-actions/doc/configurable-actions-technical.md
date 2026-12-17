@@ -79,6 +79,19 @@ Below are supported configuration properties, their types, and descriptions.
 - **Type:** `string`
 - **Description:** *Optional*. JS-style boolean expression for hiding the action.
 
+**Condition keywords available in `enabled`, `disabled` and `hidden`:**
+- `#userIsLoggedIn`: `true` if the user is logged in. Prefix with `!` to negate, e.g. `!#userIsLoggedIn` (also works for `#userIsAdmin`).
+- `#userIsAdmin`: `true` if the user is an admin.
+- `#datasetOwner`: `true` if the user belongs to a dataset's owner group.
+- `#publishedDataOwner`: `true` if a published-data record's `createdBy` matches the current user's `username`.
+- `#encodedDoi`: current published-data DOI encoded for use in a URL path segment.
+- `#PublishedData[n]Field[x]`: field `x` of published-data record `n` (zero-based), e.g. `#PublishedData[0]Field[status]`.
+
+See the [published-data action guide](../../../../../../docs/user/published_data_actions.md) for compatibility defaults and a registration-confirmation example.
+- `#isPublished` / `#!isPublished`: publication state of the current dataset.
+- `#Length(@variable)`: number of elements in a variable.
+- `#MaxDownloadableSize(@variable)`: `true` if the value is within the `maxDirectDownloadSize` limit.
+
 ### 15. `authorization`
 - **Type:** `string[]`
 - **Description:** List of expressions; action is available only if these pass (e.g. `["#datasetOwner && !@isPublished"]`).

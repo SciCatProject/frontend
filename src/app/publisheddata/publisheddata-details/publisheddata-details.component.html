@@ -1,3 +1,10 @@
+@if (transition.phase === "unknown") {
+  <div role="alert" data-cy="publication-outcome-unknown">
+    The publication outcome is unknown. Refresh the record before trying another
+    transition.
+    <button mat-button (click)="refreshPublication()">Refresh record</button>
+  </div>
+}
 @if (!publishedData) {
   @if ((loading$ | async) === false) {
     <error-page
@@ -8,6 +15,22 @@
     </error-page>
   }
 } @else {
+  @if (
+    appConfig.publishedDataActionsEnabled &&
+    appConfig.publishedDataActions?.length
+  ) {
+    <div
+      class="published-data-action-row"
+      data-cy="published-data-configurable-actions"
+    >
+      <configurable-actions
+        [actionsConfig]="appConfig.publishedDataActions"
+        [actionItems]="actionItems"
+        [buttonsStyle]="actionButtonsStyle"
+        (actionFinished)="onActionFinished($event)"
+      ></configurable-actions>
+    </div>
+  }
   <div fxLayout="row" fxLayout.xs="column">
     <div fxFlex="80">
       <mat-card>
@@ -46,6 +69,7 @@
               <button
                 mat-raised-button
                 color="primary"
+                [disabled]="transition.busy"
                 (click)="onAmendClick(publishedData.doi)"
                 data-cy="amendButton"
               >
@@ -56,6 +80,7 @@
               <button
                 mat-raised-button
                 color="primary"
+                [disabled]="transition.busy"
                 (click)="onRegisterClick(publishedData.doi)"
                 data-cy="registerButton"
               >
@@ -66,6 +91,7 @@
               <button
                 mat-raised-button
                 color="primary"
+                [disabled]="transition.busy"
                 (click)="onPublishClick(publishedData.doi)"
                 data-cy="publishButton"
               >

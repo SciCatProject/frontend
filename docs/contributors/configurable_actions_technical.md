@@ -17,6 +17,9 @@ Configurable actions can:
 - Change the publication status of datasets
 - Redirect users to custom links
 
+For published-data controls, upgrade defaults, DOI encoding, and confirmation
+examples, see [Published-data actions](../user/published_data_actions.md).
+
 ## Concepts
 
 ### 1. Action Object
@@ -147,6 +150,7 @@ This section list all the default values and operators that are available when c
 | #Length( @variable ) | integer | The number of elements in the specified variable |
 | #datasetOwner | boolean | True if the user is part of the owner group of the dataset(s) |
 | #userIsAdmin | boolean | True if the user is an admin |
+| #userIsLoggedIn | boolean | True if the user is logged in (negate with a leading `!`, e.g. `!#userIsLoggedIn`) |
 | #uuid | string | A v4 uuid generated on the fly |
 | @variable | any | replace the string with the valu eof the variable defined in the action variable |
 
