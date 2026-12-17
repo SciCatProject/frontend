@@ -1,4 +1,4 @@
-# Datafiles Actions documentation
+# Configurable Actions documentation
 
 Datafiles actions are configurable actions specific to all or selected datafiles. They are shown as button in the "Datafiles" tab under the individual dataset page.
 The button can be configured with text or icon or both.
