@@ -314,7 +314,7 @@
       "payload": "{\"status\": \"private\"}",
       "enabled": "(#publishedDataOwner || #userIsAdmin) && @status === 'public'",
       "authorization": [],
-      "hidden": "!#userIsLoggedIn",
+      "hidden": "!#userIsLoggedIn || @status !== 'public'",
       "variables": {
         "baseUrl": "#apiBaseUrl",
         "encodedDoi": "#encodedDoi",
@@ -335,7 +335,7 @@
       "method": "POST",
       "url": "{{ @baseUrl }}/api/v4/publisheddata/{{ @encodedDoi }}/publish",
       "authorization": [],
-      "hidden": "!#userIsLoggedIn",
+      "hidden": "!#userIsLoggedIn || @status !== 'private'",
       "variables": {
         "baseUrl": "#apiBaseUrl",
         "encodedDoi": "#encodedDoi",
@@ -357,7 +357,7 @@
       "method": "POST",
       "url": "{{ @baseUrl }}/api/v4/publisheddata/{{ @encodedDoi }}/register",
       "authorization": [],
-      "hidden": "!#userIsLoggedIn",
+      "hidden": "!#userIsLoggedIn || @status !== 'public'",
       "onSuccess": "xhr",
       "dialog": {
         "title": "Register published data",
@@ -385,7 +385,7 @@
       "method": "POST",
       "url": "{{ @baseUrl }}/api/v4/publisheddata/{{ @encodedDoi }}/amend",
       "authorization": [],
-      "hidden": "!#userIsLoggedIn",
+      "hidden": "!#userIsLoggedIn || @status !== 'registered'",
       "variables": {
         "baseUrl": "#apiBaseUrl",
         "encodedDoi": "#encodedDoi",
