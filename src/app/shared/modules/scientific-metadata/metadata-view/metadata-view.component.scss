@@ -1,5 +1,5 @@
 .metadataTable {
-  height: 100%;
+  height: calc(100% + 16px);
   margin-left: -16px;
   margin-right: -16px;
   margin-top: -16px;
@@ -18,6 +18,11 @@
 
   &-header {
     font-weight: bold;
+  }
+
+  // keep the menu button visible
+  ::ng-deep .mat-column-table-menu {
+    min-width: 42px;
   }
 }
 
@@ -46,6 +51,12 @@
   }
 
   ::ng-deep mat-header-row.header::before {
+    content: "";
+    flex: 0 0 42px;
+  }
+
+  // same room as the header's menu button, so both rows size columns alike
+  ::ng-deep mat-row.table-row::after {
     content: "";
     flex: 0 0 42px;
   }

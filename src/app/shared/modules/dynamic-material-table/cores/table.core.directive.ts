@@ -298,14 +298,25 @@ export class TableCoreDirective<T extends TableRow> {
       f.sort = getObjectProp("sort", "client-side", settingField, f);
       f.sticky = getObjectProp("sticky", "none", settingField, f);
       f.width = getObjectProp("width", this.defaultWidth, settingField, f);
-      const unit = f.widthUnit || "px";
-      const style =
-        unit === "px" ? f.width + "px" : `calc( ${f.widthPercentage}% )`;
-      if (f.width) {
+      if (String(f.width).endsWith("%")) {
+        f.style = {
+          ...f.style,
+          width: "0",
+          flex: `0 1 ${f.width}`,
+          "min-width": `${f.minWidth ?? 0}px`,
+        };
+      } else if (f.width) {
+        const style = parseFloat(String(f.width)) + "px";
         f.style = {
           ...f.style,
           "max-width": style,
           "min-width": style,
+        };
+      } else if (f.minWidth) {
+        f.style = {
+          ...f.style,
+          width: "0",
+          "min-width": f.minWidth + "px",
         };
       }
     });

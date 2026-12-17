@@ -46,10 +46,11 @@ export interface AbstractField {
   path?: string;
   userAdded?: boolean;
   type?: FieldType /* Type of data in the field */;
-  minWidth?: number /* min width of column */;
-  width?: number /* width of column */;
-  widthPercentage?: number;
-  widthUnit?: "px" | "%" /* width unit */;
+  minWidth?: number /* min width of column in px */;
+  width?:
+    | number
+    | `${number}px`
+    | `${number}%` /* width of column in px or percentage*/;
   style?: any /* private property used only in html */;
   header?: string /* The title of the column */;
   tooltip?: string /* The tooltip of the column */;

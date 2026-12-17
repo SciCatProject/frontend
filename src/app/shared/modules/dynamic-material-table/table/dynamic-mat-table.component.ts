@@ -395,18 +395,10 @@ export class DynamicMatTableComponent<T extends TableRow>
           );
           i = visibleColumns[visibleColumns.length - 1].index;
         }
-        const unit = this.columns[i].widthUnit || "px";
-        let style = "";
         if (this.columns[i].minWidth) {
-          data.w = Math.min(this.columns[i].minWidth, data.w);
+          data.w = Math.max(this.columns[i].minWidth, data.w);
         }
-        if (unit === "px") {
-          style = data.w + "px";
-        } else if (unit === "%") {
-          const widthChanges =
-            (this.tableSetting.columnSetting[i].width ?? 0) - data.w;
-          style = `calc( ${this.columns[i].widthPercentage}% + ${widthChanges}px)`;
-        }
+        const style = data.w + "px";
         this.columns[i].style = {
           ...this.columns[i].style,
           "max-width": style,

@@ -62,6 +62,49 @@ describe("DynamicMatTableComponent", () => {
     );
   });
 
+  describe("column width", () => {
+    const styleOf = (field: Partial<TableField<any>>) => {
+      component.columns = [{ name: "value", ...field }];
+      return component.columns[0].style;
+    };
+
+    it("uses a fixed width for pixel columns", () => {
+      const expected = { "max-width": "250px", "min-width": "250px" };
+
+      expect(styleOf({ width: 250 })).toEqual(expected);
+      expect(styleOf({ width: "250px" })).toEqual(expected);
+    });
+
+    it("uses a percentage that never goes below minWidth", () => {
+      expect(styleOf({ width: "40%", minWidth: 200 })).toEqual({
+        width: "0",
+        flex: "0 1 40%",
+        "min-width": "200px",
+      });
+    });
+
+    it("lets a column with only minWidth take the remaining space", () => {
+      expect(styleOf({ minWidth: 100 })).toEqual({
+        width: "0",
+        "min-width": "100px",
+      });
+    });
+
+    it("keeps a resized percentage column at its dragged width", () => {
+      styleOf({ width: "40%" });
+      component.setting.columnSetting[0].width = 333;
+
+      expect(styleOf({ width: "40%" })).toEqual({
+        "max-width": "333px",
+        "min-width": "333px",
+      });
+    });
+
+    it("leaves a column without any width untouched", () => {
+      expect(styleOf({})).toBeUndefined();
+    });
+  });
+
   it("pins the hover card and stops click propagation", () => {
     const event = jasmine.createSpyObj<MouseEvent>("event", [
       "stopPropagation",
