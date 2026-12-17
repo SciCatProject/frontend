@@ -41,6 +41,8 @@ describe("DetailsDashboardComponent", () => {
 
   const getConfig = () => ({
     editMetadataEnabled: true,
+    datasetActionsEnabled: true,
+    datasetActions: [],
   });
 
   beforeEach(waitForAsync(() => {
@@ -90,6 +92,37 @@ describe("DetailsDashboardComponent", () => {
 
   it("should create", () => {
     expect(component).toBeTruthy();
+  });
+
+  it("should initialize empty action items", () => {
+    expect(component.actionItems).toEqual({ datasets: [], instruments: [] });
+  });
+
+  it("should render dataset actions above the tabs when enabled", () => {
+    component.dataset = { pid: "dataset-id" } as never;
+    component.actionItems.datasets = [component.dataset as never];
+    fixture.detectChanges();
+
+    const actions = fixture.nativeElement.querySelector("configurable-actions");
+    const tabs = fixture.nativeElement.querySelector(
+      'nav[data-cy="dataset-dashboard-tabs"]',
+    );
+    expect(actions).toBeTruthy();
+    expect(tabs).toBeTruthy();
+    // the actions row must come before the tab navigation bar
+    expect(
+      actions.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("should not render dataset actions when disabled", () => {
+    component.appConfig.datasetActionsEnabled = false;
+    component.dataset = { pid: "dataset-id" } as never;
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector("configurable-actions"),
+    ).toBeNull();
   });
 
   it("should include attachments for Details by default", () => {

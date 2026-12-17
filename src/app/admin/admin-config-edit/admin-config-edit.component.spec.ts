@@ -100,6 +100,7 @@ describe("AdminConfigEditComponent internal link labels", () => {
 describe("AdminConfigEditComponent datafiles action conditions", () => {
   let fixture: ComponentFixture<AdminConfigEditComponent>;
   let store: MockStore;
+  let group: GroupLayout;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -130,14 +131,18 @@ describe("AdminConfigEditComponent datafiles action conditions", () => {
     }).compileComponents();
     store = TestBed.inject(MockStore);
     fixture = TestBed.createComponent(AdminConfigEditComponent);
-    const group = (fixture.componentInstance.uiSchema as Layout).elements.find(
-      (element) => (element as GroupLayout).label === "Datafiles Actions",
+    group = (fixture.componentInstance.uiSchema as Layout).elements.find(
+      (element) => (element as GroupLayout).label === "Configurable Actions",
     ) as GroupLayout;
+    const datafilesActionsControl = group.elements.find(
+      (element) =>
+        (element as ControlElement).scope === "#/properties/datafilesActions",
+    ) as ControlElement;
     const control: ControlElement = {
       type: "Control",
       scope: "#/properties/datafilesActions",
       // the action's detail form for every action, without the master list
-      options: { detail: group.elements[0].options?.detail },
+      options: { detail: datafilesActionsControl.options?.detail },
     };
     const uiSchema: Layout = { type: "VerticalLayout", elements: [control] };
     fixture.componentInstance.uiSchema = uiSchema;
@@ -172,5 +177,27 @@ describe("AdminConfigEditComponent datafiles action conditions", () => {
       conditions: [{ condition: "#Length(@files) > 1" }],
     });
     expect(action.config.datafilesActions[0].disabled).toBeUndefined();
+  });
+
+  it("should expose all three action groups in the Configurable Actions group", async () => {
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const scopes = group.elements.map(
+      (element) => (element as ControlElement).scope,
+    );
+    expect(scopes).toContain("#/properties/datafilesActionsEnabled");
+    expect(scopes).toContain("#/properties/datafilesActions");
+    expect(scopes).toContain("#/properties/datasetDetailsActionsEnabled");
+    expect(scopes).toContain("#/properties/datasetDetailsActions");
+    expect(scopes).toContain("#/properties/datasetActionsEnabled");
+    expect(scopes).toContain("#/properties/datasetActions");
+
+    const datasetActionsControl = group.elements.find(
+      (element) =>
+        (element as ControlElement).scope === "#/properties/datasetActions",
+    ) as ControlElement;
+    expect(datasetActionsControl.options?.detail).toBeTruthy();
   });
 });

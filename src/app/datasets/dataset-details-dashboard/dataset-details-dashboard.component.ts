@@ -41,6 +41,10 @@ import {
 } from "app-config.service";
 
 import { CurrentDataset } from "state-management/state/datasets.store";
+import {
+  ActionItemDataset,
+  ActionItems,
+} from "shared/modules/configurable-actions/configurable-action.interfaces";
 
 export interface FileObject {
   pid: string;
@@ -190,6 +194,12 @@ export class DatasetDetailsDashboardComponent
   appConfig = this.appConfigService.getConfig();
 
   dataset: CurrentDataset | undefined;
+
+  actionItems: ActionItems = {
+    datasets: [],
+    instruments: [],
+  };
+
   navLinks: {
     location: string;
     label: string;
@@ -286,6 +296,8 @@ export class DatasetDetailsDashboardComponent
         .pipe(filter(([dataset]) => !!dataset))
         .subscribe(([dataset, groups, isAdmin, isLoggedIn]) => {
           this.dataset = dataset;
+          this.actionItems.datasets = <ActionItemDataset[]>[dataset];
+          this.actionItems.instruments = dataset.instruments ?? [];
 
           const isInOwnerGroup =
             groups.indexOf(this.dataset.ownerGroup) !== -1 || isAdmin;

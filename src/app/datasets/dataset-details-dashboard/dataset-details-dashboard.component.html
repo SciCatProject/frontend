@@ -14,6 +14,14 @@
       </button>
     </div>
   }
+  @if (appConfig.datasetActionsEnabled) {
+    <div fxLayout="row" fxLayoutAlign="end center" class="dataset-actions-row">
+      <configurable-actions
+        [actionsConfig]="appConfig.datasetActions"
+        [actionItems]="actionItems"
+      ></configurable-actions>
+    </div>
+  }
   <nav data-cy="dataset-dashboard-tabs" mat-tab-nav-bar [tabPanel]="tabPanel">
     @for (link of navLinks; track link) {
       <a
