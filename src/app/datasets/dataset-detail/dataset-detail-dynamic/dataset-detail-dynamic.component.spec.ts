@@ -1,4 +1,5 @@
 import { LinkyPipe } from "ngx-linky";
+import { DatePipe } from "@angular/common";
 import { NO_ERRORS_SCHEMA } from "@angular/core";
 import { ComponentFixture, TestBed, waitForAsync } from "@angular/core/testing";
 import { SharedScicatFrontendModule } from "shared/shared.module";
@@ -6,8 +7,20 @@ import { SharedScicatFrontendModule } from "shared/shared.module";
 import { Store, StoreModule } from "@ngrx/store";
 
 import { ActivatedRoute, Router } from "@angular/router";
-import { MockActivatedRoute } from "shared/MockStubs";
+import { By } from "@angular/platform-browser";
+import { MatDialogRef } from "@angular/material/dialog";
+import {
+  MockActivatedRoute,
+  MockAuthService,
+  MockMatDialogRef,
+  MockUserApi,
+} from "shared/MockStubs";
 import { AppConfigService } from "app-config.service";
+import {
+  Configuration as ApiConfiguration,
+  UsersService,
+} from "@scicatproject/scicat-sdk-ts-angular";
+import { AuthService } from "shared/services/auth/auth.service";
 
 import { DatasetDetailDynamicComponent } from "./dataset-detail-dynamic.component";
 import { InternalLinkType } from "state-management/models";
@@ -34,6 +47,7 @@ describe("DatasetDetailDynamicComponent", () => {
       imports: [SharedScicatFrontendModule, StoreModule.forRoot({})],
       providers: [
         { provide: TranslateService, useValue: { instant: (k: string) => k } },
+        DatePipe,
       ],
       declarations: [DatasetDetailDynamicComponent, LinkyPipe],
     });
@@ -43,6 +57,10 @@ describe("DatasetDetailDynamicComponent", () => {
           { provide: Router, useValue: router },
           { provide: AppConfigService, useValue: { getConfig } },
           { provide: ActivatedRoute, useClass: MockActivatedRoute },
+          { provide: UsersService, useClass: MockUserApi },
+          { provide: AuthService, useValue: new MockAuthService() },
+          { provide: MatDialogRef, useClass: MockMatDialogRef },
+          { provide: ApiConfiguration, useValue: { basePath: "" } },
         ],
       },
     });
@@ -58,6 +76,57 @@ describe("DatasetDetailDynamicComponent", () => {
 
   it("should create", () => {
     expect(component).toBeTruthy();
+  });
+
+  describe("dataset details actions", () => {
+    const datasetDetailsActions = [
+      {
+        id: "test-action",
+        order: 1,
+        label: "Test Action",
+        url: "https://example.com/action",
+        authorization: [],
+      },
+    ];
+
+    const renderWithConfig = (config: Record<string, unknown>) => {
+      Object.assign(component.appConfig, config);
+      component.dataset$ = of({ pid: "dataset-id" } as any);
+      component.userGroups$ = of([]);
+      spyOn(TestBed.inject(Store), "select").and.returnValue(of(null));
+      fixture.detectChanges();
+    };
+
+    it("should render the configured datasetDetailsActions when datasetDetailsActionsEnabled is true", () => {
+      renderWithConfig({
+        datasetDetailsActionsEnabled: true,
+        datasetDetailsActions,
+      });
+      const actions = fixture.debugElement.query(
+        By.css("configurable-actions"),
+      );
+      expect(actions).toBeTruthy();
+      expect(actions.componentInstance.actionsConfig).toBe(
+        datasetDetailsActions,
+      );
+    });
+
+    it("should not render actions when datasetDetailsActionsEnabled is false", () => {
+      renderWithConfig({
+        datasetDetailsActionsEnabled: false,
+        datasetDetailsActions,
+      });
+      expect(
+        fixture.nativeElement.querySelector("configurable-actions"),
+      ).toBeNull();
+    });
+
+    it("should not render actions when the keys are missing from the config", () => {
+      renderWithConfig({});
+      expect(
+        fixture.nativeElement.querySelector("configurable-actions"),
+      ).toBeNull();
+    });
   });
 
   describe("rendered internal link labels", () => {
