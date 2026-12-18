@@ -2,7 +2,7 @@ import {
   Settings,
   Message,
   TableColumn,
-  ScientificCondition,
+  FilterCondition,
   FacetCount,
 } from "../models";
 import { AccessTokenInterface } from "shared/services/auth/auth.service";
@@ -23,8 +23,8 @@ export interface FilterConfig {
 }
 
 export interface ConditionConfig {
-  condition: ScientificCondition;
-  enabled: boolean;
+  condition: FilterCondition;
+  enabled?: boolean;
 }
 
 // NOTE It IS ok to make up a state of other sub states

@@ -209,7 +209,7 @@ export enum JobViewMode {
   allJobs = "all jobs",
 }
 
-type ScientificConditionRelation =
+export type FilterConditionRelation =
   | "EQUAL_TO_NUMERIC"
   | "EQUAL_TO_STRING"
   | "GREATER_THAN"
@@ -217,15 +217,32 @@ type ScientificConditionRelation =
   | "GREATER_THAN_OR_EQUAL"
   | "LESS_THAN_OR_EQUAL"
   | "RANGE"
-  | "EQUAL_TO";
+  | "EQUAL_TO"
+  | "IN"
+  | "CONTAINS";
 
-export interface ScientificCondition {
+export type ConditionSource = "scientificMetadata" | "dataset";
+
+export interface FilterCondition {
   lhs: string;
-  relation: ScientificConditionRelation;
+  relation: FilterConditionRelation;
   rhs: string | number | (string | number)[];
   unit: string;
   unitsOptions?: string[];
   human_name?: string;
+  source?: ConditionSource;
+  exclude?: boolean;
+  /** Default: dates for dataset fields, numbers for metadata. */
+  rangeType?: RangeType;
+}
+
+export type RangeType = "date" | "number";
+
+export type ScientificCondition = FilterCondition;
+
+export interface MetadataKey {
+  key: string;
+  humanReadableName?: string;
 }
 
 export interface GenericFilters {
@@ -243,14 +260,14 @@ export interface DatasetFilters extends GenericFilters {
   creationLocation: string[];
   keywords: string[];
   mode: Record<string, unknown>;
-  scientific: ScientificCondition[];
+  scientific: FilterCondition[];
   isPublished: boolean | "";
   pid: string | { $regex: string };
 }
 
 export interface SampleFilters extends GenericFilters {
   text: string;
-  characteristics: ScientificCondition[];
+  characteristics: FilterCondition[];
 }
 
 export interface LogbookFilters extends GenericFilters {
