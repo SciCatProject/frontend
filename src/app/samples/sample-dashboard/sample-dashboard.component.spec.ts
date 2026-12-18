@@ -15,6 +15,7 @@ import {
   sortByColumnAction,
   setCharacteristicsFilterAction,
   fetchSamplesCountAction,
+  fetchSamplesAction,
   prefillFiltersAction,
 } from "state-management/actions/samples.actions";
 import { selectSamplesSearchQuery } from "state-management/selectors/samples.selectors";
@@ -177,6 +178,61 @@ describe("SampleDashboardComponent", () => {
       expect(dispatchSpy).toHaveBeenCalledOnceWith(
         setCharacteristicsFilterAction({ characteristics: [pressure] }),
       );
+    });
+  });
+
+  describe("text search of the table", () => {
+    const toFirstPage = changePageAction({ page: 0, limit: 25 });
+    const searchText = (text: string) => setTextFilterAction({ text });
+    const dispatched = () => dispatchSpy.calls.allArgs().map(([a]) => a);
+
+    beforeEach(() => {
+      component.vm$ = of({
+        samples: [],
+        textFilter: "beam",
+        filters: { skip: 25, limit: 25 },
+      }) as never;
+      spyOn(store, "select").and.returnValue(of(null));
+      dispatchSpy = spyOn(store, "dispatch");
+      component.ngOnInit();
+      dispatchSpy.calls.reset();
+    });
+
+    it("should show the searched text in the box", () => {
+      expect(component.globalTextSearch).toBe("beam");
+    });
+
+    it("should search the text once it is applied, from the first page", () => {
+      component.globalTextSearch = "neutron";
+      expect(dispatchSpy).not.toHaveBeenCalled();
+
+      component.onTextSearchApply();
+
+      expect(dispatched()).toEqual([searchText("neutron"), toFirstPage]);
+    });
+
+    it("should only search again when the text is the same", () => {
+      component.onTextSearchApply();
+
+      expect(dispatched()).toEqual([fetchSamplesAction()]);
+    });
+
+    it("should remove the text with its chip", () => {
+      component.onTextRemove();
+
+      expect(dispatched()).toEqual([searchText(""), toFirstPage]);
+    });
+
+    it("should apply the filters with the typed text, from the first page", () => {
+      component.globalTextSearch = "neutron";
+
+      component.onFiltersApplied([temperature]);
+
+      expect(dispatched()).toContain(
+        setCharacteristicsFilterAction({ characteristics: [temperature] }),
+      );
+      expect(dispatched()).toContain(searchText("neutron"));
+      expect(dispatched().at(-1)).toEqual(toFirstPage);
     });
   });
 

@@ -66,6 +66,9 @@ import { SharedConditionComponent } from "shared/modules/shared-condition/shared
 })
 export class SampleDashboardComponent implements OnInit, OnDestroy {
   private lastCountQuery: string | null = null;
+  private appliedText = "";
+
+  globalTextSearch = "";
 
   vm$ = this.store.select(selectSampleDashboardPageViewModel);
 
@@ -175,6 +178,14 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
       );
   }
 
+  private goToFirstPage() {
+    this.vm$
+      .pipe(take(1))
+      .subscribe(({ filters: { limit } }) =>
+        this.store.dispatch(changePageAction({ page: 0, limit })),
+      );
+  }
+
   private withoutSavedFilters(
     filters: Partial<SampleFilters>,
   ): Partial<SampleFilters> {
@@ -209,6 +220,15 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
           this.initTable(tableSettingsConfig, paginationConfig);
         }
       }),
+    );
+
+    this.subscriptions.push(
+      this.vm$
+        .pipe(
+          map(({ textFilter }) => textFilter),
+          distinctUntilChanged(),
+        )
+        .subscribe((text) => (this.globalTextSearch = this.appliedText = text)),
     );
 
     this.subscriptions.push(
@@ -330,7 +350,28 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
     this.store.dispatch(fetchSamplesAction());
   }
 
+  onTextSearchApply() {
+    if (this.globalTextSearch === this.appliedText) {
+      this.store.dispatch(fetchSamplesAction());
+      return;
+    }
+    this.store.dispatch(setTextFilterAction({ text: this.globalTextSearch }));
+    this.goToFirstPage();
+  }
+
+  onTextRemove() {
+    this.globalTextSearch = "";
+    this.onTextSearchApply();
+  }
+
+  onFiltersApplied(characteristics: FilterCondition[]) {
+    this.onConditionsApplied(characteristics);
+    this.onTextSearchApply();
+    this.goToFirstPage();
+  }
+
   reset() {
+    this.globalTextSearch = "";
     this.store.dispatch(setTextFilterAction({ text: "" }));
     if (this.advancedSearchButton) {
       this.advancedSearchButton.clearFilters();

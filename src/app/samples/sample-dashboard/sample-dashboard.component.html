@@ -89,8 +89,9 @@
         [pagination]="pagination"
         [rowSelectionMode]="rowSelectionMode"
         [showGlobalTextSearch]="showGlobalTextSearch"
-        [globalTextSearch]="vm.textFilter"
-        (globalTextSearchChange)="onTextSearchChange($event)"
+        [globalTextSearch]="globalTextSearch"
+        (globalTextSearchChange)="globalTextSearch = $event"
+        (globalTextSearchApply)="onTextSearchApply()"
         [globalTextSearchPlaceholder]="'Type anything to search...'"
         (paginationChange)="onPaginationChange($event)"
         (onRowEvent)="onRowClick($event)"
@@ -105,7 +106,7 @@
             scope="sample"
             [keySource]="keySource"
             [unitsEnabled]="appConfig.scienceSearchUnitsEnabled"
-            (conditionsApplied)="onConditionsApplied($event)"
+            (conditionsApplied)="onFiltersApplied($event)"
           ></advanced-search-button>
         }
         @if (showGlobalTextSearch) {
@@ -113,7 +114,7 @@
             table-toolbar
             [configs]="conditionConfigs$ | async"
             [appliedText]="vm.textFilter"
-            (textRemove)="onTextSearchChange('')"
+            (textRemove)="onTextRemove()"
             (filterSelect)="advancedSearchButton.openFilter($event)"
             (filterRemove)="advancedSearchButton.removeFilter($event)"
             (clearAll)="reset()"
