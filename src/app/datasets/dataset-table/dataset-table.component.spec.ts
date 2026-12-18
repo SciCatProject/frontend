@@ -153,6 +153,16 @@ describe("DatasetTableComponent", () => {
   });
 
   describe("advanced search", () => {
+    it("should search the metadata keys of datasets", () => {
+      const { search } = fixture.debugElement.injector.get(
+        MetadataKeySearchService,
+      ) as jasmine.SpyObj<MetadataKeySearchService>;
+
+      component.keySource("temp", 20, 10);
+
+      expect(search).toHaveBeenCalledOnceWith("Dataset", "temp", 20, 10);
+    });
+
     const render = (advancedSearchEnabled?: boolean) => {
       appConfigService.getConfig.and.returnValue({
         datasetPageSizeOptions: [5, 10, 25, 100],

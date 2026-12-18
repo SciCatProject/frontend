@@ -193,7 +193,7 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
     metadataKeySearch: MetadataKeySearchService,
   ) {
     this.keySource = (term, skip, limit) =>
-      metadataKeySearch.search(term, skip, limit);
+      metadataKeySearch.search("Dataset", term, skip, limit);
   }
 
   private decorateColumns(columns: TableField<any>[] = []): TableField<any>[] {
