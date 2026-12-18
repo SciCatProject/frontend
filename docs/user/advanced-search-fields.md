@@ -113,7 +113,7 @@ Metadata fields are rows of the dialog only. They are not listed in the field li
 A field with a `value` is applied when the datasets page loads, and shows as a chip above the table, as if the user had applied it. This happens for a user who has no saved filters of their own:
 
 - a visitor who is not logged in, on every visit
-- a logged-in user, until they apply or clear filters themselves. From then on their own filters are used, also when they cleared them all.
+- a logged-in user, until they apply or clear filters themselves. From then on their own filters are used, also when they cleared them all. This includes users who cleared the old condition filter before the Advanced search was turned on.
 
 Fields without a value are not filters. They are empty rows in the dialog, they don't show as chips, and they are kept when the user applies the dialog. Once a dataset field is taken out of the configuration, its empty row is gone too, also for users who saved it.
 
