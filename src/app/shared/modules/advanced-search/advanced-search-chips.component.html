@@ -1,5 +1,5 @@
 @let active = getActive(configs ?? []);
-@if (active.length) {
+@if (active.length || appliedText) {
   <section
     class="applied-filters"
     aria-label="Applied filters"

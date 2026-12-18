@@ -144,11 +144,13 @@ describe("AdvancedSearchChipsComponent", () => {
     expect(find("[data-cy=text-chip]")).toBeNull();
   });
 
-  it("should show no bar for the text alone", () => {
+  it("should show the text search also without other filters", () => {
     component.appliedText = "beam";
     render([]);
 
-    expect(find("[data-cy=condition-applied]")).toBeNull();
+    expect(find("[data-cy=text-chip]").textContent).toContain("“beam”");
+    expect(find("[data-cy=condition-chip]")).toBeNull();
+    expect(find("[data-cy=condition-chips-clear]")).not.toBeNull();
   });
 
   it("should tell when the text chip is removed", () => {
