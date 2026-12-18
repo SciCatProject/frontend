@@ -174,3 +174,81 @@ describe("AdminConfigEditComponent datafiles action conditions", () => {
     expect(action.config.datafilesActions[0].disabled).toBeUndefined();
   });
 });
+
+describe("AdminConfigEditComponent advanced search values", () => {
+  let fixture: ComponentFixture<AdminConfigEditComponent>;
+  let store: MockStore;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [AdminConfigEditComponent],
+      imports: [SharedScicatFrontendModule, NoopAnimationsModule],
+      providers: [
+        provideMockStore({
+          selectors: [
+            {
+              selector: selectConfig,
+              value: {
+                data: {
+                  labelsLocalization: { dataset: {}, proposal: {} },
+                  advancedSearchFields: {
+                    datasets: [
+                      {
+                        key: "keywords",
+                        relation: "IN",
+                        value: ["neutron, polarised", "beam"],
+                      },
+                      {
+                        key: "scientificMetadata.speed",
+                        relation: "GREATER_THAN",
+                        value: ["5"],
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          ],
+        }),
+      ],
+    }).compileComponents();
+    store = TestBed.inject(MockStore);
+    fixture = TestBed.createComponent(AdminConfigEditComponent);
+    const control: ControlElement = {
+      type: "Control",
+      scope: "#/properties/advancedSearchFields",
+    };
+    const uiSchema: Layout = { type: "VerticalLayout", elements: [control] };
+    fixture.componentInstance.uiSchema = uiSchema;
+  });
+
+  afterEach(() => fixture.destroy());
+
+  it("should edit the value as a list, also with a comma in a value", async () => {
+    const settle = async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    fixture.autoDetectChanges();
+    await settle();
+    const inputs = Array.from(
+      fixture.nativeElement.querySelectorAll("input"),
+    ) as HTMLInputElement[];
+    const input = inputs.find(({ value }) => value === "beam");
+    input.value = "test";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await settle();
+
+    expect(fixture.nativeElement.querySelector("mat-error")).toBeNull();
+    const dispatch = spyOn(store, "dispatch");
+    fixture.componentInstance.save();
+    const action = dispatch.calls.mostRecent().args[0] as unknown as ReturnType<
+      typeof updateConfiguration
+    >;
+
+    expect(
+      action.config.advancedSearchFields.datasets.map(({ value }) => value),
+    ).toEqual([["neutron, polarised", "test"], ["5"]]);
+  });
+});

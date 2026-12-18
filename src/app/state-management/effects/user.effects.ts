@@ -42,7 +42,10 @@ import {
   setDatasetsLimitFilterAction,
   setScientificConditionsAction,
 } from "state-management/actions/datasets.actions";
-import { toActiveConditions } from "shared/modules/advanced-search/advanced-search.utils";
+import {
+  getConfiguredConditions,
+  toActiveConditions,
+} from "shared/modules/advanced-search/advanced-search.utils";
 import {
   clearJobsStateAction,
   setJobsLimitFilterAction,
@@ -380,7 +383,8 @@ export class UserEffects {
                         ? config.defaultDatasetsListSettings?.[
                             settingConfig.configKey
                           ]
-                        : undefined) || initialUserState.settings[setting];
+                        : getConfiguredConditions()) ||
+                      initialUserState.settings[setting];
                     break;
                   case "proposal":
                     items =
@@ -608,7 +612,7 @@ export class UserEffects {
                 defaultConditions =
                   (predefined
                     ? config.defaultDatasetsListSettings?.conditions
-                    : undefined) ||
+                    : getConfiguredConditions()) ||
                   initialUserState.settings.fe_dataset_table_conditions;
                 break;
               case "sample":
