@@ -10,11 +10,11 @@ The setting is `advancedSearchFields` in the frontend configuration. It is used 
 "advancedSearchFields": {
   "datasets": [
     { "key": "pid", "relation": "IN" },
-    { "key": "keywords", "relation": "IN", "value": "neutron" },
+    { "key": "keywords", "relation": "IN", "value": ["neutron"] },
     { "key": "creationLocation", "relation": "CONTAINS" },
-    { "key": "creationTime", "relation": "DATE_RANGE", "value": "2026-01-01" },
-    { "key": "scientificMetadata.run_number", "relation": "NUMBER_RANGE", "value": "1, 200" },
-    { "key": "scientificMetadata.detector.distance", "relation": "GREATER_THAN", "value": 5, "unit": "mm" }
+    { "key": "creationTime", "relation": "DATE_RANGE", "value": ["2026-01-01"] },
+    { "key": "scientificMetadata.run_number", "relation": "NUMBER_RANGE", "value": ["1", "200"] },
+    { "key": "scientificMetadata.detector.distance", "relation": "GREATER_THAN", "value": ["5"], "unit": "mm" }
   ]
 }
 ```
@@ -35,12 +35,12 @@ Only `datasets` is read. The keys `samples`, `proposals` and `instruments` are a
 
 Each entry of the list is one field:
 
-| Property   | Required                | What it is                                                                                                                      |
-| ---------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `key`      | yes                     | The dataset field, for example `keywords`, or a scientific metadata key written as `scientificMetadata.<key>`                   |
-| `relation` | yes for a dataset field | How the field is matched, see below                                                                                             |
-| `value`    | no                      | The value the field starts with. A field with a value is a filter as soon as the page loads, an empty value is the same as none |
-| `unit`     | no                      | Scientific metadata only: the unit of the value                                                                                 |
+| Property   | Required                | What it is                                                                                                                                                                                                   |
+| ---------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `key`      | yes                     | The dataset field, for example `keywords`, or a scientific metadata key written as `scientificMetadata.<key>`                                                                                                |
+| `relation` | yes for a dataset field | How the field is matched, see below                                                                                                                                                                          |
+| `value`    | no                      | The value the field starts with, always a list of texts, also for one value or a number: `["beam"]`, `["5"]`. A field with a value is a filter as soon as the page loads, an empty value is the same as none |
+| `unit`     | no                      | Scientific metadata only: the unit of the value                                                                                                                                                              |
 
 The order of the list is the order of the rows in the dialog. The field list starts with these fields in the same order, each of them once. A field that is not built in, such as `datasetName` or `startTime`, is added to the field list this way.
 
@@ -50,12 +50,12 @@ The order of the list is the order of the rows in the dialog. The field list sta
 
 `relation` decides what the user types and how it is matched:
 
-| `relation`     | The user gets                               | It finds                                                           | Use it for                                                                          | `value`                                                      |
-| -------------- | ------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `CONTAINS`     | one text box                                | datasets where the field contains the text, in upper or lower case | text fields: `datasetName`, `description`, `owner`, `creationLocation`, `runNumber` | a text: `"V20"`                                              |
-| `IN`           | one text box for values separated by commas | datasets where the field is exactly one of the values              | identifiers and lists: `pid`, `keywords`, `type`, `ownerGroup`, `proposalIds`       | `"neutron, beam"` or `["neutron", "beam"]`                   |
-| `DATE_RANGE`   | a date picker, from and to                  | datasets with a date between the two, both days included           | dates: `creationTime`, `startTime`, `endTime`                                       | `"2026-01-01, 2026-02-01"` or `["2026-01-01", "2026-02-01"]` |
-| `NUMBER_RANGE` | two number boxes, Min and Max               | datasets with a number between the two, both included              | fields that are stored as numbers, such as `size` or `numberOfFiles`                | `"1, 200"` or `[1, 200]`                                     |
+| `relation`     | The user gets                               | It finds                                                           | Use it for                                                                          | `value`                                    |
+| -------------- | ------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------ |
+| `CONTAINS`     | one text box                                | datasets where the field contains the text, in upper or lower case | text fields: `datasetName`, `description`, `owner`, `creationLocation`, `runNumber` | one text: `["V20"]`                        |
+| `IN`           | one text box for values separated by commas | datasets where the field is exactly one of the values              | identifiers and lists: `pid`, `keywords`, `type`, `ownerGroup`, `proposalIds`       | any number of texts: `["neutron", "beam"]` |
+| `DATE_RANGE`   | a date picker, from and to                  | datasets with a date between the two, both days included           | dates: `creationTime`, `startTime`, `endTime`                                       | two dates: `["2026-01-01", "2026-02-01"]`  |
+| `NUMBER_RANGE` | two number boxes, Min and Max               | datasets with a number between the two, both included              | fields that are stored as numbers, such as `size` or `numberOfFiles`                | two numbers: `["1", "200"]`                |
 
 There is no plain `RANGE`: a range always says what it compares, so the user gets the right input. An entry with `RANGE` is left out, and the browser console tells which one.
 
@@ -64,8 +64,9 @@ Choose the relation that fits the data:
 - `DATE_RANGE` only works on dates. On a text field the user gets a date picker that never finds anything.
 - `NUMBER_RANGE` only works on a field that is **stored as a number** in the database. A field that holds numbers as text, like `runNumber` (a text in the dataset), gets Min and Max inputs but finds nothing, because the database does not compare a number with a text. For a run number, use the one in the scientific metadata, `scientificMetadata.run_number`, if it is stored as a number.
 - `IN` needs the whole value: `bea` does not find `beam`. Use `CONTAINS` when a part of the text should be enough.
-- Dates are written as `yyyy-mm-dd`. Either bound of a range can be left out: `"2026-01-01"` means from that day on, `", 2026-02-01"` means up to that day.
-- A value that does not fit the kind, for example `"abc"` in a number range or `"1, 200"` in a date range, is not a filter. It does not show as a chip.
+- Dates are written as `yyyy-mm-dd`. Either bound of a range can be left out: `["2026-01-01"]` means from that day on, `["", "2026-02-01"]` means up to that day.
+- A value that does not fit the kind, for example `["abc"]` in a number range or `["1", "200"]` in a date range, is not a filter. It does not show as a chip.
+- A `value` that is not a list is ignored, and the browser console tells which field it is.
 
 A `key` that is not a field of the dataset makes the backend reject the query, and the dataset list does not load. Check the spelling against a dataset in the API.
 
@@ -90,15 +91,15 @@ To open with a certain metadata key, write the key as well. A metadata key is wr
 
 For scientific metadata, `relation` is the operator the row starts with. The user can change the key, the operator, the value and the unit in the dialog:
 
-| `relation`              | Operator in the dialog                                                        |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| `EQUAL_TO`              | Equals (also when `relation` is left out)                                     |
-| `GREATER_THAN`          | Greater than                                                                  |
-| `LESS_THAN`             | Less than                                                                     |
-| `GREATER_THAN_OR_EQUAL` | Greater than or equal to                                                      |
-| `LESS_THAN_OR_EQUAL`    | Less than or equal to                                                         |
-| `NUMBER_RANGE`          | Between, with Min and Max: `value` is two numbers, `"1, 3"` or `[1, 3]`       |
-| `DATE_RANGE`            | Between, with a date picker: `value` is two dates, `"2026-01-01, 2026-02-01"` |
+| `relation`              | Operator in the dialog                                                            |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| `EQUAL_TO`              | Equals (also when `relation` is left out)                                         |
+| `GREATER_THAN`          | Greater than                                                                      |
+| `LESS_THAN`             | Less than                                                                         |
+| `GREATER_THAN_OR_EQUAL` | Greater than or equal to                                                          |
+| `LESS_THAN_OR_EQUAL`    | Less than or equal to                                                             |
+| `NUMBER_RANGE`          | Between, with Min and Max: `value` is two numbers, `["1", "3"]`                   |
+| `DATE_RANGE`            | Between, with a date picker: `value` is two dates, `["2026-01-01", "2026-02-01"]` |
 
 Equals takes a number or a text. The greater than and less than operators take numbers only: the dialog asks for a number, and a `value` that is a text is not a filter.
 
