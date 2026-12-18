@@ -11,7 +11,7 @@ export const isMetadataFieldKey = (key: string): boolean =>
 
 const isMetadataField = (key: string): boolean =>
   [METADATA_FIELD, METADATA_PREFIX].some(
-    (field) => field.toLowerCase() === key.trim().toLowerCase(),
+    (field) => field.toLowerCase() === key.toLowerCase(),
   );
 
 const toMetadataFieldKey = (key: string): string =>
@@ -137,16 +137,18 @@ export function setDatasetFields(
 ): void {
   const valid = (Array.isArray(fields) ? fields : []).flatMap((field) => {
     // a bad config entry must not stop the app
-    if (typeof field?.key !== "string" || !field.key.trim()) return [];
+    if (typeof field?.key !== "string") return [];
+    const fieldKey = field.key.trim();
+    if (!fieldKey) return [];
     // $ would be a query operator
-    if (field.key.trim().startsWith("$")) return [];
-    if (isMetadataField(field.key)) {
+    if (fieldKey.startsWith("$")) return [];
+    if (isMetadataField(fieldKey)) {
       return [{ key: METADATA_FIELD, relation: "EQUAL_TO" as FieldRelation }];
     }
-    const metadata = isMetadataFieldKey(field.key);
+    const metadata = isMetadataFieldKey(fieldKey);
     if ((field.relation as string) === "RANGE") {
       console.warn(
-        `advancedSearchFields: "${field.key}" uses RANGE, use DATE_RANGE or NUMBER_RANGE`,
+        `advancedSearchFields: "${fieldKey}" uses RANGE, use DATE_RANGE or NUMBER_RANGE`,
       );
       return [];
     }
@@ -160,7 +162,7 @@ export function setDatasetFields(
       return [];
     }
     const { unit } = field;
-    const key = metadata ? toMetadataFieldKey(field.key) : field.key;
+    const key = metadata ? toMetadataFieldKey(fieldKey) : fieldKey;
     return [
       {
         key,

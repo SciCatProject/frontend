@@ -338,6 +338,20 @@ describe("condition filter fields", () => {
       });
     });
 
+    it("should ignore the spaces around a key", () => {
+      setDatasetFields([
+        { key: " keywords ", relation: "IN" },
+        { key: " scientificMetadata.temp ", relation: "EQUAL_TO" },
+        { key: " scientificMetadata ", relation: "EQUAL_TO" },
+      ]);
+
+      expect(getPrefilledFields().map(({ key }) => key)).toEqual([
+        "keywords",
+        "scientificMetadata.temp",
+        "scientificMetadata",
+      ]);
+    });
+
     it("should leave out a field without key or with an unknown relation", () => {
       setDatasetFields([
         { key: "runNumber", relation: "IN" },
