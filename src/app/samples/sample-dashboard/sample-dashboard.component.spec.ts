@@ -179,6 +179,32 @@ describe("SampleDashboardComponent", () => {
     });
   });
 
+  describe("#reset()", () => {
+    const cleared = setCharacteristicsFilterAction({ characteristics: [] });
+
+    it("should clear through the advanced search button, it drops the unapplied edits", () => {
+      const button = jasmine.createSpyObj("button", ["clearFilters"]);
+      component.advancedSearchButton = button;
+      dispatchSpy = spyOn(store, "dispatch");
+
+      component.reset();
+
+      expect(button.clearFilters).toHaveBeenCalledTimes(1);
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        setTextFilterAction({ text: "" }),
+      );
+    });
+
+    it("should clear the conditions with the old condition filter", () => {
+      component.advancedSearchButton = undefined;
+      dispatchSpy = spyOn(store, "dispatch");
+
+      component.reset();
+
+      expect(dispatchSpy).toHaveBeenCalledWith(cleared);
+    });
+  });
+
   describe("search box of the table", () => {
     afterEach(() => (config = { addSampleEnabled: true }));
 

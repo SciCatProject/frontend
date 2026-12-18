@@ -321,8 +321,12 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
 
   reset() {
     this.store.dispatch(setTextFilterAction({ text: "" }));
-    this.onConditionsApplied([]);
-    this.advancedSearchService.clear("sample");
+    if (this.advancedSearchButton) {
+      this.advancedSearchButton.clearFilters();
+    } else {
+      this.onConditionsApplied([]);
+      this.advancedSearchService.clear("sample");
+    }
 
     this.store.dispatch(fetchSamplesAction());
   }
