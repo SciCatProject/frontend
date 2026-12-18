@@ -115,6 +115,22 @@ describe("SampleEffects", () => {
         const expected = cold("--b", { b: outcome });
         expect(effects.fetchSamples$).toBeObservable(expected);
       });
+
+      it("should only use the answer of the last request", () => {
+        const action = fromActions.fetchSamplesAction();
+        const samples = [sample];
+
+        actions = hot("-aa", { a: action });
+        sampleApi.samplesControllerFullqueryV3.and.returnValues(
+          cold("----a|", { a: [] }),
+          cold("-a|", { a: samples }),
+        );
+
+        const expected = cold("---b", {
+          b: fromActions.fetchSamplesCompleteAction({ samples }),
+        });
+        expect(effects.fetchSamples$).toBeObservable(expected);
+      });
     });
   });
 

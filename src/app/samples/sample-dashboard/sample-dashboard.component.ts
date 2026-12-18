@@ -1,3 +1,4 @@
+import { omit } from "lodash-es";
 import { Component, OnInit, OnDestroy, ViewChild } from "@angular/core";
 import { ActionsSubject, Store } from "@ngrx/store";
 import { OutputSampleDto } from "@scicatproject/scicat-sdk-ts-angular";
@@ -10,12 +11,18 @@ import {
   setTextFilterAction,
   prefillFiltersAction,
   fetchMetadataKeysAction,
+  setCharacteristicsFilterAction,
 } from "state-management/actions/samples.actions";
 import { BehaviorSubject, combineLatest, Subscription } from "rxjs";
 import {
+  selectMetadataKeyOptions,
   selectSamplesSearchQuery,
   selectSampleDashboardPageViewModel,
 } from "state-management/selectors/samples.selectors";
+import {
+  selectConditions,
+  selectFetchedConditions,
+} from "state-management/selectors/user.selectors";
 import { DatePipe } from "@angular/common";
 import { Router, ActivatedRoute } from "@angular/router";
 import { MatDialogConfig, MatDialog } from "@angular/material/dialog";
@@ -23,7 +30,7 @@ import { SampleDialogComponent } from "samples/sample-dialog/sample-dialog.compo
 
 import deepEqual from "deep-equal";
 import { filter, map, distinctUntilChanged, take } from "rxjs/operators";
-import { SampleFilters } from "state-management/models";
+import { SampleFilters, FilterCondition } from "state-management/models";
 import { AppConfigService } from "app-config.service";
 import { TableField } from "shared/modules/dynamic-material-table/models/table-field.model";
 import {
@@ -45,9 +52,11 @@ import { updateUserSettingsAction } from "state-management/actions/user.actions"
 import { Sort } from "@angular/material/sort";
 import { TableConfigService } from "shared/services/table-config.service";
 import { actionMenu } from "shared/modules/dynamic-material-table/utilizes/default-table-settings";
+import { AdvancedSearchService } from "shared/modules/advanced-search/advanced-search.service";
+import { AdvancedSearchButtonComponent } from "shared/modules/advanced-search/advanced-search-button.component";
+import { staticKeySource } from "shared/modules/advanced-search/advanced-search.keys";
+import { toActiveConditions } from "shared/modules/advanced-search/advanced-search.utils";
 import { SharedConditionComponent } from "shared/modules/shared-condition/shared-condition.component";
-import { setCharacteristicsFilterAction } from "state-management/actions/samples.actions";
-import { FilterCondition } from "state-management/models";
 
 @Component({
   selector: "sample-dashboard",
@@ -57,10 +66,20 @@ import { FilterCondition } from "state-management/models";
 })
 export class SampleDashboardComponent implements OnInit, OnDestroy {
   private lastCountQuery: string | null = null;
+  private appliedText = "";
+
+  globalTextSearch = "";
 
   vm$ = this.store.select(selectSampleDashboardPageViewModel);
 
+  keySource = staticKeySource(this.store.select(selectMetadataKeyOptions));
+
   @ViewChild("conditionFilter") conditionFilter: SharedConditionComponent;
+
+  @ViewChild(AdvancedSearchButtonComponent)
+  advancedSearchButton: AdvancedSearchButtonComponent;
+
+  conditionConfigs$ = this.store.select(selectConditions("sample"));
 
   tableDefaultSettingsConfig: ITableSetting = {
     visibleActionMenu: actionMenu,
@@ -103,7 +122,7 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
 
   appConfig = this.appConfigService.getConfig();
 
-  metadataKeys: string[] = [];
+  oldFilter = this.appConfig.advancedSearchEnabled === false;
 
   dialogConfig: MatDialogConfig = new MatDialogConfig();
 
@@ -129,7 +148,7 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
 
   rowSelectionMode: TableSelectionMode = "none";
 
-  showGlobalTextSearch = false;
+  showGlobalTextSearch = this.appConfig.searchSamples && !this.oldFilter;
 
   defaultPageSize = 10;
 
@@ -146,18 +165,31 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
     private store: Store,
     private tableConfigService: TableConfigService,
     public dialog: MatDialog,
+    private advancedSearchService: AdvancedSearchService,
   ) {}
 
   private setCharacteristics(
     change: (characteristics: FilterCondition[]) => FilterCondition[],
   ) {
-    this.vm$.pipe(take(1)).subscribe((vm) =>
-      this.store.dispatch(
-        setCharacteristicsFilterAction({
-          characteristics: change(vm.characteristicsFilter ?? []),
-        }),
-      ),
-    );
+    this.vm$
+      .pipe(take(1))
+      .subscribe((vm) =>
+        this.onConditionsApplied(change(vm.characteristicsFilter ?? [])),
+      );
+  }
+
+  private goToFirstPage() {
+    this.vm$
+      .pipe(take(1))
+      .subscribe(({ filters: { limit } }) =>
+        this.store.dispatch(changePageAction({ page: 0, limit })),
+      );
+  }
+
+  private withoutSavedFilters(
+    filters: Partial<SampleFilters>,
+  ): Partial<SampleFilters> {
+    return this.oldFilter ? filters : omit(filters, "characteristics");
   }
 
   ngOnInit() {
@@ -191,6 +223,15 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
     );
 
     this.subscriptions.push(
+      this.vm$
+        .pipe(
+          map(({ textFilter }) => textFilter),
+          distinctUntilChanged(),
+        )
+        .subscribe((text) => (this.globalTextSearch = this.appliedText = text)),
+    );
+
+    this.subscriptions.push(
       combineLatest([
         this.vm$.pipe(map((vm) => vm.filters)),
         this.vm$.pipe(filter((vm) => vm.hasPrefilledFilters)),
@@ -203,7 +244,9 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
           this.store.dispatch(fetchSamplesAction());
           this.router.navigate(["/samples"], {
             // NOTE: Because of the "characteristic" object we need to additionally wrap the filters using args property and stringify it.
-            queryParams: { args: JSON.stringify(filters) },
+            queryParams: {
+              args: JSON.stringify(this.withoutSavedFilters(filters)),
+            },
           });
         }),
     );
@@ -230,12 +273,6 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
     );
 
     this.subscriptions.push(
-      this.vm$.subscribe((vm) => {
-        this.metadataKeys = vm.metadataKeys;
-      }),
-    );
-
-    this.subscriptions.push(
       this.route.queryParams
         .pipe(
           map((params) => params.args),
@@ -243,9 +280,29 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
           map((args) => (args ? (JSON.parse(args) as SampleFilters) : {})),
         )
         .subscribe((filters) =>
-          this.store.dispatch(prefillFiltersAction({ values: filters })),
+          this.store.dispatch(
+            prefillFiltersAction({ values: this.withoutSavedFilters(filters) }),
+          ),
         ),
     );
+
+    if (this.showGlobalTextSearch) {
+      this.subscriptions.push(
+        this.store
+          .select(selectFetchedConditions("sample"))
+          .pipe(
+            filter((configs) => configs !== null),
+            take(1),
+          )
+          .subscribe((configs) =>
+            this.onConditionsApplied(toActiveConditions(configs)),
+          ),
+      );
+    }
+  }
+
+  onConditionsApplied(characteristics: FilterCondition[]) {
+    this.store.dispatch(setCharacteristicsFilterAction({ characteristics }));
   }
 
   addCondition = (condition: FilterCondition) => {
@@ -293,13 +350,35 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
     this.store.dispatch(fetchSamplesAction());
   }
 
-  reset() {
-    this.store.dispatch(setTextFilterAction({ text: "" }));
+  onTextSearchApply() {
+    if (this.globalTextSearch === this.appliedText) {
+      this.store.dispatch(fetchSamplesAction());
+      return;
+    }
+    this.store.dispatch(setTextFilterAction({ text: this.globalTextSearch }));
+    this.goToFirstPage();
+  }
 
-    this.store.dispatch(
-      setCharacteristicsFilterAction({ characteristics: [] }),
-    );
-    this.conditionFilter?.clearConditions();
+  onTextRemove() {
+    this.globalTextSearch = "";
+    this.onTextSearchApply();
+  }
+
+  onFiltersApplied(characteristics: FilterCondition[]) {
+    this.onConditionsApplied(characteristics);
+    this.onTextSearchApply();
+    this.goToFirstPage();
+  }
+
+  reset() {
+    this.globalTextSearch = "";
+    this.store.dispatch(setTextFilterAction({ text: "" }));
+    if (this.advancedSearchButton) {
+      this.advancedSearchButton.clearFilters();
+    } else {
+      this.onConditionsApplied([]);
+      this.advancedSearchService.clear("sample");
+    }
 
     this.store.dispatch(fetchSamplesAction());
   }

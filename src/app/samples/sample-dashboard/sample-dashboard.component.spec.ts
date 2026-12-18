@@ -14,9 +14,13 @@ import {
   changePageAction,
   sortByColumnAction,
   setCharacteristicsFilterAction,
+  fetchSamplesCountAction,
+  fetchSamplesAction,
+  prefillFiltersAction,
 } from "state-management/actions/samples.actions";
+import { selectSamplesSearchQuery } from "state-management/selectors/samples.selectors";
 import { FilterCondition } from "state-management/models";
-import { of } from "rxjs";
+import { BehaviorSubject, of } from "rxjs";
 import {
   PageChangeEvent,
   SortChangeEvent,
@@ -36,15 +40,15 @@ import {
   TableEventType,
 } from "shared/modules/dynamic-material-table/models/table-row.model";
 
-const getConfig = () => ({
-  addSampleEnabled: true,
-});
+let config: Record<string, unknown> = { addSampleEnabled: true };
+const getConfig = () => config;
 
 describe("SampleDashboardComponent", () => {
   let component: SampleDashboardComponent;
   let fixture: ComponentFixture<SampleDashboardComponent>;
 
   const router = {
+    navigate: jasmine.createSpy("navigate"),
     navigateByUrl: jasmine.createSpy("navigateByUrl"),
   };
   let store: MockStore;
@@ -140,13 +144,14 @@ describe("SampleDashboardComponent", () => {
     });
   });
 
+  const temperature: FilterCondition = {
+    lhs: "temperature",
+    relation: "GREATER_THAN",
+    rhs: 5,
+    unit: "",
+  };
+
   describe("old condition filter", () => {
-    const temperature: FilterCondition = {
-      lhs: "temperature",
-      relation: "GREATER_THAN",
-      rhs: 5,
-      unit: "",
-    };
     const pressure: FilterCondition = { ...temperature, lhs: "pressure" };
     const withCharacteristics = (characteristicsFilter: FilterCondition[]) =>
       (component.vm$ = of({ characteristicsFilter }) as never);
@@ -173,6 +178,238 @@ describe("SampleDashboardComponent", () => {
       expect(dispatchSpy).toHaveBeenCalledOnceWith(
         setCharacteristicsFilterAction({ characteristics: [pressure] }),
       );
+    });
+  });
+
+  describe("text search of the table", () => {
+    const toFirstPage = changePageAction({ page: 0, limit: 25 });
+    const searchText = (text: string) => setTextFilterAction({ text });
+    const dispatched = () => dispatchSpy.calls.allArgs().map(([a]) => a);
+
+    beforeEach(() => {
+      component.vm$ = of({
+        samples: [],
+        textFilter: "beam",
+        filters: { skip: 25, limit: 25 },
+      }) as never;
+      spyOn(store, "select").and.returnValue(of(null));
+      dispatchSpy = spyOn(store, "dispatch");
+      component.ngOnInit();
+      dispatchSpy.calls.reset();
+    });
+
+    it("should show the searched text in the box", () => {
+      expect(component.globalTextSearch).toBe("beam");
+    });
+
+    it("should search the text once it is applied, from the first page", () => {
+      component.globalTextSearch = "neutron";
+      expect(dispatchSpy).not.toHaveBeenCalled();
+
+      component.onTextSearchApply();
+
+      expect(dispatched()).toEqual([searchText("neutron"), toFirstPage]);
+    });
+
+    it("should only search again when the text is the same", () => {
+      component.onTextSearchApply();
+
+      expect(dispatched()).toEqual([fetchSamplesAction()]);
+    });
+
+    it("should remove the text with its chip", () => {
+      component.onTextRemove();
+
+      expect(dispatched()).toEqual([searchText(""), toFirstPage]);
+    });
+
+    it("should apply the filters with the typed text, from the first page", () => {
+      component.globalTextSearch = "neutron";
+
+      component.onFiltersApplied([temperature]);
+
+      expect(dispatched()).toContain(
+        setCharacteristicsFilterAction({ characteristics: [temperature] }),
+      );
+      expect(dispatched()).toContain(searchText("neutron"));
+      expect(dispatched().at(-1)).toEqual(toFirstPage);
+    });
+  });
+
+  describe("#reset()", () => {
+    const cleared = setCharacteristicsFilterAction({ characteristics: [] });
+
+    it("should clear through the advanced search button, it drops the unapplied edits", () => {
+      const button = jasmine.createSpyObj("button", ["clearFilters"]);
+      component.advancedSearchButton = button;
+      dispatchSpy = spyOn(store, "dispatch");
+
+      component.reset();
+
+      expect(button.clearFilters).toHaveBeenCalledTimes(1);
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        setTextFilterAction({ text: "" }),
+      );
+    });
+
+    it("should clear the conditions with the old condition filter", () => {
+      component.advancedSearchButton = undefined;
+      dispatchSpy = spyOn(store, "dispatch");
+
+      component.reset();
+
+      expect(dispatchSpy).toHaveBeenCalledWith(cleared);
+    });
+  });
+
+  describe("search box of the table", () => {
+    afterEach(() => (config = { addSampleEnabled: true }));
+
+    const withConfig = (testConfig: Record<string, unknown>) => {
+      config = testConfig;
+      return TestBed.createComponent(SampleDashboardComponent).componentInstance
+        .showGlobalTextSearch;
+    };
+
+    it("should be shown for the advanced search when the samples can be searched", () => {
+      expect(withConfig({ searchSamples: true })).toBeTrue();
+    });
+
+    it("should be gone when the samples can't be searched, with the advanced search in it", () => {
+      expect(withConfig({ searchSamples: false })).toBeFalsy();
+    });
+
+    it("should be gone with the old condition filter, that has its own search card", () => {
+      expect(
+        withConfig({ searchSamples: true, advancedSearchEnabled: false }),
+      ).toBeFalse();
+    });
+  });
+
+  describe("filters of the page", () => {
+    afterEach(() => (config = { addSampleEnabled: true }));
+
+    const openPage = (testConfig: Record<string, unknown>) => {
+      config = testConfig;
+      const page = TestBed.createComponent(SampleDashboardComponent);
+      page.componentInstance.vm$ = of({
+        samples: [],
+        filters: {},
+        characteristicsFilter: [],
+        hasPrefilledFilters: false,
+      }) as never;
+      spyOn(store, "select").and.returnValue(of([{ condition: temperature }]));
+      dispatchSpy = spyOn(store, "dispatch");
+      page.detectChanges();
+      return page.nativeElement as HTMLElement;
+    };
+    const applySaved = setCharacteristicsFilterAction({
+      characteristics: [temperature],
+    });
+
+    it("should apply the saved conditions with the advanced search", () => {
+      openPage({ searchSamples: true });
+
+      expect(dispatchSpy).toHaveBeenCalledWith(applySaved);
+    });
+
+    it("should not apply the saved conditions when the samples can't be searched", () => {
+      openPage({ searchSamples: false });
+
+      expect(dispatchSpy).not.toHaveBeenCalledWith(applySaved);
+    });
+
+    it("should only show the old condition filter with scienceSearchEnabled", () => {
+      const oldFilter = { searchSamples: true, advancedSearchEnabled: false };
+
+      const page = openPage({ ...oldFilter, scienceSearchEnabled: false });
+
+      expect(page.querySelector("app-search-bar")).not.toBeNull();
+      expect(page.querySelector("shared-condition")).toBeNull();
+    });
+
+    it("should show the old condition filter when scienceSearchEnabled is on", () => {
+      const oldFilter = { searchSamples: true, advancedSearchEnabled: false };
+
+      const page = openPage({ ...oldFilter, scienceSearchEnabled: true });
+
+      expect(page.querySelector("shared-condition")).not.toBeNull();
+    });
+  });
+
+  describe("filters of a link", () => {
+    const filters = { text: "a", skip: 25, characteristics: [temperature] };
+    const withoutConditions = { text: "a", skip: 25 };
+
+    afterEach(() => (config = { addSampleEnabled: true }));
+
+    const openLink = (advancedSearchEnabled: boolean) => {
+      config = { searchSamples: true, advancedSearchEnabled };
+      const page = TestBed.createComponent(SampleDashboardComponent);
+      const route = page.debugElement.injector.get(ActivatedRoute);
+      route.queryParams = of({ args: JSON.stringify(filters) });
+      page.componentInstance.vm$ = of({
+        samples: [],
+        filters,
+        hasPrefilledFilters: true,
+      }) as never;
+      spyOn(store, "select").and.returnValue(of(null));
+      dispatchSpy = spyOn(store, "dispatch");
+      router.navigate.calls.reset();
+
+      page.componentInstance.ngOnInit();
+
+      const { queryParams } = router.navigate.calls.mostRecent().args[1];
+      return {
+        used: dispatchSpy.calls
+          .allArgs()
+          .map(([action]) => action)
+          .find(({ type }) => type === prefillFiltersAction.type).values,
+        link: JSON.parse(queryParams.args),
+      };
+    };
+
+    it("should not have the conditions with the advanced search, they are saved", () => {
+      const { used, link } = openLink(true);
+
+      expect(used).toEqual(withoutConditions);
+      expect(link).toEqual(withoutConditions);
+    });
+
+    it("should have the conditions with the old filter", () => {
+      const { used, link } = openLink(false);
+
+      expect(used).toEqual(filters);
+      expect(link).toEqual(filters);
+    });
+  });
+
+  describe("count of the samples", () => {
+    it("should be fetched again only when the filters change", () => {
+      const query$ = new BehaviorSubject<unknown>({});
+      const vm$ = new BehaviorSubject<unknown>({});
+      const showPage = (skip: number) =>
+        vm$.next({ samples: [], filters: { skip }, hasPrefilledFilters: true });
+      showPage(0);
+      const page = TestBed.createComponent(SampleDashboardComponent);
+      page.componentInstance.vm$ = vm$ as never;
+      spyOn(store, "select").and.callFake(((selector: unknown) =>
+        selector === selectSamplesSearchQuery ? query$ : of(null)) as never);
+      dispatchSpy = spyOn(store, "dispatch");
+      const counted = () =>
+        dispatchSpy.calls
+          .allArgs()
+          .filter(([action]) => action.type === fetchSamplesCountAction.type)
+          .length;
+
+      page.componentInstance.ngOnInit();
+      expect(counted()).toBe(1);
+
+      showPage(25);
+      expect(counted()).toBe(1);
+
+      query$.next({ characteristics: [temperature] });
+      expect(counted()).toBe(2);
     });
   });
 
