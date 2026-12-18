@@ -1,5 +1,11 @@
 import { ChangeDetectorRef, Component, Renderer2 } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import {
+  ComponentFixture,
+  TestBed,
+  discardPeriodicTasks,
+  fakeAsync,
+  tick,
+} from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { DatePipe } from "@angular/common";
@@ -343,6 +349,9 @@ describe("DynamicMatTableComponent", () => {
     [disableSortClear]="disableSortClear"
     [dataSource]="dataSource"
     [pagination]="pagination"
+    [showGlobalTextSearch]="true"
+    [globalTextSearch]="text"
+    (globalTextSearchChange)="text = $event"
     (onTableEvent)="events.push($event)"
   ></dynamic-mat-table>`,
   standalone: false,
@@ -361,6 +370,7 @@ class SortHostComponent {
   ]);
   pagination = { pageIndex: 0, pageSize: 10, length: 1 };
   events: ITableEvent[] = [];
+  text = "";
 }
 
 describe("DynamicMatTableComponent sort header", () => {
@@ -416,6 +426,26 @@ describe("DynamicMatTableComponent sort header", () => {
     ]);
     expect(sortEvents()).toEqual([]);
   });
+
+  it("reports a typed text again after the page cleared it", fakeAsync(() => {
+    const table = fixture.debugElement.query(
+      By.directive(DynamicMatTableComponent),
+    ).componentInstance as DynamicMatTableComponent<any>;
+    const type = (text: string) => {
+      table.globalSearchUpdate.next(text);
+      tick(500);
+      fixture.detectChanges();
+    };
+
+    type("beam");
+    expect(host.text).toBe("beam");
+
+    host.text = "";
+    fixture.detectChanges();
+    type("beam");
+    expect(host.text).toBe("beam");
+    discardPeriodicTasks();
+  }));
 
   it("follows the sort of the setting when it changes later", () => {
     host.setting = {

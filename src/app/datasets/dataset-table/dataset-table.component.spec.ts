@@ -23,6 +23,8 @@ import {
   selectAllDatasetsAction,
   clearSelectionAction,
   sortByColumnAction,
+  setTextFilterAction,
+  fetchDatasetsAction,
 } from "state-management/actions/datasets.actions";
 import { updateUserSettingsAction } from "state-management/actions/user.actions";
 import {
@@ -33,6 +35,8 @@ import {
   selectDatasets,
   selectDatasetsInBatch,
   selectSelectedDatasets,
+  selectTextFilter,
+  selectPagination,
 } from "state-management/selectors/datasets.selectors";
 import { selectInstruments } from "state-management/selectors/instruments.selectors";
 import { MatTableModule } from "@angular/material/table";
@@ -47,9 +51,10 @@ import { BrowserAnimationsModule } from "@angular/platform-browser/animations";
 import { AppConfigInterface, AppConfigService } from "app-config.service";
 import { DatasetsService } from "@scicatproject/scicat-sdk-ts-angular";
 import { RowEventType } from "shared/modules/dynamic-material-table/models/table-row.model";
-import { ActivatedRoute } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { FileSizePipe } from "shared/pipes/filesize.pipe";
 import { TranslateService } from "@ngx-translate/core";
+import { MetadataKeySearchService } from "shared/modules/advanced-search/advanced-search.keys";
 import { DatasetsListService } from "shared/services/datasets-list.service";
 import { ITableSetting } from "shared/modules/dynamic-material-table/models/table-setting.model";
 import {
@@ -97,6 +102,7 @@ describe("DatasetTableComponent", () => {
             { selector: selectSelectedDatasets, value: [] },
             { selector: selectDatasetsInBatch, value: [] },
             { selector: selectInstruments, value: [] },
+            { selector: selectTextFilter, value: "" },
           ],
         }),
         { provide: TranslateService, useValue: { instant: (k: string) => k } },
@@ -118,6 +124,12 @@ describe("DatasetTableComponent", () => {
           { provide: DatasetsService, useClass: MockDatasetApi },
           { provide: ActivatedRoute, useClass: MockActivatedRoute },
           { provide: DatasetsListService, useClass: MockDatasetsListService },
+          {
+            provide: MetadataKeySearchService,
+            useValue: jasmine.createSpyObj("MetadataKeySearchService", [
+              "search",
+            ]),
+          },
         ],
       },
     });
@@ -140,6 +152,42 @@ describe("DatasetTableComponent", () => {
 
   it("should be created", () => {
     expect(component).toBeTruthy();
+  });
+
+  describe("advanced search", () => {
+    it("should search the metadata keys of datasets", () => {
+      const { search } = fixture.debugElement.injector.get(
+        MetadataKeySearchService,
+      ) as jasmine.SpyObj<MetadataKeySearchService>;
+
+      component.keySource("temp", 20, 10);
+
+      expect(search).toHaveBeenCalledOnceWith("Dataset", "temp", 20, 10);
+    });
+
+    const render = (advancedSearchEnabled?: boolean) => {
+      appConfigService.getConfig.and.returnValue({
+        datasetPageSizeOptions: [5, 10, 25, 100],
+        advancedSearchEnabled,
+      } as AppConfigInterface);
+      fixture = TestBed.createComponent(DatasetTableComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    it("should be shown when it is on, also when it is not configured", () => {
+      expect(render().querySelector("advanced-search-button")).not.toBeNull();
+      expect(
+        render(true).querySelector("advanced-search-button"),
+      ).not.toBeNull();
+    });
+
+    it("should be gone when it is off", () => {
+      const table = render(false);
+
+      expect(table.querySelector("advanced-search-button")).toBeNull();
+      expect(table.querySelector("advanced-search-chips")).toBeNull();
+    });
   });
 
   describe("#getTablePaginationConfig()", () => {
@@ -276,6 +324,105 @@ describe("DatasetTableComponent", () => {
       ngrxStore.refreshState();
 
       expect(clearSelection).toHaveBeenCalled();
+    });
+  });
+
+  describe("text search", () => {
+    const pagination = { skip: 0, limit: 25 };
+    let navigate: jasmine.Spy;
+
+    const setStoreText = (text: string) => {
+      const ngrxStore = store as unknown as NgrxMockStore;
+      ngrxStore.overrideSelector(selectTextFilter, text);
+      ngrxStore.overrideSelector(selectPagination, pagination);
+      ngrxStore.refreshState();
+    };
+    const savedText = () =>
+      dispatchSpy.calls
+        .allArgs()
+        .map(([action]) => action)
+        .filter(({ type }) => type === setTextFilterAction.type)
+        .map(({ text }) => text);
+
+    beforeEach(() => {
+      setStoreText("beam");
+      dispatchSpy = spyOn(store, "dispatch");
+      navigate = spyOn(TestBed.inject(Router), "navigate");
+    });
+
+    it("should show the searched text in the box and as a chip", () => {
+      expect(component.globalTextSearch).toBe("beam");
+      expect(component.appliedText).toBe("beam");
+    });
+
+    it("should change nothing but the box while typing", () => {
+      component.onTextSearchChange("neutron");
+
+      expect(component.globalTextSearch).toBe("neutron");
+      expect(component.appliedText).toBe("beam");
+      expect(dispatchSpy).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("should keep what is typed when the page changes", () => {
+      component.onTextSearchChange("neutron");
+
+      setStoreText("beam");
+
+      expect(component.globalTextSearch).toBe("neutron");
+    });
+
+    it("should save the text, put it in the url and search when it is applied", () => {
+      component.onTextSearchChange("neutron");
+      component.onTextSearchApply();
+
+      expect(savedText()).toEqual(["neutron"]);
+      expect(navigate.calls.mostRecent().args[1].queryParams).toEqual({
+        searchQuery: JSON.stringify({ text: "neutron" }),
+        args: JSON.stringify(pagination),
+      });
+      expect(dispatchSpy).toHaveBeenCalledWith(fetchDatasetsAction());
+    });
+
+    it("should only search again when the text is the same", () => {
+      component.onTextSearchApply();
+
+      expect(savedText()).toEqual([]);
+      expect(dispatchSpy).toHaveBeenCalledWith(fetchDatasetsAction());
+    });
+
+    it("should remove the text with its chip", () => {
+      component.onTextRemove();
+
+      expect(savedText()).toEqual([""]);
+      expect(dispatchSpy).toHaveBeenCalledWith(fetchDatasetsAction());
+    });
+
+    it("should search the typed text too when filters are applied", () => {
+      component.onTextSearchChange("neutron");
+      component.onConditionsApplied([]);
+
+      expect(savedText()).toEqual(["neutron"]);
+    });
+
+    it("should clear the text and the filters", () => {
+      const clearFilters = () => component.onConditionsApplied([]);
+      component.advancedSearchButton = { clearFilters } as never;
+
+      component.onClearAll();
+
+      expect(savedText()).toEqual([""]);
+    });
+
+    it("should save the text while typing with the old filter", () => {
+      component.oldFilter = true;
+
+      component.onTextSearchChange("neutron");
+
+      expect(savedText()).toEqual(["neutron"]);
+      expect(navigate.calls.mostRecent().args[1].queryParams).toEqual({
+        searchQuery: JSON.stringify({ text: "neutron" }),
+      });
     });
   });
 

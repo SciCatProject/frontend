@@ -42,12 +42,7 @@ import {
   TableSettingEventType,
   TableSetting,
 } from "../models/table-setting.model";
-import {
-  debounceTime,
-  delay,
-  distinctUntilChanged,
-  filter,
-} from "rxjs/operators";
+import { debounceTime, delay, filter } from "rxjs/operators";
 import { combineLatest, Subject, Subscription, timer } from "rxjs";
 import { MatMenuTrigger } from "@angular/material/menu";
 import { ContextMenuItem } from "../models/context-menu.model";
@@ -197,12 +192,13 @@ export const expandAnimation = trigger("detailExpand", [
 })
 export class DynamicMatTableComponent<T extends TableRow>
   extends TableCoreDirective<T>
-  implements OnInit, AfterViewInit, OnDestroy
+  implements OnInit, OnChanges, AfterViewInit, OnDestroy
 {
   // Private fields
   private dragDropData = { dragColumnIndex: -1, dropColumnIndex: -1 };
   private eventsSubscription: Subscription;
   private liveConnectionErrSub?: Subscription;
+  private reportedText = "";
 
   // Public fields
   globalSearchUpdate = new Subject<string>();
@@ -420,7 +416,10 @@ export class DynamicMatTableComponent<T extends TableRow>
       });
 
     this.globalSearchUpdate
-      .pipe(debounceTime(500), distinctUntilChanged())
+      .pipe(
+        debounceTime(500),
+        filter((value) => value !== this.reportedText),
+      )
       .subscribe((value) => {
         this.globalTextSearch_onChange(value);
       });
@@ -680,6 +679,12 @@ export class DynamicMatTableComponent<T extends TableRow>
     this.tvsDataSource.columns = this.columns;
 
     this.cdr.detectChanges();
+  }
+
+  ngOnChanges({ globalTextSearch }: SimpleChanges) {
+    if (globalTextSearch) {
+      this.reportedText = globalTextSearch.currentValue;
+    }
   }
 
   ngOnInit() {
@@ -1029,7 +1034,7 @@ export class DynamicMatTableComponent<T extends TableRow>
 
   globalTextSearch_onChange(newValue: string) {
     if (this.showGlobalTextSearch) {
-      this.globalTextSearch = newValue;
+      this.globalTextSearch = this.reportedText = newValue;
       this.globalTextSearchChange.emit(this.globalTextSearch);
     }
   }
@@ -1040,7 +1045,7 @@ export class DynamicMatTableComponent<T extends TableRow>
   }
 
   onGlobalTextSearchClear() {
-    this.globalTextSearch = "";
+    this.globalTextSearch = this.reportedText = "";
     this.globalSearchUpdate.next("");
     this.globalTextSearchChange.emit("");
     this.globalTextSearchApply.emit("");

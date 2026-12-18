@@ -11,24 +11,23 @@ import { ActionsSubject, Store, StoreModule } from "@ngrx/store";
 import {
   MockActivatedRoute,
   MockStore,
-  createMock,
   mockDataset as dataset,
 } from "shared/MockStubs";
 import { DashboardComponent } from "./dashboard.component";
 import { of } from "rxjs";
 import {
-  addDatasetAction,
   changePageAction,
   fetchFacetCountsAction,
   fetchFacetCountsFailedAction,
+  fetchMetadataKeysAction,
+  prefillFiltersAction,
 } from "state-management/actions/datasets.actions";
-import { BrowserAnimationsModule } from "@angular/platform-browser/animations";
 import {
   MockStore as NgrxMockStore,
   provideMockStore,
 } from "@ngrx/store/testing";
-import { resetIngestionObject } from "state-management/actions/ingestor.actions";
 import {
+  selectConditionsCountQuery,
   selectFullfacetParams,
   selectHasPrefilledFilters,
   selectPagination,
@@ -45,11 +44,6 @@ import { MatCardModule } from "@angular/material/card";
 import { MatIconModule } from "@angular/material/icon";
 import { AppConfigService } from "app-config.service";
 import { PageChangeEvent } from "shared/modules/table/table.component";
-import { IngestionRequestInformation } from "ingestor/ingestor-page/helper/ingestor.component-helper";
-import {
-  DatasetsControllerCreateV3Request,
-  ReturnedUserDto,
-} from "@scicatproject/scicat-sdk-ts-angular";
 
 class MockMatDialog {
   open() {
@@ -77,18 +71,17 @@ describe("DashboardComponent", () => {
     events: of(new NavigationStart(1, "/datasets")),
   };
 
-  const getConfig = () => ({
-    shoppingCartOnHeader: true,
-  });
+  let config: Record<string, unknown>;
+  const getConfig = () => config;
 
   let store: MockStore;
   let dispatchSpy;
 
   beforeEach(waitForAsync(() => {
+    config = { shoppingCartOnHeader: true };
     TestBed.configureTestingModule({
       schemas: [NO_ERRORS_SCHEMA],
       imports: [
-        BrowserAnimationsModule,
         MatCardModule,
         MatDialogModule,
         MatIconModule,
@@ -136,6 +129,114 @@ describe("DashboardComponent", () => {
 
   it("should create", () => {
     expect(component).toBeTruthy();
+  });
+
+  describe("metadata keys of the old condition filter", () => {
+    const fetchedOnInit = () => {
+      const dispatch = spyOn(TestBed.inject(Store), "dispatch");
+      fixture = TestBed.createComponent(DashboardComponent);
+      fixture.detectChanges();
+      return dispatch.calls
+        .allArgs()
+        .some(
+          ([action]) =>
+            (action as { type?: string }).type === fetchMetadataKeysAction.type,
+        );
+    };
+
+    it("should be fetched for the old condition filter", () => {
+      config.advancedSearchEnabled = false;
+
+      expect(fetchedOnInit()).toBeTrue();
+    });
+
+    it("should not be fetched for the advanced search, it loads its own", () => {
+      expect(fetchedOnInit()).toBeFalse();
+    });
+  });
+
+  describe("filters of an old link", () => {
+    const link = { keywords: ["CODA"], text: "beam", skip: 25, limit: 25 };
+
+    const openLink = (searchQuery = {}) => {
+      const dispatch = spyOn(TestBed.inject(Store), "dispatch");
+      fixture = TestBed.createComponent(DashboardComponent);
+      fixture.debugElement.injector.get(ActivatedRoute).queryParams = of({
+        args: JSON.stringify(link),
+        searchQuery: JSON.stringify(searchQuery),
+      });
+      fixture.detectChanges();
+      return dispatch;
+    };
+
+    it("should all be used with the side panel", () => {
+      config.advancedSearchEnabled = false;
+
+      expect(openLink()).toHaveBeenCalledWith(
+        prefillFiltersAction({ values: link }),
+      );
+    });
+
+    it("should leave out what the advanced search cannot show", () => {
+      expect(openLink()).toHaveBeenCalledWith(
+        prefillFiltersAction({ values: { text: "beam", skip: 25, limit: 25 } }),
+      );
+    });
+
+    it("should search the text of the search box again", () => {
+      const searchQuery = { text: "neutron", keywords: ["CODA"] };
+
+      expect(openLink(searchQuery)).toHaveBeenCalledWith(
+        prefillFiltersAction({
+          values: { text: "neutron", skip: 25, limit: 25 },
+        }),
+      );
+    });
+  });
+
+  describe("side filter", () => {
+    const render = () => {
+      fixture = TestBed.createComponent(DashboardComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    it("should be shown without the advanced filter", () => {
+      config.advancedSearchEnabled = false;
+
+      const page = render();
+
+      expect(page.querySelector("datasets-filter")).not.toBeNull();
+      expect(page.querySelectorAll(".action-column").length).toBe(2);
+    });
+
+    it("should be gone with its column when the advanced filter is not configured", () => {
+      const page = render();
+
+      expect(page.querySelector("datasets-filter")).toBeNull();
+      expect(page.querySelector(".action-column")).toBeNull();
+      expect(page.querySelector("dataset-table")).not.toBeNull();
+    });
+
+    it("should be gone with the advanced filter", () => {
+      config.advancedSearchEnabled = true;
+
+      expect(render().querySelector("datasets-filter")).toBeNull();
+    });
+
+    it("should leave the column for the create dataset card with the advanced filter", () => {
+      config.advancedSearchEnabled = true;
+      config.addDatasetEnabled = true;
+      (TestBed.inject(Store) as unknown as NgrxMockStore).overrideSelector(
+        selectIsLoggedIn,
+        true,
+      );
+
+      const page = render();
+
+      expect(page.querySelector("datasets-filter")).toBeNull();
+      expect(page.querySelector(".add-card")).not.toBeNull();
+    });
   });
 
   describe("#onRowClick()", () => {
@@ -211,6 +312,7 @@ describe("DashboardComponent", () => {
         mockStore.overrideSelector(selectHasPrefilledFilters, true);
         mockStore.overrideSelector(selectHasFetchedSettings, true);
         mockStore.overrideSelector(selectPagination, { skip: 0, limit: 25 });
+        mockStore.overrideSelector(selectConditionsCountQuery, null);
         mockStore.overrideSelector(selectFullfacetParams, {
           fields: { text: "a" },
           facets: ["type"],
@@ -226,6 +328,9 @@ describe("DashboardComponent", () => {
       },
     ));
 
+    // selectors are shared with the other specs
+    afterEach(() => mockStore.resetSelectors());
+
     it("should fetch the counts on the first load", () => {
       expect(facetCountDispatches()).toBe(1);
     });
@@ -238,6 +343,15 @@ describe("DashboardComponent", () => {
 
     it("should refetch when the query changed before a page change", () => {
       setQuery("b");
+      setPage(25);
+
+      expect(facetCountDispatches()).toBe(2);
+    });
+
+    it("should refetch when only a condition changed that the facets leave out", () => {
+      mockStore.overrideSelector(selectConditionsCountQuery, {
+        runNumber: { $regex: "20398" },
+      } as never);
       setPage(25);
 
       expect(facetCountDispatches()).toBe(2);

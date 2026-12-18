@@ -1,5 +1,10 @@
 import { Component, OnDestroy, OnInit, ViewChild } from "@angular/core";
-import { ActivatedRoute, NavigationStart, Router } from "@angular/router";
+import {
+  ActivatedRoute,
+  NavigationStart,
+  Params,
+  Router,
+} from "@angular/router";
 import { Store, ActionsSubject } from "@ngrx/store";
 
 import deepEqual from "deep-equal";
@@ -11,9 +16,9 @@ import {
   fetchFacetCountsAction,
   fetchFacetCountsFailedAction,
   prefillBatchAction,
+  fetchMetadataKeysAction,
   prefillFiltersAction,
   fetchDatasetCompleteAction,
-  fetchMetadataKeysAction,
   changePageAction,
   clearBatchAction,
   setSearchTermsAction,
@@ -27,6 +32,7 @@ import {
   selectCurrentDataset,
   selectPagination,
   selectFullfacetParams,
+  selectConditionsCountQuery,
   selectIsBatchNonEmpty,
 } from "state-management/selectors/datasets.selectors";
 import { distinctUntilChanged, filter, map, take } from "rxjs/operators";
@@ -87,9 +93,24 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
   ) {}
 
+  private getLinkFilters(params: Params): Partial<DatasetFilters> {
+    const filters: Partial<DatasetFilters> = JSON.parse(params.args || "{}");
+    if (this.appConfig.advancedSearchEnabled === false) {
+      return filters;
+    }
+    const shown = ["text", "skip", "limit", "sortField"];
+    const { text } = JSON.parse(params.searchQuery || "{}");
+    return Object.fromEntries(
+      Object.entries({ ...filters, ...(text && { text }) }).filter(([key]) =>
+        shown.includes(key),
+      ),
+    );
+  }
+
   private getFacetFetchKey(): string {
     let loggedIn: boolean;
     let params: unknown;
+    let countQuery: unknown;
     this.store
       .select(selectIsLoggedIn)
       .pipe(take(1))
@@ -98,7 +119,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
       .select(selectFullfacetParams)
       .pipe(take(1))
       .subscribe((value) => (params = value));
-    return JSON.stringify([loggedIn, params]);
+    this.store
+      .select(selectConditionsCountQuery)
+      .pipe(take(1))
+      .subscribe((value) => (countQuery = value));
+    return JSON.stringify([loggedIn, params, countQuery]);
   }
 
   onTextChange(term: string) {
@@ -136,7 +161,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     ];
 
     this.store.dispatch(prefillBatchAction());
-    this.store.dispatch(fetchMetadataKeysAction({}));
+    if (this.appConfig.advancedSearchEnabled === false) {
+      this.store.dispatch(fetchMetadataKeysAction({}));
+    }
 
     this.subscriptions.push(
       combineLatest([
@@ -179,9 +206,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.subscriptions.push(
       this.route.queryParams
         .pipe(
-          map((params) => params.args as string),
           take(1),
-          map((args) => (args ? (JSON.parse(args) as DatasetFilters) : {})),
+          map((params) => this.getLinkFilters(params)),
         )
         .subscribe((filters) =>
           this.store.dispatch(prefillFiltersAction({ values: filters })),

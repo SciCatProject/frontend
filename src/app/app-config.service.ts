@@ -191,6 +191,7 @@ export interface AppConfigInterface {
   scienceSearchUnitsEnabled: boolean;
   searchPublicDataEnabled: boolean;
   searchSamples: boolean;
+  advancedSearchEnabled?: boolean;
   sftpHost: string | null;
   sourceFolder?: string;
   maxFileSizeWarning?: string;
@@ -212,6 +213,7 @@ export interface AppConfigInterface {
   defaultDatasetsListSettings?: ListSettings;
   defaultProposalsListSettings?: ListSettings;
   defaultDatafilesListSettings?: ListSettings; // Only columns are taken into account currently
+  defaultSamplesListSettings?: Pick<ListSettings, "conditions">;
   thumbnailFetchLimitPerPage: number;
   maxFileUploadSizeInMb?: string;
   datasetDetailComponent?: DatasetDetailComponentConfig;
@@ -423,6 +425,9 @@ export class AppConfigService {
     }
 
     const config: AppConfigInterface = this.appConfig as AppConfigInterface;
+
+    // off by default
+    config.advancedSearchEnabled = config.advancedSearchEnabled === true;
 
     if (
       config.paginationPosition !== "top" &&
