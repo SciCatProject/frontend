@@ -98,6 +98,13 @@ export class IngestorHelper {
       };
     }
 
+    // The backend's MetadataKeysService crashes on top-level null values
+    scicatMetadata.scientificMetadata = Object.fromEntries(
+      Object.entries(scicatMetadata.scientificMetadata ?? {}).filter(
+        ([, value]) => value !== null && value !== undefined,
+      ),
+    );
+
     return JSON.stringify(scicatMetadata, null, space);
   }
 
