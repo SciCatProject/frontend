@@ -14,9 +14,11 @@ import {
   changePageAction,
   sortByColumnAction,
   setCharacteristicsFilterAction,
+  fetchSamplesCountAction,
 } from "state-management/actions/samples.actions";
+import { selectSamplesSearchQuery } from "state-management/selectors/samples.selectors";
 import { FilterCondition } from "state-management/models";
-import { of } from "rxjs";
+import { BehaviorSubject, of } from "rxjs";
 import {
   PageChangeEvent,
   SortChangeEvent,
@@ -44,6 +46,7 @@ describe("SampleDashboardComponent", () => {
   let fixture: ComponentFixture<SampleDashboardComponent>;
 
   const router = {
+    navigate: jasmine.createSpy("navigate"),
     navigateByUrl: jasmine.createSpy("navigateByUrl"),
   };
   let store: MockStore;
@@ -248,6 +251,35 @@ describe("SampleDashboardComponent", () => {
       const page = openPage({ ...oldFilter, scienceSearchEnabled: true });
 
       expect(page.querySelector("shared-condition")).not.toBeNull();
+    });
+  });
+
+  describe("count of the samples", () => {
+    it("should be fetched again only when the filters change", () => {
+      const query$ = new BehaviorSubject<unknown>({});
+      const vm$ = new BehaviorSubject<unknown>({});
+      const showPage = (skip: number) =>
+        vm$.next({ samples: [], filters: { skip }, hasPrefilledFilters: true });
+      showPage(0);
+      const page = TestBed.createComponent(SampleDashboardComponent);
+      page.componentInstance.vm$ = vm$ as never;
+      spyOn(store, "select").and.callFake(((selector: unknown) =>
+        selector === selectSamplesSearchQuery ? query$ : of(null)) as never);
+      dispatchSpy = spyOn(store, "dispatch");
+      const counted = () =>
+        dispatchSpy.calls
+          .allArgs()
+          .filter(([action]) => action.type === fetchSamplesCountAction.type)
+          .length;
+
+      page.componentInstance.ngOnInit();
+      expect(counted()).toBe(1);
+
+      showPage(25);
+      expect(counted()).toBe(1);
+
+      query$.next({ characteristics: [temperature] });
+      expect(counted()).toBe(2);
     });
   });
 

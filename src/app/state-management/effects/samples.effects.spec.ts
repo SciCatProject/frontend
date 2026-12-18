@@ -126,9 +126,8 @@ describe("SampleEffects", () => {
           cold("-a|", { a: samples }),
         );
 
-        const expected = cold("---(bc)", {
+        const expected = cold("---b", {
           b: fromActions.fetchSamplesCompleteAction({ samples }),
-          c: fromActions.fetchSamplesCountAction(),
         });
         expect(effects.fetchSamples$).toBeObservable(expected);
       });
