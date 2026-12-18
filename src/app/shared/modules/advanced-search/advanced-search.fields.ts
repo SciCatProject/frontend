@@ -36,7 +36,7 @@ export interface DatasetField {
   key: string;
   label: string;
   relation: FieldRelation;
-  value?: string | number | (string | number)[];
+  value?: (string | number)[];
   unit?: string;
 }
 
@@ -113,19 +113,19 @@ export const DATASET_FIELDS: DatasetField[] = [
   { key: "runNumber", label: "Run number", relation: "CONTAINS" },
 ];
 
-const isEmptyValue = (value: DatasetField["value"]): boolean =>
-  (Array.isArray(value) ? value : [value]).every(
-    (item) => !String(item ?? "").trim(),
-  );
+const isBlank = (value: unknown): boolean => !String(value ?? "").trim();
 
-const toFieldValue = (
-  relation: FieldRelation,
-  value: DatasetField["value"],
-): DatasetField["value"] =>
-  !!RANGE_TYPES[relation] &&
-  (typeof value === "string" || typeof value === "number")
-    ? [0, 1].map((index) => String(value).split(",")[index]?.trim() ?? "")
-    : value;
+const toFieldValue = (key: string, value: unknown): DatasetField["value"] => {
+  if (Array.isArray(value)) {
+    return value.every(isBlank) ? undefined : value;
+  }
+  if (!isBlank(value)) {
+    console.warn(
+      `advancedSearchFields: the value of "${key}" is not a list, write it as ["..."]`,
+    );
+  }
+  return undefined;
+};
 
 let datasetFields = DATASET_FIELDS;
 let prefilledFields: DatasetField[] = [];
@@ -167,9 +167,7 @@ export function setDatasetFields(
       {
         key,
         relation,
-        value: isEmptyValue(field.value)
-          ? undefined
-          : toFieldValue(relation, field.value),
+        value: toFieldValue(fieldKey, field.value),
         unit,
       },
     ];

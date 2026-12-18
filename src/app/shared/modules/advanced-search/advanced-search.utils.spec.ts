@@ -339,7 +339,7 @@ describe("condition filter utils", () => {
     it("should keep the blank row of scientific metadata next to a field with a value", () => {
       setDatasetFields([
         { key: "scientificMetadata" },
-        { key: "keywords", relation: "IN", value: "beam" },
+        { key: "keywords", relation: "IN", value: ["beam"] },
       ]);
 
       const configs = getConfiguredConditions();
@@ -406,13 +406,14 @@ describe("condition filter utils", () => {
       ]);
     });
 
-    it("should apply a range that is written as a text", () => {
+    it("should apply one value, and a range with only its first bound", () => {
       setDatasetFields([
-        { key: "creationTime", relation: "DATE_RANGE", value: "2026-01-01" },
+        { key: "creationTime", relation: "DATE_RANGE", value: ["2026-01-01"] },
+        { key: "datasetName", relation: "CONTAINS", value: ["a, b"] },
         {
           key: "scientificMetadata.thickness",
-          relation: "NUMBER_RANGE",
-          value: "1, 3",
+          relation: "GREATER_THAN",
+          value: [5],
         },
       ]);
 
@@ -420,9 +421,14 @@ describe("condition filter utils", () => {
 
       expect(applied.map(({ lhs }) => lhs)).toEqual([
         "creationTime",
+        "datasetName",
         "thickness",
       ]);
-      expect(applied[1].rhs).toEqual([1, 3]);
+      expect(applied.map(({ rhs }) => rhs)).toEqual([
+        ["2026-01-01", undefined],
+        "a, b",
+        5,
+      ]);
     });
   });
 
@@ -568,7 +574,7 @@ describe("condition filter utils", () => {
 
     it("should apply a configured number range on a dataset field", () => {
       setDatasetFields([
-        { key: "runNumber", relation: "NUMBER_RANGE", value: "1, 200" },
+        { key: "runNumber", relation: "NUMBER_RANGE", value: [1, 200] },
       ]);
 
       const applied = toActiveConditions(getConfiguredConditions());

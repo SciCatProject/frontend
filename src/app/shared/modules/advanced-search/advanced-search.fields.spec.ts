@@ -151,7 +151,7 @@ describe("condition filter fields", () => {
           {
             key: "scientificMetadata.detector.distance",
             relation: "GREATER_THAN",
-            value: 5,
+            value: [5],
             unit: "mm",
           },
           { key: "scientificMetadata.thickness" },
@@ -165,7 +165,7 @@ describe("condition filter fields", () => {
           key: "scientificMetadata.detector.distance",
           label: "detector.distance",
           relation: "GREATER_THAN",
-          value: 5,
+          value: [5],
           unit: "mm",
         },
         {
@@ -218,7 +218,7 @@ describe("condition filter fields", () => {
         "scientificmetadata",
         "scientificMetadata.",
       ]) {
-        setDatasetFields([{ key, relation: "NUMBER_RANGE", value: "1, 2" }], {
+        setDatasetFields([{ key, relation: "NUMBER_RANGE", value: [1, 2] }], {
           scientificMetadata: "Scientific Metadata",
         });
 
@@ -231,52 +231,44 @@ describe("condition filter fields", () => {
       }
     });
 
-    it("should read a range that is written as a text", () => {
-      setDatasetFields([
-        {
-          key: "creationTime",
-          relation: "DATE_RANGE",
-          value: "2026-01-01, 2026-02-01",
-        },
-        { key: "startTime", relation: "DATE_RANGE", value: "2026-01-01" },
-        { key: "endTime", relation: "DATE_RANGE", value: ", 2026-02-01" },
-        {
-          key: "scientificMetadata.thickness",
-          relation: "NUMBER_RANGE",
-          value: 5,
-        },
-        {
-          key: "scientificMetadata.speed",
-          relation: "NUMBER_RANGE",
-          value: [1, 3],
-        },
-      ]);
+    it("should only take a list as the value, and say so", () => {
+      const warn = spyOn(console, "warn");
+      for (const value of ["neutron, beam", 5]) {
+        setDatasetFields([
+          { key: "keywords", relation: "IN", value: value as never },
+        ]);
 
-      expect(getPrefilledFields().map(({ value }) => value)).toEqual([
-        ["2026-01-01", "2026-02-01"],
-        ["2026-01-01", ""],
-        ["", "2026-02-01"],
-        ["5", ""],
-        [1, 3],
-      ]);
+        expect("value" in getPrefilledFields()[0]).toBeFalse();
+      }
+
+      expect(warn).toHaveBeenCalledTimes(2);
+      expect(warn.calls.mostRecent().args[0]).toContain("keywords");
     });
 
     it("should take an empty value as none, the admin form saves them", () => {
+      const warn = spyOn(console, "warn");
       for (const value of ["", "  ", [], ["", ""], null]) {
-        setDatasetFields([{ key: "keywords", relation: "IN", value }]);
+        setDatasetFields([
+          { key: "keywords", relation: "IN", value: value as never },
+        ]);
 
         expect("value" in getPrefilledFields()[0])
           .withContext(JSON.stringify(value))
           .toBeFalse();
       }
+      expect(warn).not.toHaveBeenCalled();
     });
 
     it("should keep 0 as a value", () => {
       setDatasetFields([
-        { key: "scientificMetadata.speed", relation: "GREATER_THAN", value: 0 },
+        {
+          key: "scientificMetadata.speed",
+          relation: "GREATER_THAN",
+          value: [0],
+        },
       ]);
 
-      expect(getPrefilledFields()[0].value).toBe(0);
+      expect(getPrefilledFields()[0].value).toEqual([0]);
     });
 
     it("should keep the value of a dataset field", () => {

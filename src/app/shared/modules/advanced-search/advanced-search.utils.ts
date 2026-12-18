@@ -228,6 +228,15 @@ export function toActiveConditions(
   );
 }
 
+function toConditionValue(
+  relation: FilterConditionRelation,
+  value: DatasetField["value"],
+): FilterCondition["rhs"] {
+  const [first = "", second = ""] = value ?? [];
+  if (relation === "RANGE") return [first, second];
+  return relation === "IN" ? (value ?? "") : first;
+}
+
 export function fieldToCondition({
   key,
   relation: fieldRelation,
@@ -239,7 +248,7 @@ export function fieldToCondition({
   return {
     lhs: metadata ? key.slice(METADATA_PREFIX.length) : key,
     relation,
-    rhs: value ?? (relation === "RANGE" ? ["", ""] : ""),
+    rhs: toConditionValue(relation, value),
     unit: unit ?? "",
     source: metadata ? "scientificMetadata" : "dataset",
     ...(rangeType && { rangeType }),
