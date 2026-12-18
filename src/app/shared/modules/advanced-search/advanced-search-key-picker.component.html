@@ -13,7 +13,7 @@
     matTooltipClass="key-tooltip"
     [matAutocomplete]="keys"
     (input)="onInput($any($event.target).value)"
-    (blur)="onBlur()"
+    (blur)="trimTypedKey()"
     data-cy="condition-key"
   />
   @if (error) {

@@ -29,10 +29,11 @@ export const LOAD_MORE = "\u0000load-more";
 
 export const SEARCH_DEBOUNCE_MS = 250;
 
-const withoutDuplicates = (keys: MetadataKey[]): MetadataKey[] => {
+const uniqueByKey = (keys: MetadataKey[]): MetadataKey[] => {
   const unique = new Map<string, MetadataKey>();
   for (const option of keys) {
-    if (!unique.get(option.key)?.humanReadableName) {
+    const hasName = !!unique.get(option.key)?.humanReadableName;
+    if (!hasName) {
       unique.set(option.key, option);
     }
   }
@@ -49,7 +50,7 @@ export class AdvancedSearchKeyPickerComponent {
   private readonly requests$ = new Subject<{ term: string; skip: number }>();
   private readonly typed$ = new Subject<string>();
   private loadedTerm = "";
-  private received = 0;
+  private receivedRows = 0;
   // "Show more" closes and reopens the list
   private keepOnOpen = false;
   private typedKey: string | null = null;
@@ -80,9 +81,9 @@ export class AdvancedSearchKeyPickerComponent {
         takeUntilDestroyed(),
       )
       .subscribe(({ keys, skip }) => {
-        this.received = skip + keys.length;
+        this.receivedRows = skip + keys.length;
         this.options.update((loaded) =>
-          withoutDuplicates(skip === 0 ? keys : [...loaded, ...keys]),
+          uniqueByKey(skip === 0 ? keys : [...loaded, ...keys]),
         );
         this.hasMore.set(keys.length === KEY_PAGE_SIZE);
         this.loading.set(false);
@@ -127,7 +128,7 @@ export class AdvancedSearchKeyPickerComponent {
 
   loadMore(): void {
     if (this.hasMore() && !this.loading()) {
-      this.requests$.next({ term: this.loadedTerm, skip: this.received });
+      this.requests$.next({ term: this.loadedTerm, skip: this.receivedRows });
     }
   }
 
@@ -139,14 +140,12 @@ export class AdvancedSearchKeyPickerComponent {
     this.typed$.next(term);
   }
 
-  /** Real keys can have spaces around them. */
-  onBlur(): void {
+  trimTypedKey(): void {
     const typed = this.typedKey;
     this.typedKey = null;
-    if (typed === null || this.options().some(({ key }) => key === typed)) {
-      return;
-    }
-    if (typed !== typed.trim()) {
+    // real keys can have spaces around them
+    const isRealKey = this.options().some(({ key }) => key === typed);
+    if (typed !== null && !isRealKey && typed !== typed.trim()) {
       this.keyChange.emit(typed.trim());
     }
   }

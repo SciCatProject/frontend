@@ -78,26 +78,32 @@ describe("AdvancedSearchKeyPickerComponent", () => {
   }));
 
   it("should show a key once, also over two pages, and go on after the rows it got", fakeAsync(() => {
-    const last = { key: `key${KEY_PAGE_SIZE - 2}`, humanReadableName: "Last" };
+    const duplicate = {
+      key: `key${KEY_PAGE_SIZE - 2}`,
+      humanReadableName: "First name",
+    };
     source.and.callFake((_term, skip) =>
       of(
         skip === 0
-          ? [...page(0, KEY_PAGE_SIZE - 1), last]
-          : [{ ...last, humanReadableName: "Other" }, ...page(skip, 3)],
+          ? [...page(0, KEY_PAGE_SIZE - 1), duplicate]
+          : [
+              { ...duplicate, humanReadableName: "Second name" },
+              ...page(skip, 3),
+            ],
       ),
     );
     component.onOpened();
     tick();
 
     expect(component.options().length).toBe(KEY_PAGE_SIZE - 1);
-    expect(component.options().at(-1)).toEqual(last);
+    expect(component.options().at(-1)).toEqual(duplicate);
 
     component.loadMore();
 
     expect(source).toHaveBeenCalledWith("", KEY_PAGE_SIZE, KEY_PAGE_SIZE);
     expect(keysOf().length).toBe(KEY_PAGE_SIZE + 2);
     expect(new Set(keysOf()).size).toBe(KEY_PAGE_SIZE + 2);
-    expect(component.options()[KEY_PAGE_SIZE - 2]).toEqual(last);
+    expect(component.options()[KEY_PAGE_SIZE - 2]).toEqual(duplicate);
   }));
 
   it("should only show the row to load more while there are more keys", fakeAsync(() => {
