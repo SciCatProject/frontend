@@ -175,7 +175,7 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
       );
   }
 
-  private toLinkFilters(
+  private withoutSavedFilters(
     filters: Partial<SampleFilters>,
   ): Partial<SampleFilters> {
     return this.oldFilter ? filters : omit(filters, "characteristics");
@@ -224,7 +224,9 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
           this.store.dispatch(fetchSamplesAction());
           this.router.navigate(["/samples"], {
             // NOTE: Because of the "characteristic" object we need to additionally wrap the filters using args property and stringify it.
-            queryParams: { args: JSON.stringify(this.toLinkFilters(filters)) },
+            queryParams: {
+              args: JSON.stringify(this.withoutSavedFilters(filters)),
+            },
           });
         }),
     );
@@ -259,7 +261,7 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
         )
         .subscribe((filters) =>
           this.store.dispatch(
-            prefillFiltersAction({ values: this.toLinkFilters(filters) }),
+            prefillFiltersAction({ values: this.withoutSavedFilters(filters) }),
           ),
         ),
     );
