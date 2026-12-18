@@ -1,3 +1,4 @@
+import { omit } from "lodash-es";
 import { Component, OnInit, OnDestroy, ViewChild } from "@angular/core";
 import { ActionsSubject, Store } from "@ngrx/store";
 import { OutputSampleDto } from "@scicatproject/scicat-sdk-ts-angular";
@@ -174,6 +175,12 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
       );
   }
 
+  private toLinkFilters(
+    filters: Partial<SampleFilters>,
+  ): Partial<SampleFilters> {
+    return this.oldFilter ? filters : omit(filters, "characteristics");
+  }
+
   ngOnInit() {
     this.store.dispatch(fetchMetadataKeysAction());
 
@@ -217,7 +224,7 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
           this.store.dispatch(fetchSamplesAction());
           this.router.navigate(["/samples"], {
             // NOTE: Because of the "characteristic" object we need to additionally wrap the filters using args property and stringify it.
-            queryParams: { args: JSON.stringify(filters) },
+            queryParams: { args: JSON.stringify(this.toLinkFilters(filters)) },
           });
         }),
     );
@@ -251,7 +258,9 @@ export class SampleDashboardComponent implements OnInit, OnDestroy {
           map((args) => (args ? (JSON.parse(args) as SampleFilters) : {})),
         )
         .subscribe((filters) =>
-          this.store.dispatch(prefillFiltersAction({ values: filters })),
+          this.store.dispatch(
+            prefillFiltersAction({ values: this.toLinkFilters(filters) }),
+          ),
         ),
     );
 

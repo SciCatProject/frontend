@@ -15,6 +15,7 @@ import {
   sortByColumnAction,
   setCharacteristicsFilterAction,
   fetchSamplesCountAction,
+  prefillFiltersAction,
 } from "state-management/actions/samples.actions";
 import { selectSamplesSearchQuery } from "state-management/selectors/samples.selectors";
 import { FilterCondition } from "state-management/models";
@@ -277,6 +278,53 @@ describe("SampleDashboardComponent", () => {
       const page = openPage({ ...oldFilter, scienceSearchEnabled: true });
 
       expect(page.querySelector("shared-condition")).not.toBeNull();
+    });
+  });
+
+  describe("filters of a link", () => {
+    const filters = { text: "a", skip: 25, characteristics: [temperature] };
+    const withoutConditions = { text: "a", skip: 25 };
+
+    afterEach(() => (config = { addSampleEnabled: true }));
+
+    const openLink = (advancedSearchEnabled: boolean) => {
+      config = { searchSamples: true, advancedSearchEnabled };
+      const page = TestBed.createComponent(SampleDashboardComponent);
+      const route = page.debugElement.injector.get(ActivatedRoute);
+      route.queryParams = of({ args: JSON.stringify(filters) });
+      page.componentInstance.vm$ = of({
+        samples: [],
+        filters,
+        hasPrefilledFilters: true,
+      }) as never;
+      spyOn(store, "select").and.returnValue(of(null));
+      dispatchSpy = spyOn(store, "dispatch");
+      router.navigate.calls.reset();
+
+      page.componentInstance.ngOnInit();
+
+      const { queryParams } = router.navigate.calls.mostRecent().args[1];
+      return {
+        used: dispatchSpy.calls
+          .allArgs()
+          .map(([action]) => action)
+          .find(({ type }) => type === prefillFiltersAction.type).values,
+        link: JSON.parse(queryParams.args),
+      };
+    };
+
+    it("should not have the conditions with the advanced search, they are saved", () => {
+      const { used, link } = openLink(true);
+
+      expect(used).toEqual(withoutConditions);
+      expect(link).toEqual(withoutConditions);
+    });
+
+    it("should have the conditions with the old filter", () => {
+      const { used, link } = openLink(false);
+
+      expect(used).toEqual(filters);
+      expect(link).toEqual(filters);
     });
   });
 
