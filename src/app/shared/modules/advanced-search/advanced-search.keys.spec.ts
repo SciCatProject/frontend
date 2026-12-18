@@ -34,8 +34,8 @@ describe("condition filter keys", () => {
       service = TestBed.inject(MetadataKeySearchService);
     });
 
-    it("should ask for a page of dataset keys sorted by key and name", () => {
-      service.search("", 40, 20).subscribe();
+    it("should ask for a page of keys sorted by key and name", () => {
+      service.search("Dataset", "", 40, 20).subscribe();
 
       expect(requestedFilter()).toEqual({
         where: { sourceType: "Dataset" },
@@ -48,8 +48,14 @@ describe("condition filter keys", () => {
       });
     });
 
+    it("should only ask for the keys of the source type", () => {
+      service.search("Sample", "", 0, 20).subscribe();
+
+      expect(requestedFilter().where).toEqual({ sourceType: "Sample" });
+    });
+
     it("should search the key and the readable name without case", () => {
-      service.search("  temp ", 0, 20).subscribe();
+      service.search("Dataset", "  temp ", 0, 20).subscribe();
 
       const match = { $regex: "temp", $options: "i" };
       expect(requestedFilter().where).toEqual({
@@ -59,13 +65,13 @@ describe("condition filter keys", () => {
     });
 
     it("should search for the typed text, not for a pattern", () => {
-      service.search("a.b(1)", 0, 20).subscribe();
+      service.search("Dataset", "a.b(1)", 0, 20).subscribe();
 
       expect(requestedFilter().where.$or[0].key.$regex).toBe("a\\.b\\(1\\)");
     });
 
     it("should only keep the key and its name", (done) => {
-      service.search("", 0, 20).subscribe((keys) => {
+      service.search("Dataset", "", 0, 20).subscribe((keys) => {
         expect(keys).toEqual([
           { key: "a", humanReadableName: "A" },
           { key: "b", humanReadableName: undefined },

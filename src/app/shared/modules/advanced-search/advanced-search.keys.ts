@@ -12,16 +12,24 @@ export type ConditionKeySource = (
   limit: number,
 ) => Observable<MetadataKey[]>;
 
+export type MetadataKeySource =
+  "Dataset" | "Sample" | "Proposal" | "Instrument";
+
 @Injectable({ providedIn: "root" })
 export class MetadataKeySearchService {
   constructor(private metadataKeysService: MetadataKeysV4Service) {}
 
-  search(term: string, skip: number, limit: number): Observable<MetadataKey[]> {
+  search(
+    sourceType: MetadataKeySource,
+    term: string,
+    skip: number,
+    limit: number,
+  ): Observable<MetadataKey[]> {
     const search = escapeRegExp(term.trim());
     const match = { $regex: search, $options: "i" };
     const filter = {
       where: {
-        sourceType: "Dataset",
+        sourceType,
         ...(search && { $or: [{ key: match }, { humanReadableName: match }] }),
       },
       fields: ["key", "humanReadableName"],
