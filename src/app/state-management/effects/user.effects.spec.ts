@@ -12,10 +12,11 @@ import { ADAuthService } from "users/adauth.service";
 import { TestBed } from "@angular/core/testing";
 import { provideMockActions } from "@ngrx/effects/testing";
 import * as fromActions from "state-management/actions/user.actions";
-import { hot, cold } from "jasmine-marbles";
+import { hot, cold, getTestScheduler } from "jasmine-marbles";
+import { toArray } from "rxjs/operators";
 import { MessageType } from "state-management/models";
 import { Router } from "@angular/router";
-import { provideMockStore } from "@ngrx/store/testing";
+import { MockStore, provideMockStore } from "@ngrx/store/testing";
 import {
   selectColumns,
   selectCurrentUser,
@@ -23,6 +24,7 @@ import {
 import {
   clearDatasetsStateAction,
   setDatasetsLimitFilterAction,
+  setScientificConditionsAction,
 } from "state-management/actions/datasets.actions";
 import {
   clearJobsStateAction,
@@ -671,6 +673,132 @@ describe("UserEffects", () => {
 
       const expected = cold("-(bc)", { b: outcome1, c: outcome2 });
       expect(effects.setLimitFilters$).toBeObservable(expected);
+    });
+  });
+
+  describe("loadDefaultSettings$", () => {
+    const predefined = (lhs: string, enabled?: boolean) => ({
+      condition: {
+        lhs,
+        relation: "EQUAL_TO_STRING" as const,
+        rhs: "steel",
+        unit: "",
+      },
+      ...(enabled !== undefined && { enabled }),
+    });
+    const conditions = [
+      predefined("on", true),
+      predefined("off", false),
+      predefined("not_said"),
+    ];
+
+    const applied = (scienceSearchEnabled: boolean, existing = []) => {
+      TestBed.inject(MockStore).setState({
+        users: {
+          settings: {
+            fe_dataset_table_conditions: existing,
+            fe_sample_table_conditions: [],
+          },
+        },
+      });
+      actions = hot("(a|)", {
+        a: fromActions.loadDefaultSettings({
+          config: {
+            scienceSearchEnabled,
+            defaultDatasetsListSettings: { conditions },
+          },
+        } as never),
+      });
+
+      let action: ReturnType<typeof setScientificConditionsAction>;
+      effects.loadDefaultSettings$.pipe(toArray()).subscribe((all) => {
+        action = all.find(
+          ({ type }) => type === setScientificConditionsAction.type,
+        ) as typeof action;
+      });
+      getTestScheduler().flush();
+      return action;
+    };
+
+    it("should filter the datasets by the predefined conditions that are switched on", () => {
+      expect(applied(true).conditions).toEqual([conditions[0].condition]);
+    });
+
+    it("should not filter by conditions that are not shown", () => {
+      expect(applied(false).conditions).toEqual([]);
+    });
+
+    it("should keep the page, a visitor loads the settings again on every page change", () => {
+      const own = { ...predefined("own", true) };
+      own.condition.unit = undefined;
+
+      const action = applied(true, [own]);
+
+      expect(action.conditions.map(({ lhs }) => lhs)).toEqual(["own"]);
+      expect(action.keepPage).toBeTrue();
+    });
+  });
+
+  describe("setConditions$", () => {
+    const filled = {
+      condition: {
+        lhs: "temperature",
+        relation: "EQUAL_TO" as const,
+        rhs: "20",
+        unit: "",
+      },
+      enabled: true,
+    };
+    const switchedOff = { ...filled, enabled: false };
+    const withoutValue = {
+      ...filled,
+      condition: { ...filled.condition, lhs: "pressure", rhs: "" },
+    };
+
+    it("should only keep the saved conditions, the datasets reducer already filters by them", () => {
+      const configs = [filled, switchedOff, withoutValue];
+      const userSettings = {
+        externalSettings: {
+          fe_dataset_table_conditions: configs,
+          fe_sample_table_conditions: [],
+        },
+      } as unknown as UserSettings;
+
+      actions = hot("-a", {
+        a: fromActions.fetchUserSettingsCompleteAction({ userSettings }),
+      });
+
+      const expected = cold("-(cd)", {
+        c: fromActions.updateConditionsConfigs({
+          conditionConfigs: configs,
+          scope: "dataset",
+        }),
+        d: fromActions.updateConditionsConfigs({
+          conditionConfigs: [],
+          scope: "sample",
+        }),
+      });
+      expect(effects.setConditions$).toBeObservable(expected);
+    });
+
+    it("should set no conditions when the settings have none at all", () => {
+      actions = hot("-a", {
+        a: fromActions.fetchUserSettingsCompleteAction({
+          userSettings: {} as unknown as UserSettings,
+        }),
+      });
+
+      const expected = cold("-(cd)", {
+        c: fromActions.updateConditionsConfigs({
+          conditionConfigs: [],
+          scope: "dataset",
+        }),
+        d: fromActions.updateConditionsConfigs({
+          conditionConfigs: [],
+          scope: "sample",
+        }),
+      });
+      expect(effects.setConditions$).toBeObservable(expected);
     });
   });
 

@@ -151,6 +151,15 @@ export const selectHasFetchedSettings = createSelector(
   (state) => state.hasFetchedSettings,
 );
 
+/** Null until the settings are fetched. */
+export const selectFetchedConditions = (scope: "dataset" | "sample") =>
+  createSelector(
+    selectHasFetchedSettings,
+    selectConditions(scope),
+    (hasFetchedSettings, conditions) =>
+      hasFetchedSettings ? conditions : null,
+  );
+
 export const selectColumnsWithHasFetchedSettings = createSelector(
   selectColumns,
   selectHasFetchedSettings,
