@@ -11,7 +11,7 @@
   [showGlobalTextSearch]="true"
   [globalTextSearch]="globalTextSearch"
   (globalTextSearchChange)="onTextSearchChange($event)"
-  (globalTextSearchApply)="onTextSearchApply($event)"
+  (globalTextSearchApply)="onTextSearchApply()"
   [globalTextSearchPlaceholder]="'Type anything to search...'"
   [localization]="localization"
   [selectionIds]="selectionIds"
@@ -23,7 +23,7 @@
   [emptyMessage]="'No datasets available'"
   [emptyIcon]="'folder'"
 >
-  @if (appConfig.advancedSearchEnabled !== false) {
+  @if (!oldFilter) {
     <advanced-search-button
       table-search-action
       [iconOnly]="true"
@@ -33,7 +33,7 @@
       (conditionsApplied)="onConditionsApplied($event)"
     ></advanced-search-button>
   }
-  @if (appConfig.advancedSearchEnabled !== false) {
+  @if (!oldFilter) {
     <advanced-search-chips
       table-toolbar
       [configs]="conditionConfigs$ | async"

@@ -42,6 +42,7 @@ import {
   selectDatasetsInBatch,
   selectDatasetsFacetCountsIsLoading,
   selectTextFilter,
+  selectPagination,
 } from "state-management/selectors/datasets.selectors";
 import { AppConfigService } from "app-config.service";
 import { AdvancedSearchButtonComponent } from "shared/modules/advanced-search/advanced-search-button.component";
@@ -108,6 +109,7 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
 
   selectionIds: string[] = [];
   appConfig = this.appConfigService.getConfig();
+  oldFilter = this.appConfig.advancedSearchEnabled === false;
   currentPage$ = this.store.select(selectPage);
   datasetsPerPage$ = this.store.select(selectDatasetsPerPage);
   datasetCount$ = this.store.select(selectTotalSets);
@@ -194,6 +196,34 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
   ) {
     this.keySource = (term, skip, limit) =>
       metadataKeySearch.search("Dataset", term, skip, limit);
+  }
+
+  private getPagination() {
+    let pagination: { skip: number; limit: number };
+    this.store
+      .select(selectPagination)
+      .pipe(take(1))
+      .subscribe((value) => (pagination = value));
+    return pagination;
+  }
+
+  private saveText(term: string) {
+    this.store.dispatch(setSearchTermsAction({ terms: term }));
+    this.store.dispatch(setTextFilterAction({ text: term }));
+
+    const { queryParams } = this.route.snapshot;
+    const searchQuery = JSON.parse(queryParams.searchQuery || "{}");
+
+    this.router.navigate([], {
+      queryParams: {
+        searchQuery: JSON.stringify({
+          ...searchQuery,
+          text: term,
+        }),
+        ...(!this.oldFilter && { args: JSON.stringify(this.getPagination()) }),
+      },
+      queryParamsHandling: "merge",
+    });
   }
 
   private decorateColumns(columns: TableField<any>[] = []): TableField<any>[] {
@@ -447,31 +477,20 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
         .pipe(combineLatestWith(this.store.select(selectTextFilter)))
         .subscribe(([queryParams, storeSearchTerm]) => {
           const searchQuery = JSON.parse(queryParams.searchQuery || "{}");
-          this.globalTextSearch = searchQuery.text || storeSearchTerm || "";
-          this.appliedText = this.globalTextSearch
-            ? (this.appliedText ?? this.globalTextSearch)
-            : "";
+          if (this.oldFilter) {
+            this.globalTextSearch = searchQuery.text || storeSearchTerm || "";
+          } else if (this.appliedText !== storeSearchTerm) {
+            this.globalTextSearch = this.appliedText = storeSearchTerm;
+          }
         }),
     );
   }
 
   onTextSearchChange(term: string) {
     this.globalTextSearch = term;
-    this.store.dispatch(setSearchTermsAction({ terms: term }));
-    this.store.dispatch(setTextFilterAction({ text: term }));
-
-    const { queryParams } = this.route.snapshot;
-    const searchQuery = JSON.parse(queryParams.searchQuery || "{}");
-
-    this.router.navigate([], {
-      queryParams: {
-        searchQuery: JSON.stringify({
-          ...searchQuery,
-          text: term,
-        }),
-      },
-      queryParamsHandling: "merge",
-    });
+    if (this.oldFilter) {
+      this.saveText(term);
+    }
   }
 
   onTextSearchAction() {
@@ -479,31 +498,26 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
     this.store.dispatch(fetchFacetCountsAction());
   }
 
-  // globalTextSearch can still have the old text
-  onTextSearchApply(term: string) {
-    this.appliedText = term;
+  onTextSearchApply() {
+    if (!this.oldFilter && this.globalTextSearch !== this.appliedText) {
+      this.saveText(this.globalTextSearch);
+    }
     this.onTextSearchAction();
   }
 
   onTextRemove() {
-    this.onTextSearchChange("");
-    this.onTextSearchApply("");
+    this.globalTextSearch = "";
+    this.onTextSearchApply();
   }
 
   onClearAll() {
-    this.onTextSearchChange("");
-    // the url updates later
-    this.appliedText = "";
+    this.globalTextSearch = "";
     this.advancedSearchButton.clearFilters();
   }
 
   onConditionsApplied(conditions: FilterCondition[]) {
-    this.store
-      .select(selectTextFilter)
-      .pipe(take(1))
-      .subscribe((text) => (this.appliedText = text));
     this.store.dispatch(setScientificConditionsAction({ conditions }));
-    this.onTextSearchAction();
+    this.onTextSearchApply();
   }
 
   ngOnDestroy() {
