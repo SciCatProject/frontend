@@ -191,6 +191,8 @@ export interface AppConfigInterface {
   policiesEnabled: boolean;
   retrieveDestinations?: RetrieveDestinations[];
   riotBaseUrl: string | null;
+  /** Only for the old filter. */
+  scienceSearchEnabled: boolean;
   scienceSearchUnitsEnabled: boolean;
   searchPublicDataEnabled: boolean;
   searchSamples: boolean;

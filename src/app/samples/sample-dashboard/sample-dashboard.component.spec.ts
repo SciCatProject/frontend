@@ -319,11 +319,19 @@ describe("SampleDashboardComponent", () => {
       expect(dispatchSpy).not.toHaveBeenCalledWith(applySaved);
     });
 
-    it("should show the old condition filter when the advanced search is off", () => {
-      const page = openPage({
-        searchSamples: true,
-        advancedSearchEnabled: false,
-      });
+    it("should only show the old condition filter with scienceSearchEnabled", () => {
+      const oldFilter = { searchSamples: true, advancedSearchEnabled: false };
+
+      const page = openPage({ ...oldFilter, scienceSearchEnabled: false });
+
+      expect(page.querySelector("app-search-bar")).not.toBeNull();
+      expect(page.querySelector("shared-condition")).toBeNull();
+    });
+
+    it("should show the old condition filter when scienceSearchEnabled is on", () => {
+      const oldFilter = { searchSamples: true, advancedSearchEnabled: false };
+
+      const page = openPage({ ...oldFilter, scienceSearchEnabled: true });
 
       expect(page.querySelector("shared-condition")).not.toBeNull();
     });

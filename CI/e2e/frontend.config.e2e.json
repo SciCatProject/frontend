@@ -66,6 +66,7 @@
   "policiesEnabled": true,
   "retrieveDestinations": [],
   "riotBaseUrl": "",
+  "scienceSearchEnabled": true,
   "scienceSearchUnitsEnabled": true,
   "searchPublicDataEnabled": true,
   "searchSamples": true,

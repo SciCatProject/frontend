@@ -108,7 +108,9 @@ export class MockMatDialog {
   }
 }
 
-const getConfig = () => ({});
+const getConfig = () => ({
+  scienceSearchEnabled: false,
+});
 
 describe("DatasetsFilterComponent", () => {
   let component: DatasetsFilterComponent;
