@@ -32,6 +32,7 @@ import {
   selectCurrentDataset,
   selectPagination,
   selectFullfacetParams,
+  selectConditionsCountQuery,
   selectIsBatchNonEmpty,
 } from "state-management/selectors/datasets.selectors";
 import { distinctUntilChanged, filter, map, take } from "rxjs/operators";
@@ -109,6 +110,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private getFacetFetchKey(): string {
     let loggedIn: boolean;
     let params: unknown;
+    let countQuery: unknown;
     this.store
       .select(selectIsLoggedIn)
       .pipe(take(1))
@@ -117,7 +119,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
       .select(selectFullfacetParams)
       .pipe(take(1))
       .subscribe((value) => (params = value));
-    return JSON.stringify([loggedIn, params]);
+    this.store
+      .select(selectConditionsCountQuery)
+      .pipe(take(1))
+      .subscribe((value) => (countQuery = value));
+    return JSON.stringify([loggedIn, params, countQuery]);
   }
 
   onTextChange(term: string) {

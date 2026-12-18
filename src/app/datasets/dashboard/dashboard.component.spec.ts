@@ -27,6 +27,7 @@ import {
   provideMockStore,
 } from "@ngrx/store/testing";
 import {
+  selectConditionsCountQuery,
   selectFullfacetParams,
   selectHasPrefilledFilters,
   selectPagination,
@@ -311,6 +312,7 @@ describe("DashboardComponent", () => {
         mockStore.overrideSelector(selectHasPrefilledFilters, true);
         mockStore.overrideSelector(selectHasFetchedSettings, true);
         mockStore.overrideSelector(selectPagination, { skip: 0, limit: 25 });
+        mockStore.overrideSelector(selectConditionsCountQuery, null);
         mockStore.overrideSelector(selectFullfacetParams, {
           fields: { text: "a" },
           facets: ["type"],
@@ -326,6 +328,9 @@ describe("DashboardComponent", () => {
       },
     ));
 
+    // selectors are shared with the other specs
+    afterEach(() => mockStore.resetSelectors());
+
     it("should fetch the counts on the first load", () => {
       expect(facetCountDispatches()).toBe(1);
     });
@@ -338,6 +343,15 @@ describe("DashboardComponent", () => {
 
     it("should refetch when the query changed before a page change", () => {
       setQuery("b");
+      setPage(25);
+
+      expect(facetCountDispatches()).toBe(2);
+    });
+
+    it("should refetch when only a condition changed that the facets leave out", () => {
+      mockStore.overrideSelector(selectConditionsCountQuery, {
+        runNumber: { $regex: "20398" },
+      } as never);
       setPage(25);
 
       expect(facetCountDispatches()).toBe(2);
