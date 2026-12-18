@@ -29,6 +29,16 @@ export const LOAD_MORE = "\u0000load-more";
 
 export const SEARCH_DEBOUNCE_MS = 250;
 
+const withoutDuplicates = (keys: MetadataKey[]): MetadataKey[] => {
+  const unique = new Map<string, MetadataKey>();
+  for (const option of keys) {
+    if (!unique.get(option.key)?.humanReadableName) {
+      unique.set(option.key, option);
+    }
+  }
+  return [...unique.values()];
+};
+
 @Component({
   selector: "advanced-search-key-picker",
   templateUrl: "./advanced-search-key-picker.component.html",
@@ -39,6 +49,7 @@ export class AdvancedSearchKeyPickerComponent {
   private readonly requests$ = new Subject<{ term: string; skip: number }>();
   private readonly typed$ = new Subject<string>();
   private loadedTerm = "";
+  private received = 0;
   // "Show more" closes and reopens the list
   private keepOnOpen = false;
   private typedKey: string | null = null;
@@ -69,8 +80,9 @@ export class AdvancedSearchKeyPickerComponent {
         takeUntilDestroyed(),
       )
       .subscribe(({ keys, skip }) => {
+        this.received = skip + keys.length;
         this.options.update((loaded) =>
-          skip === 0 ? keys : [...loaded, ...keys],
+          withoutDuplicates(skip === 0 ? keys : [...loaded, ...keys]),
         );
         this.hasMore.set(keys.length === KEY_PAGE_SIZE);
         this.loading.set(false);
@@ -115,10 +127,7 @@ export class AdvancedSearchKeyPickerComponent {
 
   loadMore(): void {
     if (this.hasMore() && !this.loading()) {
-      this.requests$.next({
-        term: this.loadedTerm,
-        skip: this.options().length,
-      });
+      this.requests$.next({ term: this.loadedTerm, skip: this.received });
     }
   }
 

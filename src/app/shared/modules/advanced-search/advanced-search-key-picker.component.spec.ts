@@ -77,6 +77,29 @@ describe("AdvancedSearchKeyPickerComponent", () => {
     expect(new Set(keysOf()).size).toBe(KEY_PAGE_SIZE * 2);
   }));
 
+  it("should show a key once, also over two pages, and go on after the rows it got", fakeAsync(() => {
+    const last = { key: `key${KEY_PAGE_SIZE - 2}`, humanReadableName: "Last" };
+    source.and.callFake((_term, skip) =>
+      of(
+        skip === 0
+          ? [...page(0, KEY_PAGE_SIZE - 1), last]
+          : [{ ...last, humanReadableName: "Other" }, ...page(skip, 3)],
+      ),
+    );
+    component.onOpened();
+    tick();
+
+    expect(component.options().length).toBe(KEY_PAGE_SIZE - 1);
+    expect(component.options().at(-1)).toEqual(last);
+
+    component.loadMore();
+
+    expect(source).toHaveBeenCalledWith("", KEY_PAGE_SIZE, KEY_PAGE_SIZE);
+    expect(keysOf().length).toBe(KEY_PAGE_SIZE + 2);
+    expect(new Set(keysOf()).size).toBe(KEY_PAGE_SIZE + 2);
+    expect(component.options()[KEY_PAGE_SIZE - 2]).toEqual(last);
+  }));
+
   it("should only show the row to load more while there are more keys", fakeAsync(() => {
     const loadMoreRow = () =>
       document.querySelector("[data-cy=condition-key-load-more]");
