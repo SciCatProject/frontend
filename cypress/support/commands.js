@@ -88,6 +88,90 @@ Cypress.Commands.add("finishedLoading", (type) => {
     .should("not.exist");
 });
 
+const conditionRow = (index) => cy.get('[data-cy="condition-row"]').eq(index);
+
+Cypress.Commands.add("openAdvancedSearch", () => {
+  cy.get('[data-cy="advanced-search-button"]').click();
+  cy.get("advanced-search-dialog").should("be.visible");
+});
+
+Cypress.Commands.add(
+  "fillCondition",
+  (
+    index,
+    { field, key, operator, value, min, max, unit, exclude, from, to },
+  ) => {
+    const find = (name) => conditionRow(index).find(`[data-cy="${name}"]`);
+
+    if (exclude) {
+      find("condition-exclude").check();
+    }
+    if (field !== undefined || key !== undefined) {
+      conditionRow(index).then(($row) => {
+        if ($row.find('[data-cy="condition-field"]').length) {
+          find("condition-field").click();
+          cy.get("mat-option")
+            .contains(field ?? "Scientific metadata")
+            .click();
+        }
+      });
+    }
+    if (key !== undefined) {
+      find("condition-key").clear().type(`${key}{esc}`);
+    }
+    if (operator !== undefined) {
+      find("condition-operator").click();
+      cy.get("mat-option").contains(operator).click();
+    }
+    if (value !== undefined) {
+      find("condition-value").clear().type(value);
+    }
+    if (min !== undefined) {
+      find("condition-min").clear().type(min);
+    }
+    if (max !== undefined) {
+      find("condition-max").clear().type(max);
+    }
+    if (from !== undefined) {
+      find("condition-date-from").clear().type(from).blur();
+    }
+    if (to !== undefined) {
+      find("condition-date-to").clear().type(to).blur();
+    }
+    if (unit !== undefined) {
+      find("condition-unit").clear().type(`${unit}{esc}`);
+    }
+  },
+);
+
+Cypress.Commands.add("removeConditions", () => {
+  cy.openAdvancedSearch();
+  // only the next save
+  cy.intercept({
+    method: "PATCH",
+    url: "**/settings/external",
+    times: 1,
+  }).as("conditionsCleared");
+  cy.get('[data-cy="condition-clear-all"]').click();
+  cy.get("advanced-search-dialog").should("not.exist");
+  cy.get('[data-cy="condition-chip"]').should("not.exist");
+  // a late save would undo a settings reset
+  cy.wait("@conditionsCleared");
+});
+
+Cypress.Commands.add("userSettingsReset", () => {
+  cy.getCookie("userId").then((userId) =>
+    cy.getToken().then((token) =>
+      cy.request({
+        method: "PATCH",
+        url: `${lbBaseUrl}/users/${encodeURIComponent(userId.value)}/settings`,
+        headers: getHeader(token),
+        body: { externalSettings: {} },
+      }),
+    ),
+  );
+});
+
 Cypress.Commands.add("isLoading", (type) => {
   cy.intercept(lbBaseUrl, (req) => {
     req.on("response", (res) => res.delay(100)); // enough delay so that spinner appears
@@ -288,6 +372,29 @@ Cypress.Commands.add("removeDatasets", () => {
         });
       });
     });
+  });
+});
+
+Cypress.Commands.add("removeDatasetsNamed", (datasetNames) => {
+  cy.login(Cypress.env("secondaryUsername"), Cypress.env("secondaryPassword"));
+  cy.getToken().then((token) => {
+    const filter = { where: { datasetName: { $in: datasetNames } } };
+    cy.request({
+      method: "GET",
+      url:
+        lbBaseUrlV4 +
+        "/datasets?filter=" +
+        encodeURIComponent(JSON.stringify(filter)),
+      headers: getHeader(token),
+    }).then(({ body }) =>
+      body.forEach((dataset) =>
+        cy.request({
+          method: "DELETE",
+          url: lbBaseUrlV4 + "/datasets/" + encodeURIComponent(dataset.pid),
+          headers: getHeader(token),
+        }),
+      ),
+    );
   });
 });
 
