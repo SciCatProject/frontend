@@ -228,6 +228,35 @@ describe("AdvancedSearchKeyPickerComponent", () => {
     expect(changed).not.toHaveBeenCalled();
   });
 
+  describe("spaces around a key", () => {
+    const type = (text: string) => {
+      const input = fixture.debugElement.query(By.css("input"));
+      input.nativeElement.value = text;
+      input.triggerEventHandler("input", { target: input.nativeElement });
+      return () => input.triggerEventHandler("blur", {});
+    };
+
+    it("should go when the typed key is left, not while typing", () => {
+      const leave = type(" sample ");
+      expect(changed.calls.allArgs()).toEqual([[" sample "]]);
+
+      leave();
+      expect(changed.calls.mostRecent().args).toEqual(["sample"]);
+    });
+
+    it("should stay for a key of the list, picked or typed", () => {
+      component.options.set([{ key: " thickness" }]);
+      let leave = type("thick");
+      component.onSelected(" thickness");
+      leave();
+      expect(changed.calls.mostRecent().args).toEqual([" thickness"]);
+
+      leave = type(" thickness");
+      leave();
+      expect(changed.calls.mostRecent().args).toEqual([" thickness"]);
+    });
+  });
+
   it("should tell which key was selected", () => {
     component.onSelected("pressure");
 

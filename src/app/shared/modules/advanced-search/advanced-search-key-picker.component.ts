@@ -41,6 +41,7 @@ export class AdvancedSearchKeyPickerComponent {
   private loadedTerm = "";
   // "Show more" closes and reopens the list
   private keepOnOpen = false;
+  private typedKey: string | null = null;
 
   @ViewChild(MatAutocompleteTrigger) private trigger?: MatAutocompleteTrigger;
 
@@ -122,10 +123,23 @@ export class AdvancedSearchKeyPickerComponent {
   }
 
   onInput(text: string): void {
+    this.typedKey = text;
     this.keyChange.emit(text);
     const term = text.trim();
     this.loading.set(term !== this.loadedTerm);
     this.typed$.next(term);
+  }
+
+  /** Real keys can have spaces around them. */
+  onBlur(): void {
+    const typed = this.typedKey;
+    this.typedKey = null;
+    if (typed === null || this.options().some(({ key }) => key === typed)) {
+      return;
+    }
+    if (typed !== typed.trim()) {
+      this.keyChange.emit(typed.trim());
+    }
   }
 
   onSelected(key: string): void {
@@ -134,6 +148,7 @@ export class AdvancedSearchKeyPickerComponent {
       this.keepOnOpen = true;
       setTimeout(() => this.trigger?.openPanel());
     } else if (key != null) {
+      this.typedKey = null;
       this.keyChange.emit(key);
     }
   }

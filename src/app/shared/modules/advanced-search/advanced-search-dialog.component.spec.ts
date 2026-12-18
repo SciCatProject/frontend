@@ -478,6 +478,16 @@ describe("AdvancedSearchDialogComponent", () => {
     });
   });
 
+  it("should keep a key as it is in the data, also with spaces around it", () => {
+    createWithRow();
+    setMetadata(0, " thickness");
+    component.set(id(), { relation: "GREATER_THAN", rhs: "5" });
+
+    component.apply();
+
+    expect(closedWith()[0].condition.lhs).toBe(" thickness");
+  });
+
   it("should add a blank row that does not block applying", () => {
     createWithRow();
 
