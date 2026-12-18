@@ -115,7 +115,7 @@ export const DATASET_FIELDS: DatasetField[] = [
 
 const isBlank = (value: unknown): boolean => !String(value ?? "").trim();
 
-const toFieldValue = (key: string, value: unknown): DatasetField["value"] => {
+const toValueOrNone = (key: string, value: unknown): DatasetField["value"] => {
   if (Array.isArray(value)) {
     return value.every(isBlank) ? undefined : value;
   }
@@ -167,7 +167,7 @@ export function setDatasetFields(
       {
         key,
         relation,
-        value: toFieldValue(fieldKey, field.value),
+        value: toValueOrNone(fieldKey, field.value),
         unit,
       },
     ];
