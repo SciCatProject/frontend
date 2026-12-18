@@ -141,7 +141,7 @@ describe("AdvancedSearchDialogComponent", () => {
         {
           key: "scientificMetadata.detector.distance",
           relation: "GREATER_THAN",
-          value: 5,
+          value: [5],
           unit: "mm",
         },
       ]);
@@ -165,8 +165,8 @@ describe("AdvancedSearchDialogComponent", () => {
     it("should keep the operators of a field that is there twice", () => {
       const key = "scientificMetadata.temperature";
       setDatasetFields([
-        { key, relation: "GREATER_THAN", value: 5 },
-        { key, relation: "LESS_THAN", value: 10 },
+        { key, relation: "GREATER_THAN", value: [5] },
+        { key, relation: "LESS_THAN", value: [10] },
       ]);
       createComponent();
 
@@ -343,7 +343,7 @@ describe("AdvancedSearchDialogComponent", () => {
 
     it("should open a range that is a text in the config with its bounds", () => {
       setDatasetFields([
-        { key: "creationTime", relation: "DATE_RANGE", value: "2026-01-01" },
+        { key: "creationTime", relation: "DATE_RANGE", value: ["2026-01-01"] },
       ]);
       createComponent();
 

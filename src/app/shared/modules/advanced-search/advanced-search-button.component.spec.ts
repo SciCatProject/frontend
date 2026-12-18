@@ -260,7 +260,7 @@ describe("AdvancedSearchButtonComponent", () => {
     it("should not wait for a blank row of scientific metadata", () => {
       setDatasetFields([
         { key: "scientificMetadata" },
-        { key: "keywords", relation: "IN", value: "beam" },
+        { key: "keywords", relation: "IN", value: ["beam"] },
       ]);
 
       expect(component.getWaiting(getConfiguredConditions())).toBe(0);

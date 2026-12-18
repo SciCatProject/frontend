@@ -67,7 +67,7 @@ describe("AdvancedSearchChipsComponent", () => {
         {
           key: "scientificMetadata.detector.distance",
           relation: "GREATER_THAN",
-          value: 5,
+          value: [5],
           unit: "mm",
         },
         { key: "scientificMetadata.thickness", relation: "NUMBER_RANGE" },
