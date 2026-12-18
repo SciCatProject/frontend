@@ -603,9 +603,14 @@ export class UserEffects {
             );
 
             if (scope === "dataset") {
+              const applied = config.scienceSearchEnabled
+                ? conditionConfigs.filter(({ enabled }) => enabled)
+                : [];
               actions.push(
                 setScientificConditionsAction({
-                  conditions: toActiveConditions(conditionConfigs),
+                  conditions: toActiveConditions(applied),
+                  // runs on every page change
+                  keepPage: true,
                 }),
               );
             }

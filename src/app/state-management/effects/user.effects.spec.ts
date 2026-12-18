@@ -677,45 +677,65 @@ describe("UserEffects", () => {
   });
 
   describe("loadDefaultSettings$", () => {
-    it("should filter the datasets by the predefined conditions that are not switched off", () => {
-      const predefined = (lhs: string) => ({
-        condition: {
-          lhs,
-          relation: "EQUAL_TO_STRING" as const,
-          rhs: "steel",
-          unit: "",
-        },
-      });
-      const conditions = [
-        predefined("on"),
-        { ...predefined("off"), enabled: false },
-      ];
+    const predefined = (lhs: string, enabled?: boolean) => ({
+      condition: {
+        lhs,
+        relation: "EQUAL_TO_STRING" as const,
+        rhs: "steel",
+        unit: "",
+      },
+      ...(enabled !== undefined && { enabled }),
+    });
+    const conditions = [
+      predefined("on", true),
+      predefined("off", false),
+      predefined("not_said"),
+    ];
+
+    const applied = (scienceSearchEnabled: boolean, existing = []) => {
       TestBed.inject(MockStore).setState({
         users: {
           settings: {
-            fe_dataset_table_conditions: [],
+            fe_dataset_table_conditions: existing,
             fe_sample_table_conditions: [],
           },
         },
       });
       actions = hot("(a|)", {
         a: fromActions.loadDefaultSettings({
-          config: { defaultDatasetsListSettings: { conditions } },
+          config: {
+            scienceSearchEnabled,
+            defaultDatasetsListSettings: { conditions },
+          },
         } as never),
       });
 
-      let filtered: unknown;
+      let action: ReturnType<typeof setScientificConditionsAction>;
       effects.loadDefaultSettings$.pipe(toArray()).subscribe((all) => {
-        filtered = (
-          all.find(
-            (action) => action.type === setScientificConditionsAction.type,
-          ) as ReturnType<typeof setScientificConditionsAction>
-        ).conditions;
+        action = all.find(
+          ({ type }) => type === setScientificConditionsAction.type,
+        ) as typeof action;
       });
-
       getTestScheduler().flush();
+      return action;
+    };
 
-      expect(filtered).toEqual([predefined("on").condition]);
+    it("should filter the datasets by the predefined conditions that are switched on", () => {
+      expect(applied(true).conditions).toEqual([conditions[0].condition]);
+    });
+
+    it("should not filter by conditions that are not shown", () => {
+      expect(applied(false).conditions).toEqual([]);
+    });
+
+    it("should keep the page, a visitor loads the settings again on every page change", () => {
+      const own = { ...predefined("own", true) };
+      own.condition.unit = undefined;
+
+      const action = applied(true, [own]);
+
+      expect(action.conditions.map(({ lhs }) => lhs)).toEqual(["own"]);
+      expect(action.keepPage).toBeTrue();
     });
   });
 
