@@ -146,8 +146,6 @@ describe("Datasets advanced search", () => {
       apply();
 
       shows(names.alpha);
-
-      cy.removeConditions();
     });
 
     it("should take special characters as they are typed", () => {
@@ -156,8 +154,6 @@ describe("Datasets advanced search", () => {
       apply();
 
       shows();
-
-      cy.removeConditions();
     });
 
     it("should show how the field is matched, without a key or a unit", () => {
@@ -182,8 +178,6 @@ describe("Datasets advanced search", () => {
 
       chips().should("have.length", 1).and("contain", "Keywords: beam, gamma");
       shows(names.alpha, names.gamma);
-
-      cy.removeConditions();
     });
 
     it("should need the whole value, not a part of it", () => {
@@ -192,8 +186,6 @@ describe("Datasets advanced search", () => {
       apply();
 
       shows();
-
-      cy.removeConditions();
     });
 
     it("should need all of the keywords with a filter for each", () => {
@@ -205,8 +197,6 @@ describe("Datasets advanced search", () => {
 
       chips().should("have.length", 2);
       shows(names.alpha);
-
-      cy.removeConditions();
     });
   });
 
@@ -225,8 +215,6 @@ describe("Datasets advanced search", () => {
         .and("contain", "Creation time: 2021-01-01")
         .and("contain", "2021-12-31");
       shows(names.beta);
-
-      cy.removeConditions();
     });
 
     it("should take a range with only a start", () => {
@@ -235,8 +223,6 @@ describe("Datasets advanced search", () => {
       apply();
 
       shows(names.beta, names.gamma);
-
-      cy.removeConditions();
     });
 
     it("should take a range with only an end", () => {
@@ -245,8 +231,6 @@ describe("Datasets advanced search", () => {
       apply();
 
       shows(names.alpha);
-
-      cy.removeConditions();
     });
 
     it("should say when the dates are the wrong way round", () => {
@@ -281,8 +265,6 @@ describe("Datasets advanced search", () => {
 
       chips().should("have.length", 1).and("contain", "adv_temperature > 10");
       shows(names.alpha, names.gamma);
-
-      cy.removeConditions();
     });
 
     [
@@ -303,8 +285,6 @@ describe("Datasets advanced search", () => {
 
         chips().should("contain", `adv_temperature ${operator} ${value}`);
         shows(...found);
-
-        cy.removeConditions();
       }),
     );
 
@@ -321,8 +301,6 @@ describe("Datasets advanced search", () => {
 
       chips().should("contain", "adv_length > 3 cm");
       shows(names.beta);
-
-      cy.removeConditions();
     });
 
     it("should find a value between two numbers", () => {
@@ -336,8 +314,6 @@ describe("Datasets advanced search", () => {
       apply();
 
       shows(names.alpha);
-
-      cy.removeConditions();
     });
 
     it("should be the kind of filter a new filter starts with", () => {
@@ -376,8 +352,6 @@ describe("Datasets advanced search", () => {
 
       chips().should("contain", "adv_temperature = 10");
       chips().should("not.contain", "celsius");
-
-      cy.removeConditions();
     });
 
     it("should narrow the units down by what is typed", () => {
@@ -414,8 +388,6 @@ describe("Datasets advanced search", () => {
       chips().should("have.length", 4);
       cy.get('[data-cy="condition-count"]').should("contain", "4");
       shows(names.beta);
-
-      cy.removeConditions();
     });
 
     it("should leave out what an excluded filter matches", () => {
@@ -436,8 +408,6 @@ describe("Datasets advanced search", () => {
         .find('[data-cy="condition-chip-not"]')
         .should("not.exist");
       shows(names.beta, names.gamma);
-
-      cy.removeConditions();
     });
 
     it("should leave out what an excluded metadata filter matches", () => {
@@ -451,8 +421,6 @@ describe("Datasets advanced search", () => {
       apply();
 
       shows(names.beta);
-
-      cy.removeConditions();
     });
 
     it("should leave out what an excluded date range matches", () => {
@@ -466,8 +434,6 @@ describe("Datasets advanced search", () => {
       apply();
 
       shows(names.alpha, names.gamma);
-
-      cy.removeConditions();
     });
 
     it("should leave out nothing again when Exclude is unticked", () => {
@@ -482,8 +448,6 @@ describe("Datasets advanced search", () => {
       apply();
 
       shows(names.alpha);
-
-      cy.removeConditions();
     });
   });
 
@@ -502,8 +466,6 @@ describe("Datasets advanced search", () => {
 
       chips().should("have.length", 1).and("contain", "Keywords: gamma");
       shows(names.gamma);
-
-      cy.removeConditions();
     });
 
     it("should remove one filter from its chip", () => {
@@ -518,8 +480,6 @@ describe("Datasets advanced search", () => {
 
       chips().should("have.length", 1).and("contain", "Creation time");
       shows(names.beta, names.gamma);
-
-      cy.removeConditions();
     });
 
     it("should remove a filter in the dialog", () => {
@@ -535,8 +495,6 @@ describe("Datasets advanced search", () => {
       apply();
 
       chips().should("have.length", 1).and("contain", "Keywords: gamma");
-
-      cy.removeConditions();
     });
 
     it("should clear all the filters with Clear in the strip", () => {
@@ -564,8 +522,6 @@ describe("Datasets advanced search", () => {
       cy.get('[data-cy="text-chip"] button').click();
       cy.get('[data-cy="text-chip"]').should("not.exist");
       cy.get('[data-cy="text-search"]').should("have.value", "");
-
-      cy.removeConditions();
     });
 
     it("should keep the filters after the page is loaded again", () => {
@@ -588,8 +544,6 @@ describe("Datasets advanced search", () => {
       chips().should("have.length", 2);
       chips().last().find('[data-cy="condition-chip-not"]').should("exist");
       shows(names.alpha);
-
-      cy.removeConditions();
     });
   });
 
@@ -627,8 +581,6 @@ describe("Datasets advanced search", () => {
       rows().should("have.length", fields.length);
       row(2).find('[data-cy="condition-value"]').should("have.value", "gamma");
       cy.get('[data-cy="condition-cancel"]').click();
-
-      cy.removeConditions();
     });
 
     it("should bring the rows back after Clear", () => {
@@ -721,8 +673,6 @@ describe("Datasets advanced search", () => {
       row(0).find('[data-cy="condition-value"]').should("have.value", "beam");
       cy.get('[data-cy="condition-apply"]').click();
       cy.get('[data-cy="condition-draft"]').should("not.exist");
-
-      cy.removeConditions();
     });
 
     it("should find a field by typing its name", () => {
