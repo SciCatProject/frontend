@@ -20,11 +20,13 @@ export class MetadataKeySearchService {
     const search = escapeRegExp(term.trim());
     const match = { $regex: search, $options: "i" };
     const filter = {
-      where: search
-        ? { $or: [{ key: match }, { humanReadableName: match }] }
-        : {},
+      where: {
+        sourceType: "Dataset",
+        ...(search && { $or: [{ key: match }, { humanReadableName: match }] }),
+      },
       fields: ["key", "humanReadableName"],
-      limits: { skip, limit, sort: { key: "asc" } },
+      // a fixed order, so pages don't overlap
+      limits: { skip, limit, sort: { key: "asc", humanReadableName: "asc" } },
     };
 
     return this.metadataKeysService

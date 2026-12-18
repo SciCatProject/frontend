@@ -34,13 +34,17 @@ describe("condition filter keys", () => {
       service = TestBed.inject(MetadataKeySearchService);
     });
 
-    it("should ask for a page of keys sorted by key", () => {
+    it("should ask for a page of dataset keys sorted by key and name", () => {
       service.search("", 40, 20).subscribe();
 
       expect(requestedFilter()).toEqual({
-        where: {},
+        where: { sourceType: "Dataset" },
         fields: ["key", "humanReadableName"],
-        limits: { skip: 40, limit: 20, sort: { key: "asc" } },
+        limits: {
+          skip: 40,
+          limit: 20,
+          sort: { key: "asc", humanReadableName: "asc" },
+        },
       });
     });
 
@@ -49,6 +53,7 @@ describe("condition filter keys", () => {
 
       const match = { $regex: "temp", $options: "i" };
       expect(requestedFilter().where).toEqual({
+        sourceType: "Dataset",
         $or: [{ key: match }, { humanReadableName: match }],
       });
     });
