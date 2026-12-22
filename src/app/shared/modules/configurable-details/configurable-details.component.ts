@@ -29,6 +29,7 @@ import { Message, MessageType } from "state-management/models";
 import {
   ComputedDetailsField,
   ComputedDetailsSection,
+  DetailsAction,
   DetailsFieldType,
   DetailsSectionConfig,
   InternalLinkItem,
@@ -36,6 +37,8 @@ import {
 import { DetailsEntityAdapter } from "./details-entity-adapter.interface";
 import { DetailsSectionTemplateDirective } from "./details-section-template.directive";
 import { isEmpty } from "./configurable-details.utils";
+import { FileSizePipe } from "shared/pipes/filesize.pipe";
+import { DescriptionTitlePipe } from "shared/pipes/description-title.pipe";
 
 /**
  * Generic engine that renders a configurable, section-based details view for
@@ -57,6 +60,7 @@ export class ConfigurableDetailsComponent<T = any>
   private subscriptions: Subscription[] = [];
   private sortedSections$ = new BehaviorSubject<DetailsSectionConfig[]>([]);
   private sectionTemplates = new Map<string, TemplateRef<any>>();
+  private jsonViewVisible = new Set<DetailsSectionConfig>();
 
   /** Raw section configuration; the engine sorts and prepares it. */
   @Input() sections: DetailsSectionConfig[] = [];
@@ -64,6 +68,7 @@ export class ConfigurableDetailsComponent<T = any>
   @Input() entity$?: Observable<T | undefined>;
   @Input() userGroups$?: Observable<string[]>;
   @Input() user$?: Observable<unknown>;
+  @Input() isAdmin$?: Observable<boolean>;
   /** Entity-specific value resolution, links and extras. */
   @Input() adapter!: DetailsEntityAdapter<T>;
   /** Translation scope passed to the `translate` pipe (e.g. "dataset"). */
@@ -83,6 +88,8 @@ export class ConfigurableDetailsComponent<T = any>
   constructor(
     private appConfigService: AppConfigService,
     private datePipe: DatePipe,
+    private fileSizePipe: FileSizePipe,
+    private descriptionTitlePipe: DescriptionTitlePipe,
     private store: Store,
   ) {}
 
@@ -111,29 +118,66 @@ export class ConfigurableDetailsComponent<T = any>
       this.entity$ ?? of(undefined),
       this.userGroups$ ?? of([]),
       this.user$ ?? of(undefined),
+      this.isAdmin$ ?? of(false),
     ]).pipe(
-      map(([sections, entity, userGroups, user]) =>
+      map(([sections, entity, userGroups, user, isAdmin]) =>
         sections
           .filter((section) => this.showTile(section, userGroups, user))
-          .map((section) => ({
-            ...section,
-            restrictedIconVisible: this.showRestrictedIcon(section, userGroups),
-            fields: Array.isArray(section.fields)
-              ? section.fields.map((field) => {
-                  const raw = this.adapter.getValue(entity, field.source);
-                  const value = this.adapter.formatValue
-                    ? this.adapter.formatValue(entity, field, raw)
-                    : this.handleFieldValue(
-                        field.element,
-                        raw as string | string[],
-                        entity,
-                        field.source,
-                        field.internalLinkLabel,
-                      );
-                  return { ...field, value, isEmpty: isEmpty(value) };
-                })
-              : undefined,
-          })),
+          .map((section) => {
+            const actions = this.adapter.getActions
+              ? this.adapter.getActions(entity, { user, userGroups, isAdmin })
+              : [];
+            const fields = Array.isArray(section.fields)
+              ? section.fields
+                  .map((field) => {
+                    const raw = this.adapter.getValue(entity, field.source);
+                    const value =
+                      raw == null || raw === ""
+                        ? null
+                        : field.pipe
+                          ? this.applyPipe(raw, field.pipe)
+                          : (this.adapter.formatValue?.(entity, field, raw) ??
+                            this.handleFieldValue(
+                              field.element,
+                              raw as string | string[],
+                              entity,
+                              field.source,
+                              field.internalLinkLabel,
+                            ));
+                    return {
+                      ...field,
+                      value,
+                      isEmpty: isEmpty(value),
+                    };
+                  })
+                  .filter((field) => !(field.hideWhenEmpty && field.isEmpty))
+              : undefined;
+            const sectionActions = Array.isArray(section.actions)
+              ? section.actions
+                  .map((id) => actions.find((action) => action.id === id))
+                  .filter(
+                    (action): action is DetailsAction =>
+                      !!action && action.visible !== false,
+                  )
+              : [];
+            return {
+              ...section,
+              restrictedIconVisible: this.showRestrictedIcon(
+                section,
+                userGroups,
+              ),
+              fields,
+              sectionActions,
+            };
+          })
+          .filter(
+            (section) =>
+              !(
+                section.hideWhenEmpty &&
+                Array.isArray(section.fields) &&
+                section.fields.every((field) => field.isEmpty)
+              ),
+          ),
       ),
     );
   }
@@ -291,6 +335,45 @@ export class ConfigurableDetailsComponent<T = any>
       default:
         return "Unsupported data type";
     }
+  }
+
+  /**
+   * Applies a configured display pipe to a field's raw value.
+   */
+  applyPipe(raw: unknown, pipe: string): string {
+    if (raw == null || raw === "") {
+      return raw as string;
+    }
+    switch (pipe) {
+      case "filesize":
+        return this.fileSizePipe.transform(Number(raw));
+      case "descriptionTitle":
+        return this.descriptionTitlePipe.transform(String(raw));
+      case "date":
+        return this.transformDate(raw, "Unsupported data type");
+      default:
+        return raw as string;
+    }
+  }
+
+  toggleJsonView(section: DetailsSectionConfig) {
+    if (this.jsonViewVisible.has(section)) {
+      this.jsonViewVisible.delete(section);
+    } else {
+      this.jsonViewVisible.add(section);
+    }
+  }
+
+  isJsonViewVisible(section: DetailsSectionConfig): boolean {
+    return this.jsonViewVisible.has(section);
+  }
+
+  getThumbnail(entity: T | undefined, source?: string): string {
+    if (!source) {
+      return "";
+    }
+    const value = this.adapter.getValue(entity, source);
+    return typeof value === "string" ? value : "";
   }
 
   getScientificMetadata(entity: T | undefined, source?: string): any {

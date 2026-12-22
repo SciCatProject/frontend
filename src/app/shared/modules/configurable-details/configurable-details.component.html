@@ -36,7 +36,7 @@
                 <mat-card-content>
                   <table>
                     @for (field of section.fields; track field) {
-                      <tr>
+                      <tr [id]="field.id" [attr.data-cy]="field.dataCy">
                         <th data-cy="field-label">
                           {{ field.source | translate: localization }}
                         </th>
@@ -117,6 +117,7 @@
                                     mat-icon-button
                                     class="copy-button"
                                     aria-label="copy"
+                                    [attr.data-cy]="field.copyDataCy"
                                     (click)="onCopy(fieldValue)"
                                   >
                                     <mat-icon>content_copy</mat-icon>
@@ -149,7 +150,72 @@
                     }
                   </table>
                 </mat-card-content>
+                @if (section.sectionActions?.length) {
+                  <mat-card-actions>
+                    @for (action of section.sectionActions; track action.id) {
+                      <ng-container
+                        [ngTemplateOutlet]="actionButton"
+                        [ngTemplateOutletContext]="{ action: action }"
+                      ></ng-container>
+                    }
+                  </mat-card-actions>
+                }
               </mat-card>
+            }
+            <!-- Actions Section (standalone card with buttons only) -->
+            @case ("actions") {
+              <mat-card>
+                <mat-card-content>
+                  @for (action of section.sectionActions; track action.id) {
+                    <ng-container
+                      [ngTemplateOutlet]="actionButton"
+                      [ngTemplateOutletContext]="{ action: action }"
+                    ></ng-container>
+                  }
+                </mat-card-content>
+              </mat-card>
+            }
+            <!-- JSON View Section (toggleable JSON viewer of the entity) -->
+            @case ("jsonView") {
+              <mat-card>
+                <ng-container
+                  [ngTemplateOutlet]="sectionHeader"
+                  [ngTemplateOutletContext]="{ section: section }"
+                ></ng-container>
+                <mat-card-content>
+                  @if (appConfig.jsonMetadataEnabled) {
+                    <button
+                      mat-stroked-button
+                      class="show-hide-metadata-button"
+                      data-cy="showHideMetadata"
+                      (click)="toggleJsonView(section)"
+                    >
+                      {{
+                        isJsonViewVisible(section)
+                          ? "Hide MetaData"
+                          : "Show Metadata"
+                      }}
+                    </button>
+                    <br />
+                    @if (isJsonViewVisible(section)) {
+                      <div class="json-view-overflow">
+                        <ngx-json-viewer
+                          [json]="entity"
+                          [expanded]="false"
+                        ></ngx-json-viewer>
+                      </div>
+                    }
+                  }
+                </mat-card-content>
+              </mat-card>
+            }
+            <!-- Thumbnail Section (single image from a configured source) -->
+            @case ("thumbnail") {
+              @if (getThumbnail(entity, section.source); as thumbnail) {
+                <mat-card>
+                  <img mat-card-image [src]="thumbnail" />
+                </mat-card>
+              }
             }
             <!-- Scientific Metadata Section -->
             @case ("scientificMetadata") {
@@ -206,6 +272,57 @@
       </div>
     }
   </div>
+
+  <!-- Action Button Template -->
+  <ng-template #actionButton let-action="action">
+    @switch (action.buttonStyle) {
+      @case ("stroked") {
+        <button
+          mat-stroked-button
+          [color]="action.color || 'primary'"
+          [id]="action.buttonId"
+          [ngClass]="action.buttonClass"
+          [attr.data-cy]="action.dataCy"
+          (click)="action.handler()"
+        >
+          @if (action.icon) {
+            <mat-icon>{{ action.icon }}</mat-icon>
+          }
+          {{ action.label }}
+        </button>
+      }
+      @case ("flat") {
+        <button
+          mat-flat-button
+          [color]="action.color || 'primary'"
+          [id]="action.buttonId"
+          [ngClass]="action.buttonClass"
+          [attr.data-cy]="action.dataCy"
+          (click)="action.handler()"
+        >
+          @if (action.icon) {
+            <mat-icon>{{ action.icon }}</mat-icon>
+          }
+          {{ action.label }}
+        </button>
+      }
+      @default {
+        <button
+          mat-raised-button
+          [color]="action.color || 'primary'"
+          [id]="action.buttonId"
+          [ngClass]="action.buttonClass"
+          [attr.data-cy]="action.dataCy"
+          (click)="action.handler()"
+        >
+          @if (action.icon) {
+            <mat-icon>{{ action.icon }}</mat-icon>
+          }
+          {{ action.label }}
+        </button>
+      }
+    }
+  </ng-template>
 
   <!-- Section Header Template -->
   <ng-template #sectionHeader let-section="section">

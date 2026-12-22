@@ -69,6 +69,7 @@ export interface TableColumn {
 export interface LabelsLocalization {
   dataset: Record<string, string>;
   proposal: Record<string, string>;
+  publishedData?: Record<string, string>;
 }
 
 // The generic configurable-details models used to live here under
@@ -84,6 +85,10 @@ export type Field = DetailsFieldConfig;
 
 export interface DatasetDetailComponentConfig extends DetailsComponentConfig {
   enableCustomizedComponent: boolean;
+}
+
+export interface PublishedDataDetailComponentConfig extends DetailsComponentConfig {
+  enableCustomizedComponent?: boolean;
 }
 
 export interface IngestorComponentConfig {

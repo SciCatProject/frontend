@@ -20,6 +20,7 @@ export type DetailsFieldTypeValue =
 
 export enum InternalLinkType {
   DATASETS = "inputDatasets",
+  DATASET_PIDS = "datasetPids",
   SAMPLES = "sampleIds",
   INSTRUMENTS = "instrumentIds",
   INSTRUMENTS_NAME = "instrumentName",
@@ -55,12 +56,48 @@ export type ThemePalette =
  */
 export type DetailsSectionType = string;
 
+// Display pipes that can be applied to a field's raw value
+export type DetailsFieldPipe = "date" | "filesize" | "descriptionTitle";
+
 export interface DetailsFieldConfig {
   element: DetailsFieldTypeValue;
   source: string;
   order: number;
   path?: string;
   internalLinkLabel?: string;
+  pipe?: DetailsFieldPipe;
+  /** When true, the row is omitted instead of rendering "-" for empty values. */
+  hideWhenEmpty?: boolean;
+  /** Optional id attribute of the field's table row. */
+  id?: string;
+  /** Optional data-cy attribute of the field's table row. */
+  dataCy?: string;
+  /** Optional data-cy attribute of the copy button of a `copy` field. */
+  copyDataCy?: string;
+}
+
+/** Context passed to `DetailsEntityAdapter.getActions`. */
+export interface DetailsActionContext {
+  user: unknown;
+  userGroups: string[];
+  isAdmin: boolean;
+}
+
+/**
+ * A button rendered in a section's action area. Resolved by the entity
+ * adapter via `getActions` and referenced from a section's `actions` list.
+ */
+export interface DetailsAction {
+  id: string;
+  label: string;
+  icon?: string;
+  color?: "primary" | "accent" | "warn";
+  buttonStyle?: "raised" | "stroked" | "flat";
+  buttonId?: string;
+  buttonClass?: string;
+  dataCy?: string;
+  visible?: boolean;
+  handler: () => void;
 }
 
 export type ComputedDetailsField = DetailsFieldConfig & {
@@ -83,6 +120,10 @@ export interface DetailsSectionConfig {
   restrictedIconVisible?: boolean;
   icon?: string;
   headerColor?: ThemePalette;
+  /** Ids of adapter actions rendered as buttons in this section. */
+  actions?: string[];
+  /** When true and the section has fields, the section is omitted if all fields are empty. */
+  hideWhenEmpty?: boolean;
 }
 
 export type ComputedDetailsSection = Omit<
@@ -91,6 +132,7 @@ export type ComputedDetailsSection = Omit<
 > & {
   restrictedIconVisible: boolean;
   fields?: ComputedDetailsField[];
+  sectionActions?: DetailsAction[];
 };
 
 /**

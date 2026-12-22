@@ -66,6 +66,16 @@ mat-card {
   margin: 0 1.8em;
 }
 
+.json-view-overflow {
+  flex: 0 0 auto;
+  max-width: 80vw;
+  overflow: auto;
+}
+
+.show-hide-metadata-button {
+  margin: 1em;
+}
+
 .sticky-header {
   position: sticky;
   top: 0;

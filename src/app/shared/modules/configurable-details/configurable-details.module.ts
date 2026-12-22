@@ -9,6 +9,8 @@ import { LinkyModule } from "ngx-linky";
 import { NgxJsonViewerModule } from "ngx-json-viewer";
 
 import { PipesModule } from "shared/pipes/pipes.module";
+import { FileSizePipe } from "shared/pipes/filesize.pipe";
+import { DescriptionTitlePipe } from "shared/pipes/description-title.pipe";
 import { ScientificMetadataModule } from "shared/modules/scientific-metadata/scientific-metadata.module";
 import { ScientificMetadataTreeModule } from "shared/modules/scientific-metadata-tree/scientific-metadata-tree.module";
 
@@ -30,7 +32,7 @@ import { DetailsSectionTemplateDirective } from "./details-section-template.dire
     ScientificMetadataModule,
     ScientificMetadataTreeModule,
   ],
-  providers: [DatePipe],
+  providers: [DatePipe, FileSizePipe, DescriptionTitlePipe],
   exports: [ConfigurableDetailsComponent, DetailsSectionTemplateDirective],
 })
 export class ConfigurableDetailsModule {}

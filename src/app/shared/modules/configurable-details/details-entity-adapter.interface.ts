@@ -1,4 +1,6 @@
 import {
+  DetailsAction,
+  DetailsActionContext,
   DetailsFieldConfig,
   InternalLinkItem,
 } from "./configurable-details.models";
@@ -50,4 +52,13 @@ export interface DetailsEntityAdapter<T> {
     field: DetailsFieldConfig,
     value: unknown,
   ): string | string[] | InternalLinkItem[];
+
+  /**
+   * Optional: the actions available for the entity (workflow buttons etc.).
+   * Sections reference them by id through their `actions` list.
+   */
+  getActions?(
+    entity: T | undefined,
+    context: DetailsActionContext,
+  ): DetailsAction[];
 }

@@ -45,7 +45,10 @@ class TestHostComponent {
   };
 }
 
-const getConfig = () => ({});
+const getConfig = () => ({
+  jsonMetadataEnabled: true,
+  tableSciDataEnabled: true,
+});
 
 function createEngine() {
   const fixture = TestBed.createComponent(ConfigurableDetailsComponent);
@@ -472,6 +475,223 @@ describe("ConfigurableDetailsComponent", () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.querySelector(".custom-grid")).toBeNull();
+    });
+  });
+
+  describe("plan-2 engine extensions through a host", () => {
+    let fixture: ComponentFixture<TestHostComponent>;
+    let host: TestHostComponent;
+
+    beforeEach(() => {
+      fixture = TestBed.createComponent(TestHostComponent);
+      host = fixture.componentInstance;
+    });
+
+    it("should apply the filesize pipe to a field value", () => {
+      host.entity$ = of({ size: 2048 });
+      host.sections = [
+        {
+          type: "regular",
+          label: "Files",
+          order: 0,
+          row: 1,
+          col: 10,
+          fields: [
+            { element: "text", source: "size", order: 0, pipe: "filesize" },
+          ],
+        },
+      ];
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain("2 KiB");
+    });
+
+    it("should omit fields with hideWhenEmpty when the value is empty", () => {
+      host.entity$ = of({ title: "x" });
+      host.sections = [
+        {
+          type: "regular",
+          label: "General",
+          order: 0,
+          row: 1,
+          col: 10,
+          fields: [
+            { element: "text", source: "title", order: 0 },
+            {
+              element: "text",
+              source: "missing",
+              order: 1,
+              hideWhenEmpty: true,
+            },
+          ],
+        },
+      ];
+      fixture.detectChanges();
+
+      const labels = Array.from(
+        fixture.nativeElement.querySelectorAll('[data-cy="field-label"]'),
+      ).map((el: any) => el.textContent.trim());
+      expect(labels).toEqual(["title"]);
+    });
+
+    it("should omit a section with hideWhenEmpty when all its fields are empty", () => {
+      host.entity$ = of({ title: "x" });
+      host.sections = [
+        { type: "regular", label: "General", order: 0, row: 1, col: 10 },
+        {
+          type: "regular",
+          label: "Empty Section",
+          order: 1,
+          row: 1,
+          col: 10,
+          hideWhenEmpty: true,
+          fields: [
+            {
+              element: "text",
+              source: "missing",
+              order: 0,
+              hideWhenEmpty: true,
+            },
+          ],
+        },
+      ];
+      fixture.detectChanges();
+
+      const labels = Array.from(
+        fixture.nativeElement.querySelectorAll('[data-cy="section-label"]'),
+      ).map((el: any) => el.textContent.trim());
+      expect(labels.some((l) => l.includes("General"))).toBeTrue();
+      expect(labels.some((l) => l.includes("Empty Section"))).toBeFalse();
+    });
+
+    it("should render section actions and call the handler on click", () => {
+      const handler = jasmine.createSpy("handler");
+      host.entity$ = of({ title: "x" });
+      host.adapter = {
+        getValue: (entity, source) => getNestedValue(entity, source),
+        getInternalLinkItems: () => [],
+        onInternalLink: () => {},
+        getActions: () => [
+          { id: "doIt", label: "Do it", dataCy: "doItButton", handler },
+          { id: "hidden", label: "Hidden", visible: false, handler },
+        ],
+      };
+      host.sections = [
+        {
+          type: "regular",
+          label: "General",
+          order: 0,
+          row: 1,
+          col: 10,
+          actions: ["doIt", "hidden"],
+          fields: [{ element: "text", source: "title", order: 0 }],
+        },
+      ];
+      fixture.detectChanges();
+
+      const button: HTMLButtonElement = fixture.nativeElement.querySelector(
+        '[data-cy="doItButton"]',
+      );
+      expect(button).toBeTruthy();
+      expect(button.textContent).toContain("Do it");
+      expect(
+        fixture.nativeElement.querySelectorAll("mat-card-actions button")
+          .length,
+      ).toBe(1);
+      button.click();
+      expect(handler).toHaveBeenCalled();
+    });
+
+    it("should render an actions section as a standalone button card", () => {
+      const handler = jasmine.createSpy("handler");
+      host.entity$ = of({ title: "x" });
+      host.adapter = {
+        getValue: (entity, source) => getNestedValue(entity, source),
+        getInternalLinkItems: () => [],
+        onInternalLink: () => {},
+        getActions: () => [
+          { id: "edit", label: "Edit", buttonId: "editBtn", handler },
+        ],
+      };
+      host.sections = [
+        {
+          type: "actions",
+          label: "Actions",
+          order: 0,
+          row: 1,
+          col: 10,
+          actions: ["edit"],
+        },
+      ];
+      fixture.detectChanges();
+
+      const button: HTMLButtonElement =
+        fixture.nativeElement.querySelector("#editBtn");
+      expect(button).toBeTruthy();
+      button.click();
+      expect(handler).toHaveBeenCalled();
+    });
+
+    it("should toggle the jsonView section", () => {
+      host.entity$ = of({ title: "x" });
+      host.sections = [
+        {
+          type: "jsonView",
+          label: "JSON View",
+          order: 0,
+          row: 1,
+          col: 10,
+        },
+      ];
+      fixture.detectChanges();
+
+      const button: HTMLButtonElement = fixture.nativeElement.querySelector(
+        '[data-cy="showHideMetadata"]',
+      );
+      expect(button).toBeTruthy();
+      expect(button.textContent).toContain("Show Metadata");
+      button.click();
+      fixture.detectChanges();
+      expect(button.textContent).toContain("Hide MetaData");
+    });
+
+    it("should render a thumbnail section from the configured source", () => {
+      host.entity$ = of({
+        metadata: { thumbnail: "data:image/png;base64,AAAA" },
+      });
+      host.sections = [
+        {
+          type: "thumbnail",
+          label: "Thumbnail",
+          source: "metadata.thumbnail",
+          order: 0,
+          row: 1,
+          col: 2,
+        },
+      ];
+      fixture.detectChanges();
+
+      const img = fixture.nativeElement.querySelector(
+        'img[src="data:image/png;base64,AAAA"]',
+      );
+      expect(img).toBeTruthy();
+    });
+
+    it("should render no thumbnail when the source is empty", () => {
+      host.entity$ = of({ metadata: {} });
+      host.sections = [
+        {
+          type: "thumbnail",
+          label: "Thumbnail",
+          source: "metadata.thumbnail",
+          order: 0,
+          row: 1,
+          col: 2,
+        },
+      ];
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector("img")).toBeNull();
     });
   });
 });

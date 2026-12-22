@@ -72,6 +72,7 @@ export class DatasetDetailsAdapter implements DetailsEntityAdapter<CurrentDatase
 
     switch (internalLinkType) {
       case InternalLinkType.DATASETS:
+      case InternalLinkType.DATASET_PIDS:
         path = "/datasets/" + encodedId;
         break;
       case InternalLinkType.SAMPLES:
