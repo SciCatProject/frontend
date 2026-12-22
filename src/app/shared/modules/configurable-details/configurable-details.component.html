@@ -1,0 +1,349 @@
+@if (entity$ | async; as entity) {
+  <!-- Main Grid List -->
+  <div
+    class="custom-grid"
+    [style.grid-template-columns]="'repeat(' + cols + ', 1fr)'"
+    [style.gap.px]="gutterSize"
+  >
+    <!-- Iterate over each section in the view -->
+    @for (section of view$ | async; track section) {
+      <div
+        class="card-container"
+        [style.gridColumn]="'span ' + (section.col || cols)"
+        [style.gridRow]="'span ' + (section.row || 1)"
+      >
+        <!-- Entity-specific section types are rendered through host-provided templates -->
+        @if (getSectionTemplate(section.type); as sectionTemplate) {
+          <ng-container
+            [ngTemplateOutlet]="sectionTemplate"
+            [ngTemplateOutletContext]="{
+              section: section,
+              header: sectionHeader,
+              entity: entity,
+            }"
+          ></ng-container>
+        } @else {
+          @switch (section.type) {
+            <!-- Regular Section -->
+            @case ("regular") {
+              <mat-card>
+                <!-- Section Header -->
+                <ng-container
+                  [ngTemplateOutlet]="sectionHeader"
+                  [ngTemplateOutletContext]="{ section: section }"
+                ></ng-container>
+                <!-- Section Content -->
+                <mat-card-content>
+                  <table>
+                    @for (field of section.fields; track field) {
+                      <tr [id]="field.id" [attr.data-cy]="field.dataCy">
+                        <th data-cy="field-label">
+                          {{ field.source | translate: localization }}
+                        </th>
+                        <td>
+                          <!-- Render based on field type using a dynamic template -->
+                          <ng-container
+                            [ngTemplateOutlet]="dynamicTemplate"
+                            [ngTemplateOutletContext]="{
+                              fieldType: field.element,
+                              fieldValue: field.value,
+                              isEmpty: field.isEmpty,
+                            }"
+                          ></ng-container>
+                          <!-- Dynamic Template Definition -->
+                          <ng-template
+                            #dynamicTemplate
+                            let-fieldType="fieldType"
+                            let-fieldValue="fieldValue"
+                            let-isEmpty="isEmpty"
+                          >
+                            <!-- Fallback if field is empty -->
+                            @if (isEmpty) {
+                              -
+                            } @else {
+                              <!-- InternalLink Field-->
+                              @if (fieldType === "internalLink") {
+                                @for (
+                                  item of fieldValue;
+                                  track item;
+                                  let isLast = $last
+                                ) {
+                                  <a
+                                    (click)="
+                                      adapter.onInternalLink(
+                                        field.source,
+                                        item.id
+                                      )
+                                    "
+                                    [title]="item.label"
+                                    [ngClass]="{ disabled: !item.id }"
+                                    >{{ item.label }}
+                                  </a>
+                                  @if (!isLast) {
+                                    <span>&nbsp;,&nbsp;</span>
+                                  }
+                                }
+                              }
+                              <!-- Text Field -->
+                              @if (fieldType === "text") {
+                                <span [title]="fieldValue">
+                                  {{ fieldValue }}
+                                </span>
+                              }
+                              <!-- Linky Field -->
+                              @if (fieldType === "linky") {
+                                <span
+                                  [innerHTML]="fieldValue | linky"
+                                  [title]="fieldValue"
+                                ></span>
+                              }
+                              <!-- Date Field -->
+                              @if (fieldType === "date") {
+                                <span
+                                  [title]="fieldValue"
+                                  [innerHTML]="fieldValue"
+                                ></span>
+                              }
+                              <!-- Copy Field -->
+                              @if (fieldType === "copy") {
+                                <span
+                                  class="truncated-text"
+                                  [title]="fieldValue"
+                                >
+                                  {{ fieldValue }}
+                                </span>
+                                @if (fieldValue) {
+                                  <button
+                                    mat-icon-button
+                                    class="copy-button"
+                                    aria-label="copy"
+                                    [attr.data-cy]="field.copyDataCy"
+                                    (click)="onCopy(fieldValue)"
+                                  >
+                                    <mat-icon>content_copy</mat-icon>
+                                  </button>
+                                }
+                              }
+                              <!-- Tag Field -->
+                              @if (fieldType === "tag") {
+                                <mat-chip-set role="list">
+                                  @for (tag of fieldValue; track tag) {
+                                    <mat-chip role="listitem" [title]="tag">
+                                      {{ tag }}
+                                    </mat-chip>
+                                  }
+                                </mat-chip-set>
+                              }
+                              <!-- Fallback for unsupported types -->
+                              @if (isUnsupportedFieldType(fieldType)) {
+                                <span
+                                  [title]="fieldValue"
+                                  class="general-warning"
+                                >
+                                  {{ fieldValue }}
+                                </span>
+                              }
+                            }
+                          </ng-template>
+                        </td>
+                      </tr>
+                    }
+                  </table>
+                </mat-card-content>
+                @if (section.sectionActions?.length) {
+                  <mat-card-actions>
+                    @for (action of section.sectionActions; track action.id) {
+                      <ng-container
+                        [ngTemplateOutlet]="actionButton"
+                        [ngTemplateOutletContext]="{ action: action }"
+                      ></ng-container>
+                    }
+                  </mat-card-actions>
+                }
+              </mat-card>
+            }
+            <!-- Actions Section (standalone card with buttons only) -->
+            @case ("actions") {
+              <mat-card>
+                <mat-card-content>
+                  @for (action of section.sectionActions; track action.id) {
+                    <ng-container
+                      [ngTemplateOutlet]="actionButton"
+                      [ngTemplateOutletContext]="{ action: action }"
+                    ></ng-container>
+                  }
+                </mat-card-content>
+              </mat-card>
+            }
+            <!-- JSON View Section (toggleable JSON viewer of the entity) -->
+            @case ("jsonView") {
+              <mat-card>
+                <ng-container
+                  [ngTemplateOutlet]="sectionHeader"
+                  [ngTemplateOutletContext]="{ section: section }"
+                ></ng-container>
+                <mat-card-content>
+                  @if (appConfig.jsonMetadataEnabled) {
+                    <button
+                      mat-stroked-button
+                      class="show-hide-metadata-button"
+                      data-cy="showHideMetadata"
+                      (click)="toggleJsonView(section)"
+                    >
+                      {{
+                        isJsonViewVisible(section)
+                          ? "Hide MetaData"
+                          : "Show Metadata"
+                      }}
+                    </button>
+                    <br />
+                    @if (isJsonViewVisible(section)) {
+                      <div class="json-view-overflow">
+                        <ngx-json-viewer
+                          [json]="entity"
+                          [expanded]="false"
+                        ></ngx-json-viewer>
+                      </div>
+                    }
+                  }
+                </mat-card-content>
+              </mat-card>
+            }
+            <!-- Thumbnail Section (single image from a configured source) -->
+            @case ("thumbnail") {
+              @if (getThumbnail(entity, section.source); as thumbnail) {
+                <mat-card>
+                  <img mat-card-image [src]="thumbnail" />
+                </mat-card>
+              }
+            }
+            <!-- Scientific Metadata Section -->
+            @case ("scientificMetadata") {
+              @if (emptyMetadataTable(entity)) {
+                <mat-card>
+                  <ng-container
+                    [ngTemplateOutlet]="sectionHeader"
+                    [ngTemplateOutletContext]="{ section: section }"
+                  ></ng-container>
+                  <mat-card-content class="scientific-metadata-content">
+                    @if (appConfig.tableSciDataEnabled) {
+                      @if (
+                        getScientificMetadata(entity, section.source);
+                        as metadata
+                      ) {
+                        <div>
+                          @switch (section.viewMode) {
+                            @case ("tree") {
+                              <tree-view
+                                [metadata]="metadata"
+                                [allowAddAsColumn]="true"
+                                [metadataPath]="
+                                  section.source || 'scientificMetadata'
+                                "
+                              ></tree-view>
+                            }
+                            @default {
+                              <metadata-view
+                                [metadata]="metadata"
+                              ></metadata-view>
+                            }
+                            @case ("json") {
+                              <div class="json-view">
+                                <ngx-json-viewer
+                                  [json]="metadata"
+                                  [expanded]="false"
+                                ></ngx-json-viewer>
+                              </div>
+                            }
+                          }
+                        </div>
+                      } @else {
+                        <p class="no-metadata-message">
+                          No scientific metadata found for this section
+                        </p>
+                      }
+                    }
+                  </mat-card-content>
+                </mat-card>
+              }
+            }
+          }
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Action Button Template -->
+  <ng-template #actionButton let-action="action">
+    @switch (action.buttonStyle) {
+      @case ("stroked") {
+        <button
+          mat-stroked-button
+          [color]="action.color || 'primary'"
+          [id]="action.buttonId"
+          [ngClass]="action.buttonClass"
+          [attr.data-cy]="action.dataCy"
+          (click)="action.handler()"
+        >
+          @if (action.icon) {
+            <mat-icon>{{ action.icon }}</mat-icon>
+          }
+          {{ action.label }}
+        </button>
+      }
+      @case ("flat") {
+        <button
+          mat-flat-button
+          [color]="action.color || 'primary'"
+          [id]="action.buttonId"
+          [ngClass]="action.buttonClass"
+          [attr.data-cy]="action.dataCy"
+          (click)="action.handler()"
+        >
+          @if (action.icon) {
+            <mat-icon>{{ action.icon }}</mat-icon>
+          }
+          {{ action.label }}
+        </button>
+      }
+      @default {
+        <button
+          mat-raised-button
+          [color]="action.color || 'primary'"
+          [id]="action.buttonId"
+          [ngClass]="action.buttonClass"
+          [attr.data-cy]="action.dataCy"
+          (click)="action.handler()"
+        >
+          @if (action.icon) {
+            <mat-icon>{{ action.icon }}</mat-icon>
+          }
+          {{ action.label }}
+        </button>
+      }
+    }
+  </ng-template>
+
+  <!-- Section Header Template -->
+  <ng-template #sectionHeader let-section="section">
+    <mat-card-header
+      class="dynamic-template-tile-header sticky-header"
+      data-cy="section-label"
+      [style.background-color]="getHeaderColor(section)"
+      [style.color]="getHeaderContrastColor(section)"
+    >
+      <div mat-card-avatar class="section-icon">
+        <mat-icon>{{ section.icon || "description" }}</mat-icon>
+      </div>
+      <span>{{ section.label | translate: localization }}</span>
+      @if (section.restrictedIconVisible) {
+        <span class="restricted-indicator">
+          <mat-icon
+            [matTooltip]="formatAuthorizedGroups(section.authorization)"
+            >lock_outline</mat-icon
+          >
+        </span>
+      }
+    </mat-card-header>
+  </ng-template>
+}

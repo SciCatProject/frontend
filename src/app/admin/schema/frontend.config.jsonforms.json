@@ -552,6 +552,109 @@
           }
         }
       },
+      "publishedDataDetailComponent": {
+        "type": "object",
+        "properties": {
+          "enableCustomizedComponent": { "type": "boolean" },
+          "tileRestrictedIconVisible": {
+            "type": "boolean",
+            "title": "Restricted Tiles Indicator Enabled",
+            "description": "Display a Restricted Tile Indicator (lock icon) on tiles with restricted access"
+          },
+          "tileRestrictedIconGroups": {
+            "type": "array",
+            "title": "Restricted Tiles Indicator Groups",
+            "description": "List of user groups that can see the Restricted Tile Icon on published data tiles",
+            "items": { "type": "string" }
+          },
+          "customization": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": { "type": "string" },
+                "type": {
+                  "type": "string",
+                  "enum": ["regular", "actions", "jsonView", "thumbnail"]
+                },
+                "order": { "type": "number" },
+                "row": { "type": "number" },
+                "col": { "type": "number" },
+                "source": { "type": "string" },
+                "icon": { "type": "string" },
+                "headerColor": {
+                  "type": "string",
+                  "enum": [
+                    "primary",
+                    "accent",
+                    "warn",
+                    "header-1",
+                    "header-2",
+                    "header-3",
+                    "header-4",
+                    "header-5"
+                  ]
+                },
+                "authorization": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "actions": {
+                  "type": "array",
+                  "title": "Action ids",
+                  "description": "Ids of the actions rendered as buttons in this section, e.g. publish, register, amend, edit, editDatasetList",
+                  "items": { "type": "string" }
+                },
+                "hideWhenEmpty": {
+                  "type": "boolean",
+                  "title": "Hide when empty",
+                  "description": "Omit the section when all its fields are empty"
+                },
+                "fields": {
+                  "type": "array",
+                  "default": [{ "element": "text", "source": "", "order": 0 }],
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "element": {
+                        "type": "string",
+                        "enum": [
+                          "text",
+                          "copy",
+                          "tag",
+                          "linky",
+                          "date",
+                          "internalLink"
+                        ]
+                      },
+                      "source": { "type": "string" },
+                      "internalLinkLabel": {
+                        "type": "string",
+                        "title": "Internal Link Label",
+                        "default": "id"
+                      },
+                      "pipe": {
+                        "type": "string",
+                        "enum": ["date", "filesize", "descriptionTitle"]
+                      },
+                      "hideWhenEmpty": {
+                        "type": "boolean",
+                        "title": "Hide when empty",
+                        "description": "Omit the row when the value is empty instead of rendering -"
+                      },
+                      "id": { "type": "string" },
+                      "dataCy": { "type": "string" },
+                      "copyDataCy": { "type": "string" },
+                      "order": { "type": "number" }
+                    },
+                    "required": ["element", "source", "order"]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "mainMenu": {
         "type": "object",
         "properties": {
@@ -1157,6 +1260,102 @@
                           {
                             "type": "Control",
                             "scope": "#/properties/order"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "Group",
+        "label": "Published Data Detail Component",
+        "options": {
+          "expandable": true
+        },
+        "elements": [
+          {
+            "type": "Control",
+            "scope": "#/properties/publishedDataDetailComponent/properties/enableCustomizedComponent"
+          },
+          {
+            "type": "Control",
+            "scope": "#/properties/publishedDataDetailComponent/properties/tileRestrictedIconVisible"
+          },
+          {
+            "type": "Control",
+            "scope": "#/properties/publishedDataDetailComponent/properties/tileRestrictedIconGroups"
+          },
+          {
+            "type": "ListWithDetail",
+            "label": "Customization Configuration",
+            "scope": "#/properties/publishedDataDetailComponent/properties/customization",
+            "options": {
+              "detail": {
+                "type": "VerticalLayout",
+                "elements": [
+                  {
+                    "type": "HorizontalLayout",
+                    "elements": [
+                      { "type": "Control", "scope": "#/properties/label" },
+                      { "type": "Control", "scope": "#/properties/type" },
+                      { "type": "Control", "scope": "#/properties/order" }
+                    ]
+                  },
+                  {
+                    "type": "HorizontalLayout",
+                    "elements": [
+                      { "type": "Control", "scope": "#/properties/row" },
+                      { "type": "Control", "scope": "#/properties/col" },
+                      { "type": "Control", "scope": "#/properties/source" }
+                    ]
+                  },
+                  {
+                    "type": "HorizontalLayout",
+                    "elements": [
+                      { "type": "Control", "scope": "#/properties/icon" },
+                      { "type": "Control", "scope": "#/properties/headerColor" }
+                    ]
+                  },
+                  {
+                    "type": "HorizontalLayout",
+                    "elements": [
+                      { "type": "Control", "scope": "#/properties/authorization" },
+                      { "type": "Control", "scope": "#/properties/actions" },
+                      { "type": "Control", "scope": "#/properties/hideWhenEmpty" }
+                    ]
+                  },
+                  {
+                    "type": "Control",
+                    "label": "Fields",
+                    "scope": "#/properties/fields",
+                    "options": {
+                      "detail": {
+                        "type": "HorizontalLayout",
+                        "elements": [
+                          {
+                            "type": "Control",
+                            "scope": "#/properties/element"
+                          },
+                          {
+                            "type": "Control",
+                            "scope": "#/properties/source"
+                          },
+                          {
+                            "type": "Control",
+                            "scope": "#/properties/pipe"
+                          },
+                          {
+                            "type": "Control",
+                            "scope": "#/properties/order"
+                          },
+                          {
+                            "type": "Control",
+                            "scope": "#/properties/hideWhenEmpty"
                           }
                         ]
                       }

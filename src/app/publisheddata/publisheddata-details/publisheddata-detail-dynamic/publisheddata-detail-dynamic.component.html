@@ -1,0 +1,22 @@
+@if (!publishedData) {
+  @if ((loading$ | async) === false) {
+    <error-page
+      data-cy="published-data-not-found"
+      [errorTitle]="'Published data not found'"
+      [message]="'The published data you are trying to view either doesn\'t exist or you don\'t have permission to view it.'"
+    >
+    </error-page>
+  }
+} @else {
+  <configurable-details
+    [sections]="sections"
+    [entity$]="currentData$"
+    [userGroups$]="userGroups$"
+    [user$]="user$"
+    [isAdmin$]="isAdmin$"
+    [adapter]="adapter"
+    [localization]="localization"
+    [restrictedIconVisible]="tileRestrictedIconVisible"
+    [restrictedIconGroups]="tileRestrictedIconGroups"
+  ></configurable-details>
+}
