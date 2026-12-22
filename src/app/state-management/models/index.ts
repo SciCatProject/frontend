@@ -4,6 +4,12 @@ import {
 } from "state-management/state/user.store";
 import { IngestorAutodiscovery } from "ingestor/ingestor-page/helper/ingestor.component-helper";
 import { FieldSort } from "shared/modules/dynamic-material-table/models/table-field.model";
+import {
+  ComputedDetailsField,
+  DetailsComponentConfig,
+  DetailsFieldConfig,
+  DetailsSectionConfig,
+} from "shared/modules/configurable-details/configurable-details.models";
 
 export interface DateRange {
   begin?: string;
@@ -65,91 +71,25 @@ export interface LabelsLocalization {
   proposal: Record<string, string>;
 }
 
-export interface DatasetDetailComponentConfig {
+// The generic configurable-details models used to live here under
+// dataset-specific names; re-export them under the old names for backward
+// compatibility.
+export {
+  DetailsFieldType as DatasetViewFieldType,
+  InternalLinkType,
+} from "shared/modules/configurable-details/configurable-details.models";
+export type CustomizationItem = DetailsSectionConfig;
+export type ComputedField = ComputedDetailsField;
+export type Field = DetailsFieldConfig;
+
+export interface DatasetDetailComponentConfig extends DetailsComponentConfig {
   enableCustomizedComponent: boolean;
-  customization: CustomizationItem[];
-  tileRestrictedIconVisible?: boolean;
-  tileRestrictedIconGroups?: string[];
 }
 
 export interface IngestorComponentConfig {
   ingestorEnabled: boolean;
   ingestorAutodiscoveryOptions?: IngestorAutodiscovery[];
 }
-
-export enum DatasetViewFieldType {
-  TEXT = "text",
-  DATE = "date",
-  LINKY = "linky",
-  COPY = "copy",
-  TAG = "tag",
-  INTERNALLINK = "internalLink",
-}
-
-export enum InternalLinkType {
-  DATASETS = "inputDatasets",
-  SAMPLES = "sampleIds",
-  INSTRUMENTS = "instrumentIds",
-  INSTRUMENTS_NAME = "instrumentName",
-  PROPOSALS = "proposalIds",
-}
-
-interface AttachmentOptions {
-  limit: number;
-  size: "small" | "medium" | "large";
-}
-type viewModeOptions = "table" | "json" | "tree";
-
-type themePalette =
-  | "primary"
-  | "accent"
-  | "warn"
-  | "header-1"
-  | "header-2"
-  | "header-3"
-  | "header-4"
-  | "header-5";
-
-export interface CustomizationItem {
-  type: CustomizationType;
-  label: string;
-  order: number;
-  row: number;
-  col: number;
-  fields?: ComputedField[];
-  source?: string;
-  options?: AttachmentOptions;
-  viewMode?: viewModeOptions;
-  authorization?: string[];
-  visible?: boolean;
-  restrictedIconVisible?: boolean;
-  icon?: string;
-  headerColor?: themePalette;
-}
-
-export type ComputedField = Field & {
-  value: string | string[] | { id: string; label: string }[];
-  isEmpty: boolean;
-};
-
-export interface Field {
-  element: FieldType;
-  source: string;
-  order: number;
-  path?: string;
-  internalLinkLabel?: string;
-}
-
-// Type alias for allowed customization types
-type CustomizationType =
-  | "regular"
-  | "scientificMetadata"
-  | "datasetJsonView"
-  | "attachments"
-  | "statusBanner";
-
-// Type alias for allowed field types
-type FieldType = "text" | "copy" | "linky" | "tag" | "date" | "internalLink";
 
 export interface ListSettings {
   columns?: TableColumn[];

@@ -10,44 +10,6 @@ mat-card {
     display: flex;
     align-items: center;
   }
-  .caption-text {
-    word-break: break-all;
-  }
-
-  table {
-    th {
-      min-width: 10rem;
-      padding-right: 0.5rem;
-      text-align: left;
-    }
-
-    td {
-      width: 100%;
-      padding: 0.1rem 0;
-
-      .sample-edit {
-        padding-left: 0.5rem;
-
-        mat-icon {
-          font-size: medium;
-        }
-      }
-
-      .sample-edit:hover {
-        cursor: pointer;
-      }
-    }
-
-    .full-width {
-      width: 100%;
-    }
-
-    .keywords-row {
-      .add-keyword-chip:hover {
-        cursor: pointer;
-      }
-    }
-  }
 }
 
 .jupyter-button {
@@ -64,13 +26,6 @@ mat-card {
   flex: 0 0 auto;
   max-width: 80vw;
   overflow: auto;
-}
-.truncated-text {
-  max-width: 40vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  display: inline-block;
 }
 
 .attachments-wrapper {
@@ -101,85 +56,9 @@ mat-card {
     height: 200px;
   }
 }
-.json-view {
-  margin: 0 1.8em;
-}
-
-.sticky-header {
-  position: sticky;
-  top: 0;
-  left: 0;
-  right: 0;
-  box-sizing: border-box;
-  line-height: 10px;
-  height: 42px;
-  font-weight: bold;
-  vertical-align: middle;
-}
-
-.custom-grid {
-  margin-top: 16px;
-  display: grid;
-  grid-auto-rows: auto; /* Each row height is driven by its content */
-}
-
-.disabled {
-  pointer-events: none;
-  cursor: default;
-}
-
-.scientific-metadata-content {
-  height: 100%;
-
-  > div {
-    height: 100%;
-  }
-}
 
 .attachments-footer {
   position: absolute;
   bottom: 0;
   right: 0;
-}
-
-/* Restricted access indicator */
-.restricted-indicator {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-
-  mat-icon {
-    font-size: 18px;
-    height: 18px;
-    width: 18px;
-    opacity: 0.7;
-    cursor: default;
-
-    &:hover {
-      opacity: 1;
-    }
-  }
-}
-
-button[mat-icon-button].copy-button {
-  width: 16px;
-  height: 16px;
-  padding: 0px;
-  --mat-icon-button-ripple-color: transparent;
-  --mat-icon-button-hover-state-layer-opacity: 0;
-  --mat-icon-button-focus-state-layer-opacity: 0;
-  --mat-icon-button-pressed-state-layer-opacity: 0;
-}
-
-button[mat-icon-button].copy-button .mat-mdc-button-touch-target {
-  width: 16px;
-  height: 16px;
-}
-
-button[mat-icon-button].copy-button mat-icon {
-  margin-left: 10px;
-  font-size: 16px;
-  width: 16px;
-  height: 16px;
-  line-height: 16px;
 }
