@@ -15,8 +15,10 @@ import {
   IngestorComponentConfig,
   LabelsLocalization,
   ListSettings,
+  PublishedDataDetailComponentConfig,
   TableColumn,
 } from "state-management/models";
+import { DEFAULT_PUBLISHED_DATA_DETAIL_COMPONENT } from "publisheddata/published-data-detail-customization.defaults";
 
 export interface OAuth2Endpoint {
   authURL: string;
@@ -215,6 +217,7 @@ export interface AppConfigInterface {
   thumbnailFetchLimitPerPage: number;
   maxFileUploadSizeInMb?: string;
   datasetDetailComponent?: DatasetDetailComponentConfig;
+  publishedDataDetailComponent?: PublishedDataDetailComponentConfig;
   labelsLocalization?: LabelsLocalization;
   dateFormat?: string;
   timezone?: string;
@@ -495,6 +498,24 @@ export class AppConfigService {
 
       config.datasetDetailComponent.tileRestrictedIconGroups = config
         .datasetDetailComponent.tileRestrictedIconGroups ?? ["admin"];
+    }
+
+    if (!config.publishedDataDetailComponent) {
+      config.publishedDataDetailComponent = {
+        ...DEFAULT_PUBLISHED_DATA_DETAIL_COMPONENT,
+        customization: [
+          ...DEFAULT_PUBLISHED_DATA_DETAIL_COMPONENT.customization,
+        ],
+      };
+    } else {
+      config.publishedDataDetailComponent.enableCustomizedComponent ??= true;
+      config.publishedDataDetailComponent.tileRestrictedIconVisible ??= false;
+      config.publishedDataDetailComponent.tileRestrictedIconGroups ??= [
+        "admin",
+      ];
+      config.publishedDataDetailComponent.customization ??= [
+        ...DEFAULT_PUBLISHED_DATA_DETAIL_COMPONENT.customization,
+      ];
     }
 
     applyDefaultBatchActions(config);

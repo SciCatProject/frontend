@@ -5,7 +5,7 @@ import { leavingPageGuard } from "app-routing/pending-changes.guard";
 import { BatchViewComponent } from "datasets/batch-view/batch-view.component";
 import { DashboardComponent } from "datasets/dashboard/dashboard.component";
 import { PublisheddataDashboardComponent } from "publisheddata/publisheddata-dashboard/publisheddata-dashboard.component";
-import { PublisheddataDetailsComponent } from "publisheddata/publisheddata-details/publisheddata-details.component";
+import { PublisheddataDetailWrapperComponent } from "publisheddata/publisheddata-details/publisheddata-detail-wrapper.component";
 import { PublisheddataEditComponent } from "publisheddata/publisheddata-edit/publisheddata-edit.component";
 
 const routes: Routes = [
@@ -15,7 +15,7 @@ const routes: Routes = [
   },
   {
     path: ":id",
-    component: PublisheddataDetailsComponent,
+    component: PublisheddataDetailWrapperComponent,
   },
   {
     path: ":id/edit",

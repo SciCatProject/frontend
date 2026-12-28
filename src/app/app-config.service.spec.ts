@@ -8,6 +8,7 @@ import {
 import { Observable, of, throwError } from "rxjs";
 import { delay } from "rxjs/operators";
 import { MockHttp } from "shared/MockStubs";
+import { DEFAULT_PUBLISHED_DATA_DETAIL_COMPONENT } from "publisheddata/published-data-detail-customization.defaults";
 
 const appConfig: AppConfigInterface = {
   defaultMainPage: {
@@ -243,6 +244,7 @@ const appConfig: AppConfigInterface = {
     tileRestrictedIconVisible: false,
     tileRestrictedIconGroups: ["admin"],
   },
+  publishedDataDetailComponent: DEFAULT_PUBLISHED_DATA_DETAIL_COMPONENT,
 };
 
 describe("AppConfigService", () => {
@@ -321,6 +323,56 @@ describe("AppConfigService", () => {
       expect(service.getConfig().datasetPageSizeOptions).toEqual([
         5, 10, 25, 100,
       ]);
+    });
+
+    it("should default publishedDataDetailComponent when missing", async () => {
+      const configWithoutPublishedDataDetail = {
+        ...appConfig,
+        publishedDataDetailComponent: undefined,
+      };
+      spyOn(service["http"], "get").and.returnValue(
+        of(configWithoutPublishedDataDetail),
+      );
+
+      await service.loadAppConfig();
+
+      expect(service.getConfig().publishedDataDetailComponent).toEqual(
+        DEFAULT_PUBLISHED_DATA_DETAIL_COMPONENT,
+      );
+      expect(
+        service.getConfig().publishedDataDetailComponent
+          ?.enableCustomizedComponent,
+      ).toBe(true);
+      expect(
+        service.getConfig().publishedDataDetailComponent?.customization.length,
+      ).toBeGreaterThan(0);
+    });
+
+    it("should preserve a provided publishedDataDetailComponent and default its optional flags", async () => {
+      const custom = {
+        enableCustomizedComponent: false,
+        customization: [
+          {
+            type: "regular",
+            label: "Only Section",
+            order: 0,
+            row: 1,
+            col: 10,
+            fields: [{ element: "text", source: "title", order: 0 }],
+          },
+        ] as any,
+      };
+      spyOn(service["http"], "get").and.returnValue(
+        of({ ...appConfig, publishedDataDetailComponent: custom }),
+      );
+
+      await service.loadAppConfig();
+
+      const result = service.getConfig().publishedDataDetailComponent;
+      expect(result?.enableCustomizedComponent).toBe(false);
+      expect(result?.customization).toEqual(custom.customization);
+      expect(result?.tileRestrictedIconVisible).toBe(false);
+      expect(result?.tileRestrictedIconGroups).toEqual(["admin"]);
     });
 
     it("should not override a deployment's own batchActions when batchActionsEnabled is already truthy", async () => {
@@ -601,6 +653,7 @@ describe("AppConfigService", () => {
             : mockConfigResponses["/assets/config.json"]),
           allowConfigOverrides: configOverrideEnabled,
           paginationPosition: "both",
+          publishedDataDetailComponent: DEFAULT_PUBLISHED_DATA_DETAIL_COMPONENT,
         });
         expect(service["http"].get).toHaveBeenCalledTimes(
           configOverrideEnabled ? 3 : 2,

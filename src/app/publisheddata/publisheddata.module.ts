@@ -3,6 +3,9 @@ import { PublishedDataEffects } from "./../state-management/effects/published-da
 import { NgModule } from "@angular/core";
 import { AsyncPipe, CommonModule } from "@angular/common";
 import { PublisheddataDetailsComponent } from "./publisheddata-details/publisheddata-details.component";
+import { PublisheddataDetailWrapperComponent } from "./publisheddata-details/publisheddata-detail-wrapper.component";
+import { PublisheddataDetailDynamicComponent } from "./publisheddata-details/publisheddata-detail-dynamic/publisheddata-detail-dynamic.component";
+import { ConfigurableDetailsModule } from "shared/modules/configurable-details/configurable-details.module";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
 import { MatIconModule } from "@angular/material/icon";
@@ -30,11 +33,14 @@ import { DatasetsModule } from "datasets/datasets.module";
 @NgModule({
   declarations: [
     PublisheddataDetailsComponent,
+    PublisheddataDetailWrapperComponent,
+    PublisheddataDetailDynamicComponent,
     PublisheddataDashboardComponent,
     PublisheddataEditComponent,
   ],
   imports: [
     CommonModule,
+    ConfigurableDetailsModule,
     EffectsModule.forFeature([PublishedDataEffects, DatasetEffects]),
     FlexLayoutModule,
     LinkyModule,
