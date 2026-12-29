@@ -105,8 +105,8 @@ Please review the offical documentation for this attribute https://www.w3schools
   - _Example_:
     ```
     {
-      "datasetPid": "#Dataset0Pid",
-      "filesPath": "#Dataset0SelectedFilesPath",
+      "datasetPid": "#datasets[0].pid",
+      "filesPath": "#DatasetsSelectedFilesPath",
       "firstFile": "@filesPath[0]"
     }
     ```
@@ -168,28 +168,22 @@ Cyclic dependencies should be avoided. If one is detected, the component logs an
 For example:
 ```
 "variables": {
-  "filesPath": "#Dataset0SelectedFilesPath",
+  "filesPath": "#DatasetsSelectedFilesPath",
   "firstFile": "@filesPath[0]",
-  "datasetPid": "#Dataset0Pid",
-  "creationTime": "#Dataset[0]Field[creationTime]",
+  "datasetPid": "#datasets[0].pid",
+  "creationTime": "#datasets[0].creationTime",
   "creationDate": "#date_format(@creationTime, yyyy-MM-dd)"
 }
 ```
 
 In this example, `filesPath` is resolved first as an array of selected file paths. `firstFile` then reads the first entry from that array. `creationDate` first substitutes `@creationTime`, then formats the resulting date value.
 
-Supported selector patterns:
+Supported selector patterns (canonical forms; see the deprecation table below):
 
 | Selector | Result |
 | --- | --- |
-| `#Dataset0Pid` | PID of the first dataset |
-| `#Dataset0FilesPath` | Paths of all files in the first dataset |
-| `#Dataset0FilesTotalSize` | Total size of all files in the first dataset |
-| `#Dataset0SourceFolder` | Source folder of the first dataset |
-| `#Dataset0SelectedFilesPath` | Paths of selected files in the first dataset |
-| `#Dataset0SelectedFilesCount` | Number of selected files in the first dataset |
-| `#Dataset0SelectedFilesTotalSize` | Total size of selected files in the first dataset |
-| `#Dataset[n]Field[fieldName]` | Value of `fieldName` from dataset `n` |
+| `#datasets[n].field` | Any field of dataset `n` (e.g. `#datasets[0].pid`, `#datasets[0].creationTime`) |
+| `#publisheddata[n].field` | Any field of published-data record `n` (e.g. `#publisheddata[0].status`) |
 | `#DatasetsPid` | PIDs of all datasets |
 | `#DatasetsFilesPath` | Paths of all files from all datasets |
 | `#DatasetsFilesTotalSize` | Total size of all files from all datasets |
@@ -203,6 +197,19 @@ Supported selector patterns:
 | `#DatasetsPidEmptyFilesMap` | JSON string with all dataset PIDs and empty files arrays |
 | `#DatasetsTotalSize` | Sum of `size` across all datasets |
 | `#DatasetsTotalPackedSize` | Sum of `packedSize` across all datasets |
+
+Deprecated notations (still work, do not use in new configs):
+
+| Deprecated | Use instead |
+| --- | --- |
+| `#Dataset[n]Field[fieldName]` | `#datasets[n].fieldName` |
+| `#Dataset0Pid` | `#datasets[0].pid` |
+| `#Dataset0SourceFolder` | `#datasets[0].sourceFolder` |
+| `#Dataset0FilesPath` | `#datasets[0].files` (array of file objects; `#datasets[0].files[j].path` for one file) |
+| `#Dataset0FilesTotalSize` | `#DatasetsTotalSize` (identical when a single dataset is passed) |
+| `#Dataset0SelectedFilesPath` | `#DatasetsSelectedFilesPath` |
+| `#Dataset0SelectedFilesCount` | `#DatasetsSelectedFilesCount` |
+| `#Dataset0SelectedFilesTotalSize` | `#DatasetsSelectedFilesTotalSize` |
 
 Indexes are zero-based. If a selector cannot be resolved, the resulting value can be empty or undefined depending on the selector and the available action items.
 
@@ -509,7 +516,7 @@ Actions read it with `#DatasetsField[addedFrom]`, one value per dataset. The bui
 ## Best practices
 
 - **Use stable, unique `id`s (UUIDs).** IDs aren't just for humans: code can match on them (e.g. `AppConfigService` looks up the built-in Retrieve action by its `id` to populate its dialog). Don't reuse an `id` across unrelated actions, and don't change an existing action's `id` once deployed, in case other config or code starts depending on it.
-- **Keep `enabled`/`hidden`/`authorization` expressions simple.** They're evaluated with `new Function(...)` against a small context (`variables`, `context.isAdmin`, `context.isOwner`, `context.maxSize`) — prefer chaining the documented keyword selectors (`#Length(...)`, `#MaxDownloadableSize(...)`, `#datasetOwner`, etc.) over ad hoc JavaScript, so the expression is portable and easy to review.
+- **Keep `enabled`/`hidden`/`authorization` expressions simple.** They're evaluated with `new Function(...)` against a small context (`variables`, `context.isAdmin`, `context.isDatasetOwner`, `context.maxSize`) — prefer chaining the documented keyword selectors (`#Length(...)`, `#MaxDownloadableSize(...)`, `#datasetOwner`, etc.) over ad hoc JavaScript, so the expression is portable and easy to review. (`context.isOwner` still works as a deprecated alias of `context.isDatasetOwner` for older configs.)
 - **Escape `payload` carefully.** It's a JSON string embedded in a JSON config file, so every quote needs double-escaping. Validate the unescaped result parses as JSON before deploying, and watch the `{{ @var }}` vs `{{ @var[] }}` distinction — use `[]` only for values that are *not* already JSON-encoded strings (see the `#DatasetsPidEmptyFilesMap` note above).
 - **Fill in `authorization` for anything beyond a demo/local config.** The built-in defaults ship with `authorization: []` (no restriction) since there's no dataset-level ownership concept for a batch-wide action; most real deployments should restrict this (e.g. `#datasetOwner`, `#userIsAdmin`) rather than leaving it open to every logged-in user.
 - **Don't rely on `hidden`/`enabled`/`authorization` alone for access control** — see Security considerations below.

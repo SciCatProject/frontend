@@ -10,11 +10,13 @@ import {
   ChangeDetectorRef,
   ElementRef,
   ViewChild,
+  inject,
 } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import {
   Configuration as ApiConfiguration,
   DatasetClass,
+  PublishedData,
   UsersService,
 } from "@scicatproject/scicat-sdk-ts-angular";
 import {
@@ -33,6 +35,7 @@ import { Store } from "@ngrx/store";
 import { AppConfigService } from "app-config.service";
 import {
   selectIsAdmin,
+  selectIsLoggedIn,
   selectProfile,
 } from "state-management/selectors/user.selectors";
 import { Subscription } from "rxjs";
@@ -43,6 +46,10 @@ import {
   actionFailureAction,
   actionSuccessAction,
 } from "state-management/actions/actions.actions";
+import { sessionTimeoutAction } from "state-management/actions/user.actions";
+import { formatPublishedDataValidationError } from "./published-data-validation-error";
+import { PublicationTransitionService } from "./publication-transition.service";
+import { boundedActionRequest } from "./bounded-action-request";
 
 @Component({
   selector: "configurable-action",
@@ -54,6 +61,14 @@ export class ConfigurableActionComponent
   implements OnInit, OnChanges, OnDestroy
 {
   private iframeLoadArmed = false;
+  private readonly transition = inject(PublicationTransitionService, {
+    optional: true,
+  });
+  private running = false;
+  private requestDoi: string | undefined;
+  private destroyed = false;
+  private requestController?: AbortController;
+
   @ViewChild("actionIframe")
   private iframeRef?: ElementRef<HTMLIFrameElement>;
   private cachedLinkUrl: string | null = null;
@@ -75,10 +90,12 @@ export class ConfigurableActionComponent
     success: boolean;
     result?: unknown;
     error?: Error;
+    doi?: string;
   }>();
 
   userProfile$ = this.store.select(selectProfile);
   isAdmin$ = this.store.select(selectIsAdmin);
+  isLoggedIn$ = this.store.select(selectIsLoggedIn);
 
   jwt = "";
   useMatIcon = false;
@@ -87,6 +104,7 @@ export class ConfigurableActionComponent
   variables: Record<string, unknown> = {};
   userProfile: Record<string, unknown> = {};
   isAdmin = false;
+  isLoggedIn = false;
   subscriptions: Subscription[] = [];
   form: HTMLFormElement | null = null;
 
@@ -109,10 +127,15 @@ export class ConfigurableActionComponent
     private apiConfiguration: ApiConfiguration,
   ) {}
 
+  private releaseUnsentAction() {
+    this.running = false;
+    this.transition?.cancel(this);
+  }
+
   private get contextItems(): ActionItems {
     return {
       ...this.actionItems,
-      apiBaseUrl: this.apiConfiguration.basePath,
+      apiBaseUrl: this.apiConfiguration.basePath.replace(/\/+$/, ""),
     };
   }
 
@@ -245,8 +268,12 @@ export class ConfigurableActionComponent
   private viewHandlers(condition: string): string {
     let expr = condition;
     const symbols: Record<string, string> = {
-      "#datasetOwner": "context.isOwner",
+      "#datasetOwner": "context.isDatasetOwner",
+      // Obsolete: prefer "#publisheddata[0].createdBy" + "#user.username"
+      // variables in the action config. Kept for backward compatibility.
+      "#publishedDataOwner": "context.isPublishedDataOwner",
       "#userIsAdmin": "context.isAdmin",
+      "#userIsLoggedIn": "context.isLoggedIn",
       "#isPublished": String(
         this.actionItems.datasets?.[0]?.isPublished === true,
       ),
@@ -300,7 +327,12 @@ export class ConfigurableActionComponent
         variables: this.variables,
         context: {
           isAdmin: this.isAdmin,
+          isLoggedIn: this.isLoggedIn,
+          isDatasetOwner: this.isDatasetOwner,
+          // Deprecated alias: configs written against the old context key keep
+          // working instead of silently evaluating to undefined.
           isOwner: this.isDatasetOwner,
+          isPublishedDataOwner: this.isPublishedDataOwner,
           maxSize: this.configService.getConfig().maxDirectDownloadSize,
         },
       };
@@ -316,6 +348,16 @@ export class ConfigurableActionComponent
     const datasets = _.get(this.actionItems, "datasets", []) as DatasetClass[];
     const userGroups = _.get(this.userProfile, "accessGroups", []) as string[];
     return _.some(datasets, (d) => userGroups.includes(d.ownerGroup));
+  }
+
+  private get isPublishedDataOwner(): boolean {
+    const publishedData = _.get(
+      this.actionItems,
+      "publisheddata",
+      [],
+    ) as PublishedData[];
+    const username = _.get(this.actionItems, "user.username") as string;
+    return _.some(publishedData, (pd) => pd.createdBy === username);
   }
 
   private buildDependenciesGraph(
@@ -374,34 +416,95 @@ export class ConfigurableActionComponent
     this.variables = { ...this.variables, ...resolvedConfig };
   }
 
-  private typeXhr() {
-    const url = this.interpolate(this.actionConfig.url);
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
+  private buildRequestHeaders(): Record<string, string> {
+    const headers: Record<string, string> = {};
+    const names = new Map<string, string>();
+    const set = (name: string, value: string) => {
+      const lower = name.toLowerCase();
+      const previous = names.get(lower);
+      if (previous) delete headers[previous];
+      names.set(lower, name);
+      headers[name] = value;
     };
 
-    Object.entries(this.actionConfig.headers || {}).forEach(([k, v]) => {
-      headers[k] = String(this.resolve(v));
-    });
+    set("Content-Type", "application/json");
+    Object.entries(this.actionConfig.headers || {}).forEach(([k, v]) =>
+      set(k, String(this.resolve(v))),
+    );
+    return headers;
+  }
 
-    fetch(url, {
-      method: this.actionConfig.method || "POST",
-      headers,
-      body: this.preparePayload(),
-    })
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        // Only an empty body is treated as "no data"; a non-empty body that
-        // fails to parse as JSON is a real error and should not be silently
-        // swallowed into a false success.
-        const text = await r.text();
-        const data = text ? JSON.parse(text) : {};
+  private async responseError(response: Response): Promise<Error> {
+    let message = `HTTP ${response.status}`;
+    const text = await response.text().catch(() => "");
+    if (text) {
+      try {
+        const body = JSON.parse(text);
+        const metadataError =
+          this.actionItems.publisheddata?.length &&
+          (response.status === 400 || response.status === 422)
+            ? formatPublishedDataValidationError(body)
+            : undefined;
+        message =
+          metadataError || body?.message || body?.error || body?.detail || text;
+      } catch {
+        message = text;
+      }
+    }
+    if (response.status === 401 && message === "SESSION_EXPIRED") {
+      sessionStorage.setItem(
+        "postLoginRedirect",
+        window.location.pathname + window.location.search,
+      );
+      this.store.dispatch(sessionTimeoutAction());
+    }
+    return new Error(String(message));
+  }
 
+  private typeXhr() {
+    const url = this.interpolate(this.actionConfig.url);
+    const execute = (signal?: AbortSignal): Promise<unknown> =>
+      fetch(url, {
+        method: this.actionConfig.method || "POST",
+        headers: this.buildRequestHeaders(),
+        body: this.preparePayload(),
+        ...(signal ? { signal } : {}),
+      }).then(async (response) => {
+        if (!response.ok) throw await this.responseError(response);
+        const text = await response.text();
+        // Empty responses are valid; non-empty JSON action responses must parse.
+        return text ? (JSON.parse(text) as unknown) : {};
+      });
+
+    let request: Promise<unknown>;
+    if (this.transition?.boundedRequests) {
+      // Bounded path: pages with a request controller get a 60s timeout and
+      // abort-on-leave, and reconcile the record after the outcome.
+      const controller = new AbortController();
+      this.requestController = controller;
+      request = boundedActionRequest(
+        () => execute(controller.signal),
+        controller,
+      ).finally(() => {
+        if (this.requestController === controller)
+          this.requestController = undefined;
+      });
+    } else {
+      // Legacy path: plain fetch, no timeout/abort. A client-side abort cannot
+      // roll back a mutation the backend may already have committed (e.g. a
+      // created job), so uncontrolled pages must not see a false "failure".
+      request = execute();
+    }
+
+    request
+      .then((data) => {
+        if (this.destroyed) return;
         this.store.dispatch(actionSuccessAction());
         this.actionFinishedEmit(true, data);
       })
       .catch((err: Error) => {
-        this.store.dispatch(actionFailureAction());
+        if (this.destroyed) return;
+        this.store.dispatch(actionFailureAction(err.message));
         this.actionFinishedEmit(false, err);
       });
     return true;
@@ -493,13 +596,7 @@ export class ConfigurableActionComponent
     const filename = this.interpolate(
       this.actionConfig.filename || "download.json",
     );
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-
-    Object.entries(this.actionConfig.headers || {}).forEach(([k, v]) => {
-      headers[k] = String(this.resolve(v));
-    });
+    const headers = this.buildRequestHeaders();
 
     fetch(this.actionConfig.url, {
       method: this.actionConfig.method || "POST",
@@ -538,32 +635,54 @@ export class ConfigurableActionComponent
 
   private typeDialog() {
     const dialogData = this.prepareDialogData();
-    if (!dialogData) return;
+    if (!dialogData) {
+      this.releaseUnsentAction();
+      return;
+    }
     const dialogRef = this.dialog.open(DialogComponent, {
       width: this.actionConfig.dialog?.width || "450px",
       data: dialogData,
     });
 
-    dialogRef
-      .afterClosed()
-      .subscribe((result: Record<string, unknown> | undefined) => {
-        if (!result) return;
-        const dialogRes: Record<string, unknown> = {};
-        this.actionConfig.dialog?.fields?.forEach((f) => {
-          const v = result[f.key];
-          dialogRes[f.key] =
-            v && typeof v === "object" && "option" in v
-              ? (v as Record<string, unknown>).option
-              : v;
-        });
-        this.variables["dialog"] = dialogRes;
-        if (this.actionConfig.onSuccess)
-          try {
-            this.executeNextStep(this.actionConfig.onSuccess);
-          } catch (error) {
-            console.error("Configurable action error on dialog success", error);
+    this.subscriptions.push(
+      dialogRef
+        .afterClosed()
+        .subscribe((result: Record<string, unknown> | undefined) => {
+          if (!result) {
+            this.releaseUnsentAction();
+            return;
           }
-      });
+          const dialogRes: Record<string, unknown> = {};
+          this.actionConfig.dialog?.fields?.forEach((f) => {
+            const v = result[f.key];
+            dialogRes[f.key] =
+              v && typeof v === "object" && "option" in v
+                ? (v as Record<string, unknown>).option
+                : v;
+          });
+          this.variables["dialog"] = dialogRes;
+          // A dialog opened for an old route must not submit against a new record.
+          if (
+            this.transition &&
+            this.requestDoi !== undefined &&
+            this.transition.doi !== this.requestDoi
+          ) {
+            this.releaseUnsentAction();
+            return;
+          }
+          if (this.actionConfig.onSuccess)
+            try {
+              this.executeNextStep(this.actionConfig.onSuccess);
+            } catch (error) {
+              this.releaseUnsentAction();
+              console.error(
+                "Configurable action error on dialog success",
+                error,
+              );
+            }
+          else this.releaseUnsentAction();
+        }),
+    );
   }
 
   private executeNextStep(nextStep: ActionType) {
@@ -572,7 +691,9 @@ export class ConfigurableActionComponent
       else if (nextStep === "form") this.typeForm();
       else if (nextStep === "json-download") this.typeJsonToDownload();
       else console.warn("Unsupported onSuccess action type:", nextStep);
+      if (nextStep !== "xhr") this.releaseUnsentAction();
     } catch (error) {
+      this.releaseUnsentAction();
       console.error("Configurable action error on execute next step", error);
     }
   }
@@ -613,7 +734,10 @@ export class ConfigurableActionComponent
   }
 
   private actionFinishedEmit(success: boolean, payload?: unknown) {
+    this.running = false;
+    if (this.destroyed) return;
     this.actionFinished.emit({
+      doi: this.requestDoi,
       success,
       result: success ? payload : undefined,
       error: !success ? (payload as Error) : undefined,
@@ -666,20 +790,40 @@ export class ConfigurableActionComponent
   }
 
   performAction() {
-    this.resolveVariableContext();
-    const type = this.actionConfig.type || "form";
-    switch (type) {
-      case "json-download":
-        return this.typeJsonToDownload();
-      case "xhr":
-        return this.typeXhr();
-      case "link":
-        return this.typeLink();
-      case "dialog":
-        return this.typeDialog();
-      case "form":
-      default:
-        return this.typeForm();
+    if (this.running || this.transition?.busy) return;
+    const guarded =
+      this.actionConfig.type === "xhr" ||
+      (this.actionConfig.type === "dialog" &&
+        this.actionConfig.onSuccess === "xhr");
+    if (this.transition) {
+      // Capture the record this action was started for, whatever its type, so
+      // a dialog followed by form/json-download is not silently dropped by the
+      // route guard below.
+      this.requestDoi = this.actionItems.publisheddata?.[0]?.doi;
+    }
+    if (guarded) {
+      if (this.transition && !this.transition.begin(this)) return;
+      this.running = true;
+    }
+    try {
+      this.resolveVariableContext();
+      const type = this.actionConfig.type || "form";
+      switch (type) {
+        case "json-download":
+          return this.typeJsonToDownload();
+        case "xhr":
+          return this.typeXhr();
+        case "link":
+          return this.typeLink();
+        case "dialog":
+          return this.typeDialog();
+        case "form":
+        default:
+          return this.typeForm();
+      }
+    } catch (error) {
+      this.releaseUnsentAction();
+      throw error;
     }
   }
 
@@ -695,7 +839,9 @@ export class ConfigurableActionComponent
   }
 
   get disabled(): boolean {
-    return this.enabledState().disabled;
+    return (
+      this.running || !!this.transition?.busy || this.enabledState().disabled
+    );
   }
 
   get tooltip(): string {
@@ -713,6 +859,9 @@ export class ConfigurableActionComponent
     );
     this.subscriptions.push(
       this.isAdmin$.subscribe((ia) => (this.isAdmin = ia)),
+    );
+    this.subscriptions.push(
+      this.isLoggedIn$.subscribe((il) => (this.isLoggedIn = il)),
     );
     this.useMatIcon = !!this.actionConfig.mat_icon;
     this.useIcon = this.actionConfig.icon !== undefined;
@@ -734,6 +883,16 @@ export class ConfigurableActionComponent
   }
 
   ngOnDestroy() {
+    // Removing an action on the same page must not strand an invisible lock.
+    if (
+      this.transition?.owner === this &&
+      this.transition.phase === "pending"
+    ) {
+      if (this.requestController) this.transition.phase = "unknown";
+      else this.transition.cancel(this);
+    }
+    this.destroyed = true;
+    this.requestController?.abort();
     this.subscriptions.forEach((s) => s.unsubscribe());
     if (this.form?.parentNode) this.form.parentNode.removeChild(this.form);
   }

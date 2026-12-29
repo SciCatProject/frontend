@@ -197,7 +197,7 @@ export class PublishedDataEffects {
             fromActions.publishPublishedDataCompleteAction({ publishedData }),
           ]),
           catchError((error) =>
-            of(fromActions.publishPublishedDataFailedAction(error)),
+            of(fromActions.publishPublishedDataFailedAction({ ...error, doi })),
           ),
         ),
       ),
@@ -244,7 +244,9 @@ export class PublishedDataEffects {
             fromActions.fetchPublishedDataAction({ id: doi }),
           ]),
           catchError((error) =>
-            of(fromActions.registerPublishedDataFailedAction(error)),
+            of(
+              fromActions.registerPublishedDataFailedAction({ ...error, doi }),
+            ),
           ),
         ),
       ),
@@ -263,7 +265,7 @@ export class PublishedDataEffects {
             fromActions.fetchPublishedDataAction({ id: doi }),
           ]),
           catchError((error) =>
-            of(fromActions.amendPublishedDataFailedAction(error)),
+            of(fromActions.amendPublishedDataFailedAction({ ...error, doi })),
           ),
         ),
       ),

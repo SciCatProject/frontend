@@ -30,7 +30,11 @@ describe("Published-data workflow button configuration", () => {
   // configuration. No records are created and no DOI service is contacted.
   function visitRecord(setting, status, loggedIn = true) {
     cy.readFile("CI/e2e/frontend.config.e2e.json").then((baseConfig) => {
-      const config = { ...baseConfig, jsonMetadataEnabled: true };
+      const config = {
+        ...baseConfig,
+        jsonMetadataEnabled: true,
+        publishedDataActionsEnabled: false,
+      };
       delete config.publishedDataLegacyActionsEnabled;
       if (setting !== undefined) {
         config.publishedDataLegacyActionsEnabled = setting;
@@ -135,15 +139,29 @@ describe("Published-data workflow button configuration", () => {
     ["registered", "amend"],
   ]) {
     it(`retains the authenticated ${action} POST when enabled`, () => {
+      const nextStatus = {
+        publish: "public",
+        register: "registered",
+        amend: "public",
+      }[action];
       cy.intercept(
         { method: "POST", pathname: `${recordPath}/${action}` },
-        { statusCode: 200, body: record(status) },
+        { statusCode: 200, body: record(nextStatus) },
       ).as("workflowAction");
       visitRecord(true, status);
+      // Register and Amend explicitly refetch the record after the POST.
+      cy.intercept(
+        { method: "GET", pathname: recordPath },
+        { statusCode: 200, body: record(nextStatus) },
+      ).as("refreshedRecord");
       if (action === "register") {
-        cy.on("window:confirm", (message) => {
-          expect(message).to.contain("Are you sure you want to register");
-          return true;
+        cy.window().then((window) => {
+          cy.stub(window, "confirm")
+            .callsFake((message) => {
+              expect(message).to.contain("Are you sure you want to register");
+              return true;
+            })
+            .as("registrationConfirmation");
         });
       }
 
@@ -153,6 +171,10 @@ describe("Published-data workflow button configuration", () => {
         expect(request.headers.authorization).to.match(/^Bearer\s+\S+/);
       });
       cy.get("@workflowAction.all").should("have.length", 1);
+      cy.get('[data-cy="status"]').should("contain.text", nextStatus);
+      cy.get('[data-cy="published-data-configurable-actions"]').should(
+        "not.exist",
+      );
     });
   }
 

@@ -43,4 +43,8 @@ When the group is enabled, the existing rules still apply:
 
 This option does not change endpoints, publication transitions, confirmation behavior, or backend permissions. It is a UI visibility setting, not an authorization mechanism.
 
-Record information, publication status, Create, Edit, edit dataset list, Delete (where otherwise available), copy DOI, and Selection actions are unaffected. Disabling the group does not supply replacement buttons. Configurable replacement actions and job-based registration are separate work and are not introduced by this setting.
+Record information, publication status, Create, Edit, edit dataset list, Delete (where otherwise available), copy DOI, and Selection actions are unaffected.
+
+Configurable actions are independently available in a right-aligned row below breadcrumbs and above page content. `publishedDataActionsEnabled` defaults to `false`; `publishedDataActions` defines these actions. Disabling legacy buttons does not automatically enable configurable actions (or vice versa).
+
+For configurable replacement mode, set `publishedDataLegacyActionsEnabled: false` and `publishedDataActionsEnabled: true`. Omit the action list to use built-in Publish/Register/Amend definitions, or supply a custom list. An explicit empty list stays empty. Both flags may be enabled for coexistence, or disabled to show neither control set. See [Published-data actions](user/published_data_actions.md) for details.

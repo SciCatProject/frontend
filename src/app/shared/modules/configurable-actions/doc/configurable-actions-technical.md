@@ -79,6 +79,19 @@ Below are supported configuration properties, their types, and descriptions.
 - **Type:** `string`
 - **Description:** *Optional*. JS-style boolean expression for hiding the action.
 
+**Condition keywords available in `enabled`, `disabled` and `hidden`:**
+- `#userIsLoggedIn`: `true` if the user is logged in. Prefix with `!` to negate, e.g. `!#userIsLoggedIn` (also works for `#userIsAdmin`).
+- `#userIsAdmin`: `true` if the user is an admin.
+- `#datasetOwner`: `true` if the user belongs to a dataset's owner group.
+- `#publishedDataOwner` (obsolete, still works): `true` if a published-data record's `createdBy` matches the current user's `username`. Preferred form: `"variables": { "createdBy": "#publisheddata[0].createdBy", "username": "#user.username" }` with `"enabled": "(@createdBy === @username || #userIsAdmin) && ..."`.
+- `#encodedDoi`: current published-data DOI encoded for use in a URL path segment.
+- `#publisheddata[n].field`: any field of published-data record `n` (zero-based), e.g. `#publisheddata[0].status`, resolved via the generic dynamic-variable handler.
+
+See the [published-data action guide](../../../../../../docs/user/published_data_actions.md) for compatibility defaults and a registration-confirmation example.
+- `#isPublished` / `#!isPublished`: publication state of the current dataset.
+- `#Length(@variable)`: number of elements in a variable.
+- `#MaxDownloadableSize(@variable)`: `true` if the value is within the `maxDirectDownloadSize` limit.
+
 ### 15. `authorization`
 - **Type:** `string[]`
 - **Description:** List of expressions; action is available only if these pass (e.g. `["#datasetOwner && !@isPublished"]`).
@@ -89,8 +102,8 @@ Below are supported configuration properties, their types, and descriptions.
 - **Description:** Defines per-action variables, computed via selectors or expressions. Use with `@key` in templating.
 
     **Selector Examples:**
-    - `#Dataset0Pid`: Primary dataset PID
-    - `#Dataset0FilesPath`: File paths array
+    - `#datasets[0].pid`: Primary dataset PID
+    - `#datasets[0].files`: File array of the first dataset
     - See selector details below.
 
 ### 17. `inputs`
@@ -146,15 +159,14 @@ Below are supported configuration properties, their types, and descriptions.
 
 ## Supported Selectors in `variables`
 
-**From `processSelector` in the component:**
-- `#Dataset0Pid`: First dataset's PID
-- `#Dataset0FilesPath`: Array, all file paths in first dataset
-- `#Dataset0FilesTotalSize`: Total size of all files in first dataset (bytes)
-- `#Dataset0SourceFolder`: Source folder for first dataset
-- `#Dataset0SelectedFilesPath`: Array, paths of selected files
-- `#Dataset0SelectedFilesCount`: Number of selected files (first dataset)
-- `#Dataset0SelectedFilesTotalSize`: Size of selected files total
-- `#Dataset[n]Field[fieldName]`: Arbitrary field `fieldName` from dataset[n]
+**Canonical record access (generic dynamic path):** `#<collection>[n].<field>`, where the collection is any key of `actionItems` — `datasets`, `publisheddata`, `instruments`, `user` — plus the built-ins below. An exact `#<collection>` returns the whole array/object.
+- `#datasets[n].field`: Any field of dataset `n` (e.g. `#datasets[0].pid`, `#datasets[0].sourceFolder`, `#datasets[0].files[j].path`)
+- `#publisheddata[n].field`: Any field of published-data record `n` (e.g. `#publisheddata[0].status`)
+- `#instruments[n].field`: Any field of instrument `n`
+- `#user.field`: Current user profile (e.g. `#user.username`)
+- `#apiBaseUrl`, `#encodedDoi`, `#currentArchViewMode`: Backend base URL, encoded DOI of the current published-data record, dataset-list archive view mode
+
+**Dataset aggregate tokens (plural forms, supported):**
 - `#DatasetsPid`: Array of PIDs, all datasets
 - `#DatasetsFilesPath`: All file paths, all datasets
 - `#DatasetsFilesTotalSize`: Total size of all datasets' files
@@ -169,9 +181,22 @@ Below are supported configuration properties, their types, and descriptions.
 - `#DatasetsTotalSize`: Sum of `size` across all datasets
 - `#DatasetsTotalPackedSize`: Sum of `packedSize` across all datasets
 
+**Deprecated notations (still work, do not use in new configs):**
+- `#Dataset[n]Field[fieldName]` → use `#datasets[n].fieldName`
+- `#Dataset0Pid` → `#datasets[0].pid`
+- `#Dataset0SourceFolder` → `#datasets[0].sourceFolder`
+- `#Dataset0FilesPath` → `#datasets[0].files` (array of file objects; `#datasets[0].files[j].path` for one file)
+- `#Dataset0FilesTotalSize` → `#DatasetsTotalSize` (identical when a single dataset is passed)
+- `#Dataset0SelectedFilesPath` → `#DatasetsSelectedFilesPath`
+- `#Dataset0SelectedFilesCount` → `#DatasetsSelectedFilesCount`
+- `#Dataset0SelectedFilesTotalSize` → `#DatasetsSelectedFilesTotalSize`
+
 **Other runtime keywords:**
-- `#token`, `#tokenBearer`, `#jwt`, `#uuid`: Various tokens and a random UUID.
+- `#token`, `#tokenSimple`, `#tokenBearer`, `#jwt`, `#uuid`: Various tokens and a random UUID.
 - `@<variable>`: Variable defined in `variables` mapping.
+- Condition keywords (`enabled`/`hidden`/`authorization` only): `#datasetOwner`, `#userIsAdmin`, `#userIsLoggedIn`, `#isPublished` / `#!isPublished`, `#Length(expr)`, `#MaxDownloadableSize(expr)`. (`#publishedDataOwner` is obsolete — express it via `#publisheddata[0].createdBy` + `#user.username` variables, see the deprecation list above.)
+- `payload` keywords: `#dump` (all variables as JSON), `#empty` (`{}`).
+- See the [selector reference](../../../../../../docs/contributors/configurable_actions_technical.md#selector-reference) for the full inventory.
 
 ### Variable Dependency Engine Constraints
 Variables support multi-tier evaluation chains via cross-reference pointers (e.g., `"first": "@files[0]"`). Before evaluation begins, the engine passes configurations through a dedicated topological sorter (`buildDependenciesGraph`) to evaluate keys in sequential dependency order.
@@ -202,10 +227,10 @@ Variables support multi-tier evaluation chains via cross-reference pointers (e.g
   "url": "https://zip.scicatproject.org/download/all",
   "target": "_blank",
   "variables": {
-    "pid": "#Dataset0Pid",
-    "files": "#Dataset0FilesPath",
-    "totalSize": "#Dataset0FilesTotalSize",
-    "folder": "#Dataset0SourceFolder"
+    "pid": "#datasets[0].pid",
+    "files": "#datasets[0].files",
+    "totalSize": "#DatasetsTotalSize",
+    "folder": "#datasets[0].sourceFolder"
   },
   "enabled": "#MaxDownloadableSize(@totalSize)",
   "inputs": {

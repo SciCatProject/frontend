@@ -30,3 +30,14 @@ mat-card {
     margin: 0 1em;
   }
 }
+
+.published-data-action-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 1em;
+  min-width: 0;
+
+  configurable-actions {
+    max-width: 100%;
+  }
+}

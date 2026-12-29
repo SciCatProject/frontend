@@ -1,4 +1,5 @@
 import { testData } from "../../fixtures/testData";
+import { replacementActions } from "../../support/published-data-actions";
 
 describe("Datasets general", () => {
   const title = "publishedDataTitle";
@@ -7,6 +8,16 @@ describe("Datasets general", () => {
   const userPublishedDataAbstract = "userSpecificPublishedDataAbstract";
   beforeEach(() => {
     cy.login(Cypress.env("username"), Cypress.env("password"));
+    cy.readFile("CI/e2e/frontend.config.e2e.json").then((base) => {
+      cy.intercept("GET", "**/admin/config", {
+        body: {
+          ...base,
+          publishedDataLegacyActionsEnabled: false,
+          publishedDataActionsEnabled: true,
+          publishedDataActions: replacementActions(),
+        },
+      });
+    });
   });
 
   before(() => {
@@ -195,9 +206,24 @@ describe("Datasets general", () => {
 
       cy.get('[data-cy="status"]').contains("private");
 
-      cy.get('[data-cy="publishButton"]').click();
+      cy.intercept("POST", "**/api/v4/publisheddata/*/publish").as(
+        "publishInvalidData",
+      );
+      cy.contains("configurable-action button", "Publish")
+        .should("be.enabled")
+        .click();
 
-      cy.get("simple-snack-bar").should("contain", "Publishing Failed.");
+      cy.wait("@publishInvalidData")
+        .its("response.statusCode")
+        .should("eq", 400);
+      cy.get(".snackbar-error")
+        .should("be.visible")
+        .and(($snackbar) => {
+          expect($snackbar.text().trim()).to.match(
+            /^Invalid metadata rejected:/,
+          );
+        });
+      cy.get('[data-cy="status"]').should("contain", "private");
     });
 
     it("admins should be able to edit their private published data", () => {
@@ -349,7 +375,7 @@ describe("Datasets general", () => {
 
       cy.get('[data-cy="status"]').contains("private");
 
-      cy.get('[data-cy="publishButton"]').click();
+      cy.get("configurable-action button").contains("Publish").click();
 
       cy.get('[data-cy="status"]').contains("public");
     });
@@ -411,7 +437,8 @@ describe("Datasets general", () => {
 
       cy.get('[data-cy="status"]').contains("public");
 
-      cy.get('[data-cy="registerButton"]').click();
+      cy.get("configurable-action button").contains("Register").click();
+      cy.get("mat-dialog-container").contains("button", "Ok").click();
 
       cy.get('[data-cy="status"]').contains("registered");
     });
@@ -498,7 +525,7 @@ describe("Datasets general", () => {
 
       cy.get('[data-cy="status"]').contains("private");
 
-      cy.get('[data-cy="publishButton"]').click();
+      cy.get("configurable-action button").contains("Publish").click();
 
       cy.get('[data-cy="status"]').contains("public");
 
