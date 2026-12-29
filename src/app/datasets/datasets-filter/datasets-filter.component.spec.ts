@@ -14,6 +14,7 @@ import { BrowserAnimationsModule } from "@angular/platform-browser/animations";
 import {
   clearFacetsAction,
   fetchDatasetsAction,
+  fetchDatasetCountAction,
   fetchFacetCountsAction,
   setPublicViewModeAction,
 } from "state-management/actions/datasets.actions";
@@ -225,9 +226,10 @@ describe("DatasetsFilterComponent", () => {
 
       component.reset();
 
-      expect(dispatchSpy).toHaveBeenCalledTimes(5);
+      expect(dispatchSpy).toHaveBeenCalledTimes(6);
       expect(dispatchSpy).toHaveBeenCalledWith(clearFacetsAction());
       expect(dispatchSpy).toHaveBeenCalledWith(fetchDatasetsAction());
+      expect(dispatchSpy).toHaveBeenCalledWith(fetchDatasetCountAction());
       expect(dispatchSpy).toHaveBeenCalledWith(fetchFacetCountsAction());
     });
   });
@@ -258,11 +260,12 @@ describe("DatasetsFilterComponent", () => {
       const viewPublic = false;
       component.onViewPublicChange(viewPublic);
 
-      expect(dispatchSpy).toHaveBeenCalledTimes(3);
+      expect(dispatchSpy).toHaveBeenCalledTimes(4);
       expect(dispatchSpy).toHaveBeenCalledWith(
         setPublicViewModeAction({ isPublished: viewPublic }),
       );
       expect(dispatchSpy).toHaveBeenCalledWith(fetchDatasetsAction());
+      expect(dispatchSpy).toHaveBeenCalledWith(fetchDatasetCountAction());
       expect(dispatchSpy).toHaveBeenCalledWith(fetchFacetCountsAction());
     });
   });

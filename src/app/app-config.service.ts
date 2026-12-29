@@ -128,6 +128,8 @@ export interface DatasetDetailsTabsInclude {
   details?: DatasetIncludeField[];
 }
 
+export const DEFAULT_DATASET_COUNT_LIMIT = 10000;
+
 export interface AppConfigInterface {
   allowConfigOverrides?: boolean;
   addScientificMetadataKeysAsColumn?: boolean;
@@ -137,6 +139,7 @@ export interface AppConfigInterface {
   archiveWorkflowEnabled: boolean;
   datasetJsonScientificMetadata: boolean;
   datasetPageSizeOptions?: number[];
+  datasetCountLimit?: number;
   paginationPosition?: "top" | "bottom" | "both";
   datasetReduceEnabled: boolean;
   datasetRelationshipsEnabled: boolean;

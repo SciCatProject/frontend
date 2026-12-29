@@ -68,18 +68,39 @@ describe("DatasetsReducer", () => {
     });
   });
 
+  describe("on actions that fetch the total", () => {
+    for (const action of [
+      fromActions.fetchDatasetCountAction(),
+      fromActions.setPublicViewModeAction({ isPublished: true }),
+      fromActions.setArchiveViewModeAction({ modeToggle: "all", mode: {} }),
+    ]) {
+      it(`should drop the previous total and start loading on ${action.type}`, () => {
+        const state = fromDatasets.datasetsReducer(
+          {
+            ...initialDatasetState,
+            datasetCount: {
+              result: { total: 3, isCapped: false },
+              isLoading: false,
+            },
+          },
+          action,
+        );
+
+        expect(state.datasetCount).toEqual({ result: null, isLoading: true });
+      });
+    }
+  });
+
   describe("on fetchFacetCountsCompleteAction", () => {
-    it("should set facetCounts and totalCount properties", () => {
+    it("should set the facet counts", () => {
       const facetCounts: FacetCounts = {};
-      const allCounts = 0;
+
       const action = fromActions.fetchFacetCountsCompleteAction({
         facetCounts,
-        allCounts,
       });
       const state = fromDatasets.datasetsReducer(initialDatasetState, action);
 
       expect(state.facetCounts).toEqual(facetCounts);
-      expect(state.totalCount).toEqual(allCounts);
     });
   });
 
@@ -90,14 +111,17 @@ describe("DatasetsReducer", () => {
         {
           ...initialDatasetState,
           facetCounts: { type: [{ _id: "raw", count: 3 }] },
-          totalCount: 3,
+          datasetCount: {
+            result: { total: 3, isCapped: false },
+            isLoading: false,
+          },
           facetCountsIsLoading: true,
         },
         action,
       );
 
       expect(state.facetCounts).toEqual({});
-      expect(state.totalCount).toEqual(3);
+      expect(state.datasetCount.result?.total).toEqual(3);
       expect(state.facetCountsIsLoading).toBeFalse();
     });
   });

@@ -10,7 +10,8 @@ const initialDatasetState: DatasetState = {
   currentSet: dataset,
   relatedDatasets: [],
   relatedDatasetsCount: 0,
-  totalCount: 0,
+  datasetCount: { result: null, isLoading: false },
+  datasetsPageIsLoading: false,
 
   facetCounts: {},
   facetCountsIsLoading: false,
@@ -342,11 +343,11 @@ describe("test dataset selectors", () => {
     });
   });
 
-  describe("selectTotalSets", () => {
-    it("should select total set number", () => {
+  describe("selectDatasetCount", () => {
+    it("should select the dataset count state", () => {
       expect(
-        fromDatasetSelectors.selectTotalSets.projector(initialDatasetState),
-      ).toEqual(0);
+        fromDatasetSelectors.selectDatasetCount.projector(initialDatasetState),
+      ).toEqual({ result: null, isLoading: false });
     });
   });
 

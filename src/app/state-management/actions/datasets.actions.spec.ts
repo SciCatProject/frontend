@@ -72,15 +72,13 @@ describe("Dataset Actions", () => {
   describe("fetchFacetCountsCompleteAction", () => {
     it("should create an action", () => {
       const facetCounts: FacetCounts = {};
-      const allCounts = 0;
+
       const action = fromActions.fetchFacetCountsCompleteAction({
         facetCounts,
-        allCounts,
       });
       expect({ ...action }).toEqual({
         type: "[Dataset] Fetch Facet Counts Complete",
         facetCounts,
-        allCounts,
       });
     });
   });

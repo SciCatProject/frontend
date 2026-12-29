@@ -97,6 +97,7 @@
         [pageIndex]="pagination.pageIndex"
         [length]="pagination.length"
         [pageSize]="pagination.pageSize"
+        [disabled]="pagination.disabled ?? false"
         (page)="pagination_onChange($event)"
       ></mat-paginator>
     </div>
@@ -630,6 +631,7 @@
       [pageIndex]="pagination.pageIndex"
       [length]="pagination.length"
       [pageSize]="pagination.pageSize"
+      [disabled]="pagination.disabled ?? false"
       (page)="pagination_onChange($event)"
     >
     </mat-paginator>

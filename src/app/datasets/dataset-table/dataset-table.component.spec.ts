@@ -30,7 +30,8 @@ import {
   provideMockStore,
 } from "@ngrx/store/testing";
 import {
-  selectDatasets,
+  selectDatasetsPage,
+  selectDatasetCount,
   selectDatasetsInBatch,
   selectSelectedDatasets,
 } from "state-management/selectors/datasets.selectors";
@@ -42,7 +43,8 @@ import {
 } from "@angular/material/checkbox";
 import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
-import { MatPaginatorModule } from "@angular/material/paginator";
+import { MatPaginator, MatPaginatorModule } from "@angular/material/paginator";
+import { By } from "@angular/platform-browser";
 import { BrowserAnimationsModule } from "@angular/platform-browser/animations";
 import { AppConfigInterface, AppConfigService } from "app-config.service";
 import { DatasetsService } from "@scicatproject/scicat-sdk-ts-angular";
@@ -93,7 +95,18 @@ describe("DatasetTableComponent", () => {
       providers: [
         provideMockStore({
           selectors: [
-            { selector: selectDatasets, value: [] },
+            {
+              selector: selectDatasetsPage,
+              value: {
+                pagination: { skip: 0, limit: 25 },
+                datasets: [],
+                isLoading: false,
+              },
+            },
+            {
+              selector: selectDatasetCount,
+              value: { result: null, isLoading: false },
+            },
             { selector: selectSelectedDatasets, value: [] },
             { selector: selectDatasetsInBatch, value: [] },
             { selector: selectInstruments, value: [] },
@@ -143,6 +156,100 @@ describe("DatasetTableComponent", () => {
   });
 
   describe("#getTablePaginationConfig()", () => {
+    const page = (rows: number, skip = 0) => ({
+      datasets: Array.from({ length: rows }, () => mockDataset),
+      pagination: { skip, limit: 25 },
+      isLoading: false,
+    });
+    const unknown = { result: null, isLoading: false };
+    const capped = {
+      result: { total: 10000, isCapped: true },
+      isLoading: false,
+    };
+
+    it("lets a full page advance beyond the count limit", () => {
+      const pagination = component.getTablePaginationConfig(
+        page(25, 10000),
+        capped,
+      );
+      expect(pagination.pageIndex).toBe(400);
+      expect(pagination.pageSize).toBe(25);
+      expect(pagination.length).toBe(10026);
+      expect(pagination.rangeLabel).toBe("10001 – 10025 of 10000+");
+    });
+
+    it("stops at a short or empty page and keeps the requested page", () => {
+      const shortPage = component.getTablePaginationConfig(
+        page(3, 10000),
+        capped,
+      );
+      expect(shortPage.length).toBe(10003);
+
+      const emptyPage = component.getTablePaginationConfig(
+        page(0, 10025),
+        capped,
+      );
+      expect(emptyPage.length).toBe(10025);
+      expect(emptyPage.pageIndex).toBe(401);
+    });
+
+    it("uses a question mark and allows paging when the total is unknown", () => {
+      const pagination = component.getTablePaginationConfig(page(25), unknown);
+      expect(pagination.length).toBe(26);
+      expect(pagination.rangeLabel).toBe("1 – 25 of ?");
+    });
+
+    it("renders the capped range and keeps Previous enabled on an empty page in both paginators", () => {
+      appConfigService.getConfig.and.returnValue({
+        ...appConfigService.getConfig(),
+        paginationPosition: "both",
+      });
+      const paginatorFixture = TestBed.createComponent(DatasetTableComponent);
+      const table = paginatorFixture.componentInstance;
+      const config: ITableSetting = {
+        settingList: [
+          { isCurrentSetting: true, isDefaultSetting: true, columnSetting: [] },
+        ],
+      };
+      table.initTable(
+        config,
+        component.getTablePaginationConfig(page(25, 10000), capped),
+      );
+      paginatorFixture.detectChanges();
+
+      const paginators = paginatorFixture.debugElement.queryAll(
+        By.directive(MatPaginator),
+      );
+      expect(paginators.length).toBe(2);
+      for (const paginator of paginators) {
+        expect(paginator.componentInstance.hasNextPage()).toBeTrue();
+        expect(paginator.nativeElement.textContent).toContain(
+          "10001 – 10025 of 10000+",
+        );
+      }
+
+      table.initTable(
+        config,
+        component.getTablePaginationConfig(page(0, 10025), capped),
+      );
+      paginatorFixture.detectChanges();
+      for (const paginator of paginators) {
+        expect(paginator.componentInstance.hasNextPage()).toBeFalse();
+        expect(paginator.componentInstance.hasPreviousPage()).toBeTrue();
+      }
+
+      paginatorFixture.destroy();
+    });
+
+    it("uses the exact total and the default range label when available", () => {
+      const pagination = component.getTablePaginationConfig(page(25, 9975), {
+        result: { total: 10000, isCapped: false },
+        isLoading: false,
+      });
+      expect(pagination.length).toBe(10000);
+      expect(pagination.rangeLabel).toBeUndefined();
+    });
+
     it("should use datasetPageSizeOptions from app config", () => {
       appConfigService.getConfig.and.returnValue({
         datasetPageSizeOptions: [10, 20, 50],
@@ -152,7 +259,7 @@ describe("DatasetTableComponent", () => {
       component = fixture.componentInstance;
 
       expect(
-        component.getTablePaginationConfig(0, false).pageSizeOptions,
+        component.getTablePaginationConfig(page(0), unknown).pageSizeOptions,
       ).toEqual([10, 20, 50]);
     });
   });

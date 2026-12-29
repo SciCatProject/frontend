@@ -289,9 +289,21 @@ export const selectFullfacetParams = createSelector(
 
 // === Misc. ===
 
-export const selectTotalSets = createSelector(
+export const selectDatasetCount = createSelector(
   selectDatasetState,
-  (state) => state.totalCount,
+  (state) => state.datasetCount,
+);
+
+const selectDatasetsPageIsLoading = createSelector(
+  selectDatasetState,
+  (state) => state.datasetsPageIsLoading,
+);
+
+export const selectDatasetsPage = createSelector(
+  selectDatasets,
+  selectPagination,
+  selectDatasetsPageIsLoading,
+  (datasets, pagination, isLoading) => ({ datasets, pagination, isLoading }),
 );
 
 export const selectPage = createSelector(selectPagination, (pagination) => {

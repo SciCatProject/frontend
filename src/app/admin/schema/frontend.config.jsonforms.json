@@ -32,6 +32,11 @@
         "type": "array",
         "items": { "type": "number" }
       },
+      "datasetCountLimit": {
+        "type": "integer",
+        "minimum": 1,
+        "default": 10000
+      },
       "paginationPosition": {
         "type": "string",
         "enum": ["top", "bottom", "both"],
@@ -641,6 +646,7 @@
             "scope": "#/properties/datasetJsonScientificMetadata"
           },
           { "type": "Control", "scope": "#/properties/datasetPageSizeOptions" },
+          { "type": "Control", "scope": "#/properties/datasetCountLimit" },
           { "type": "Control", "scope": "#/properties/editDatasetEnabled" },
           {
             "type": "Control",

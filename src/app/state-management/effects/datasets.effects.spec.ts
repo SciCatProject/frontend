@@ -35,6 +35,7 @@ import {
 import { TestObservable } from "jasmine-marbles/src/test-observables";
 import { createMock, mockAttachmentV4, mockDataset } from "shared/MockStubs";
 import { AppConfigService } from "app-config.service";
+import { initialDatasetState } from "state-management/state/datasets.store";
 import {
   provideHttpClient,
   withInterceptorsFromDi,
@@ -188,6 +189,14 @@ describe("DatasetEffects", () => {
 
       const expected = cold("--b", { b: outcome });
       expect(effects.fetchDatasets$).toBeObservable(expected);
+      expect(
+        datasetsV4Service.datasetsV4ControllerFindAllV4,
+      ).toHaveBeenCalledOnceWith(
+        JSON.stringify({
+          where: {},
+          limits: { skip: 0, limit: 25, sort: { createdAt: "desc" } },
+        }),
+      );
     });
 
     it("should result in a fetchDatasetsFailedAction", () => {
@@ -238,6 +247,92 @@ describe("DatasetEffects", () => {
     });
   });
 
+  describe("fetchDatasetCount$", () => {
+    const where = { creationTime: { $gte: { $date: "2026-01-01" } } };
+    const counted = (total: number, isCapped: boolean) =>
+      fromActions.fetchDatasetCountCompleteAction({ total, isCapped });
+
+    beforeEach(() => {
+      TestBed.inject(MockStore).overrideSelector(
+        selectFullqueryParams,
+        selectFullqueryParams.projector({
+          ...initialDatasetState,
+          filters: {
+            ...initialDatasetState.filters,
+            ...where,
+            sortField: "creationTime:desc",
+          },
+          pagination: { skip: 25, limit: 25 },
+        }),
+      );
+    });
+
+    it("requests one more than the default cap and keeps an exact match", () => {
+      actions = hot("-a", { a: fromActions.fetchDatasetCountAction() });
+      datasetsV4Service.datasetsV4ControllerCountV4.and.returnValue(
+        cold("-a|", { a: { count: 10000 } }),
+      );
+
+      expect(effects.fetchDatasetCount$).toBeObservable(
+        cold("--b", { b: counted(10000, false) }),
+      );
+      expect(
+        datasetsV4Service.datasetsV4ControllerCountV4,
+      ).toHaveBeenCalledOnceWith(
+        JSON.stringify({ where, limits: { limit: 10001 } }),
+      );
+    });
+
+    it("uses the public count route and the configured cap", () => {
+      TestBed.inject(MockStore).overrideSelector(selectCurrentUser, null);
+      spyOn(TestBed.inject(AppConfigService), "getConfig").and.returnValue({
+        datasetCountLimit: 200,
+      } as ReturnType<AppConfigService["getConfig"]>);
+      actions = hot("-a", { a: fromActions.fetchDatasetCountAction() });
+      datasetsPublicV4Service.datasetsPublicV4ControllerCountPublicV4.and.returnValue(
+        cold("-a|", { a: { count: 201 } }),
+      );
+
+      expect(effects.fetchDatasetCount$).toBeObservable(
+        cold("--b", { b: counted(200, true) }),
+      );
+      expect(
+        datasetsPublicV4Service.datasetsPublicV4ControllerCountPublicV4,
+      ).toHaveBeenCalledOnceWith(
+        JSON.stringify({ where, limits: { limit: 201 } }),
+      );
+    });
+
+    it("does not refetch the total when the list is paged or sorted", () => {
+      actions = hot("-a-b", {
+        a: fromActions.fetchDatasetsAction(),
+        b: fromActions.sortByColumnAction({
+          column: "creationTime",
+          direction: "desc",
+        }),
+      });
+
+      expect(effects.fetchDatasetCount$).toBeObservable(cold("----"));
+    });
+
+    it("cancels the previous count and reports failure for the latest request", () => {
+      actions = hot("-ab", {
+        a: fromActions.fetchDatasetCountAction(),
+        b: fromActions.fetchDatasetCountAction(),
+      });
+      datasetsV4Service.datasetsV4ControllerCountV4.and.returnValues(
+        cold("---a|", { a: { count: 4 } }),
+        cold("-#"),
+      );
+
+      expect(effects.fetchDatasetCount$).toBeObservable(
+        cold("---b", {
+          b: fromActions.fetchDatasetCountFailedAction(),
+        }),
+      );
+    });
+  });
+
   describe("fetchFacetCounts$", () => {
     it("should result in a fetchFacetCountsCompleteAction", () => {
       const facetCounts: FacetCounts = {
@@ -247,11 +342,10 @@ describe("DatasetEffects", () => {
         ownerGroup: [],
         type: [],
       };
-      const allCounts = 0;
+
       const action = fromActions.fetchFacetCountsAction();
       const outcome = fromActions.fetchFacetCountsCompleteAction({
         facetCounts,
-        allCounts,
       });
 
       const responseArray = [
@@ -299,7 +393,6 @@ describe("DatasetEffects", () => {
       const action = fromActions.fetchFacetCountsAction();
       const outcome = fromActions.fetchFacetCountsCompleteAction({
         facetCounts,
-        allCounts: 0,
       });
       const responseArray = [
         {
@@ -336,7 +429,6 @@ describe("DatasetEffects", () => {
       const expected = cold("--b", {
         b: fromActions.fetchFacetCountsCompleteAction({
           facetCounts: {},
-          allCounts: 2,
         }),
       });
       expect(effects.fetchFacetCounts$).toBeObservable(expected);
@@ -356,7 +448,6 @@ describe("DatasetEffects", () => {
       const expected = cold("---b", {
         b: fromActions.fetchFacetCountsCompleteAction({
           facetCounts: {},
-          allCounts: 2,
         }),
       });
       expect(effects.fetchFacetCounts$).toBeObservable(expected);
@@ -1199,10 +1290,9 @@ describe("DatasetEffects", () => {
           ownerGroup: [],
           type: [],
         };
-        const allCounts = 0;
+
         const action = fromActions.fetchFacetCountsCompleteAction({
           facetCounts,
-          allCounts,
         });
         const outcome = loadingCompleteAction();
 

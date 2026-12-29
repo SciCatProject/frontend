@@ -10,10 +10,18 @@ import { ScientificCondition } from "state-management/models";
 const reducer = createReducer(
   initialDatasetState,
   on(
+    fromActions.fetchDatasetsAction,
+    fromActions.setPublicViewModeAction,
+    fromActions.sortByColumnAction,
+    fromActions.setArchiveViewModeAction,
+    (state): DatasetState => ({ ...state, datasetsPageIsLoading: true }),
+  ),
+  on(
     fromActions.fetchDatasetsCompleteAction,
     (state, { datasets }): DatasetState => ({
       ...state,
       datasets,
+      datasetsPageIsLoading: false,
     }),
   ),
   // the previous rows belong to another query, don't let them be selected
@@ -21,7 +29,29 @@ const reducer = createReducer(
   on(fromActions.fetchDatasetsFailedAction, (state): DatasetState => ({
     ...state,
     datasets: [],
+    datasetsPageIsLoading: false,
     selectedSets: [],
+  })),
+
+  on(
+    fromActions.fetchDatasetCountAction,
+    fromActions.setPublicViewModeAction,
+    fromActions.setArchiveViewModeAction,
+    (state): DatasetState => ({
+      ...state,
+      datasetCount: { result: null, isLoading: true },
+    }),
+  ),
+  on(
+    fromActions.fetchDatasetCountCompleteAction,
+    (state, { total, isCapped }): DatasetState => ({
+      ...state,
+      datasetCount: { result: { total, isCapped }, isLoading: false },
+    }),
+  ),
+  on(fromActions.fetchDatasetCountFailedAction, (state): DatasetState => ({
+    ...state,
+    datasetCount: { result: null, isLoading: false },
   })),
 
   on(fromActions.fetchFacetCountsAction, (state): DatasetState => ({
@@ -31,16 +61,13 @@ const reducer = createReducer(
 
   on(
     fromActions.fetchFacetCountsCompleteAction,
-    (state, { facetCounts, allCounts }): DatasetState => ({
+    (state, { facetCounts }): DatasetState => ({
       ...state,
       facetCounts,
-      totalCount: allCounts,
       facetCountsIsLoading: false,
     }),
   ),
 
-  // the previous counts belong to another query, don't keep showing them;
-  // totalCount is kept, 0 would disable the paginator while rows are shown
   on(fromActions.fetchFacetCountsFailedAction, (state): DatasetState => ({
     ...state,
     facetCounts: {},

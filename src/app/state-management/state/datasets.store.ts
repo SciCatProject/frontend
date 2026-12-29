@@ -52,7 +52,11 @@ export interface DatasetState {
   currentSet: CurrentDataset | undefined;
   relatedDatasets: PartialOutputDatasetDto[];
   relatedDatasetsCount: number;
-  totalCount: number;
+  datasetCount: {
+    result: { total: number; isCapped: boolean } | null;
+    isLoading: boolean;
+  };
+  datasetsPageIsLoading: boolean;
 
   facetCounts: FacetCounts;
   facetCountsIsLoading: boolean;
@@ -86,7 +90,8 @@ export const initialDatasetState: DatasetState = {
   currentSet: undefined,
   relatedDatasets: [],
   relatedDatasetsCount: 0,
-  totalCount: 0,
+  datasetCount: { result: null, isLoading: false },
+  datasetsPageIsLoading: false,
 
   facetCounts: {},
   facetCountsIsLoading: false,

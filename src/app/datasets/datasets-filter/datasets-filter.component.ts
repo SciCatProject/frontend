@@ -17,6 +17,7 @@ import {
   addDatasetFilterAction,
   clearFacetsAction,
   fetchDatasetsAction,
+  fetchDatasetCountAction,
   fetchFacetCountsAction,
   removeDatasetFilterAction,
   setFiltersAction,
@@ -249,6 +250,7 @@ export class DatasetsFilterComponent implements OnInit, OnDestroy {
     }
 
     this.store.dispatch(fetchDatasetsAction());
+    this.store.dispatch(fetchDatasetCountAction());
     this.store.dispatch(fetchFacetCountsAction());
   }
 

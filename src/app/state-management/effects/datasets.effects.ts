@@ -15,6 +15,7 @@ import {
   DatasetsPublicV4Service,
 } from "@scicatproject/scicat-sdk-ts-angular";
 import { Store } from "@ngrx/store";
+import { omit } from "lodash-es";
 import {
   selectFullqueryParams,
   selectFullfacetParams,
@@ -41,7 +42,10 @@ import {
   loadingCompleteAction,
   updateUserSettingsAction,
 } from "state-management/actions/user.actions";
-import { AppConfigService } from "app-config.service";
+import {
+  AppConfigService,
+  DEFAULT_DATASET_COUNT_LIMIT,
+} from "app-config.service";
 import { CurrentDataset } from "state-management/state/datasets.store";
 import { selectFilesFilters } from "state-management/selectors/files.selectors";
 
@@ -107,6 +111,43 @@ export class DatasetEffects {
     );
   });
 
+  fetchDatasetCount$ = createEffect(() => {
+    return this.actions$.pipe(
+      ofType(
+        fromActions.fetchDatasetCountAction,
+        fromActions.setPublicViewModeAction,
+        fromActions.setArchiveViewModeAction,
+      ),
+      concatLatestFrom(() => [this.fullqueryParams$, this.currentUser$]),
+      // only the latest query may update the total, so cancel the older ones
+      switchMap(([, { query }, user]) => {
+        const limit =
+          this.appConfigService.getConfig()?.datasetCountLimit ??
+          DEFAULT_DATASET_COUNT_LIMIT;
+        const filter = JSON.stringify({
+          where: query,
+          limits: { limit: limit + 1 },
+        });
+
+        const apiCall$ = user
+          ? this.datasetsV4Service.datasetsV4ControllerCountV4(filter)
+          : this.datasetsPublicV4Service.datasetsPublicV4ControllerCountPublicV4(
+              filter,
+            );
+
+        return apiCall$.pipe(
+          map(({ count }) =>
+            fromActions.fetchDatasetCountCompleteAction({
+              total: Math.min(count, limit),
+              isCapped: count > limit,
+            }),
+          ),
+          catchError(() => of(fromActions.fetchDatasetCountFailedAction())),
+        );
+      }),
+    );
+  });
+
   fetchFacetCounts$ = createEffect(() => {
     return this.actions$.pipe(
       ofType(
@@ -131,15 +172,11 @@ export class DatasetEffects {
             );
 
         return apiCall$.pipe(
-          map((res) => {
-            const { all, ...facetCounts } = res[0];
-
-            const allCounts = all && all.length > 0 ? all[0].totalSets : 0;
-            return fromActions.fetchFacetCountsCompleteAction({
-              facetCounts,
-              allCounts,
-            });
-          }),
+          map(([facets]) =>
+            fromActions.fetchFacetCountsCompleteAction({
+              facetCounts: omit(facets, "all"),
+            }),
+          ),
           catchError(() => of(fromActions.fetchFacetCountsFailedAction())),
         );
       }),

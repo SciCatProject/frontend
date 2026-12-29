@@ -10,6 +10,7 @@ import {
 } from "@angular/core";
 import { TableColumn } from "state-management/models";
 import { MatCheckboxChange } from "@angular/material/checkbox";
+import { MatPaginatorIntl } from "@angular/material/paginator";
 import {
   BehaviorSubject,
   Subscription,
@@ -28,20 +29,19 @@ import {
   setTextFilterAction,
   fetchFacetCountsAction,
   fetchDatasetsAction,
+  fetchDatasetCountAction,
 } from "state-management/actions/datasets.actions";
 import { fetchInstrumentsAction } from "state-management/actions/instruments.actions";
 
 import {
-  selectDatasets,
-  selectDatasetsPerPage,
-  selectPage,
-  selectTotalSets,
+  selectDatasetsPage,
+  selectDatasetCount,
   selectSelectedDatasets,
   selectDatasetsInBatch,
-  selectDatasetsFacetCountsIsLoading,
   selectTextFilter,
 } from "state-management/selectors/datasets.selectors";
 import { AppConfigService } from "app-config.service";
+import { DatasetState } from "state-management/state/datasets.store";
 import {
   selectColumnsWithHasFetchedSettings,
   selectCurrentUser,
@@ -88,26 +88,25 @@ export interface SortChangeEvent {
   styleUrls: ["dataset-table.component.scss"],
   encapsulation: ViewEncapsulation.None,
   standalone: false,
+  viewProviders: [MatPaginatorIntl],
 })
 export class DatasetTableComponent implements OnInit, OnDestroy {
   private subscriptions: Subscription[] = [];
+  private rangeLabel: string | undefined;
 
   @ViewChild("datasetTable")
   datasetTable: DynamicMatTableComponent<PartialOutputDatasetDto>;
 
   selectionIds: string[] = [];
   appConfig = this.appConfigService.getConfig();
-  currentPage$ = this.store.select(selectPage);
-  datasetsPerPage$ = this.store.select(selectDatasetsPerPage);
-  datasetCount$ = this.store.select(selectTotalSets);
+  datasetCount$ = this.store.select(selectDatasetCount);
   currentUser$ = this.store.select(selectCurrentUser);
-  datasets$ = this.store.select(selectDatasets);
+  datasetsPage$ = this.store.select(selectDatasetsPage);
   selectedDatasets$ = this.store.select(selectDatasetsInBatch);
   selectedRows$ = this.store.select(selectSelectedDatasets);
   selectColumnsWithFetchedSettings$ = this.store.select(
     selectColumnsWithHasFetchedSettings,
   );
-  isFacetCountsLoading$ = this.store.select(selectDatasetsFacetCountsIsLoading);
   instruments$ = this.store.select(selectInstruments);
 
   @Input() selectedSets: PartialOutputDatasetDto[] | null = null;
@@ -175,7 +174,12 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
     private tableConfigService: TableConfigService,
     private datasetsListService: DatasetsListService,
     private router: Router,
-  ) {}
+    private paginatorIntl: MatPaginatorIntl,
+  ) {
+    const defaultRangeLabel = paginatorIntl.getRangeLabel;
+    paginatorIntl.getRangeLabel = (page, pageSize, length) =>
+      this.rangeLabel ?? defaultRangeLabel(page, pageSize, length);
+  }
 
   private decorateColumns(columns: TableField<any>[] = []): TableField<any>[] {
     return columns.map((column) => {
@@ -203,23 +207,42 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
     return null;
   }
 
-  getTablePaginationConfig(dataCount = 0, isLoading = false): TablePagination {
-    const { queryParams } = this.route.snapshot;
-
-    const { skip = 0, limit = 25 } = JSON.parse(queryParams.args ?? "{}");
+  getTablePaginationConfig(
+    {
+      pagination: { skip, limit },
+      datasets,
+      isLoading,
+    }: ReturnType<typeof selectDatasetsPage>,
+    { result, isLoading: isCountLoading }: DatasetState["datasetCount"],
+  ): TablePagination & { rangeLabel?: string } {
+    const pageSize = limit || this.defaultPageSize;
+    const visibleCount = datasets.length;
+    const pageEnd = skip + visibleCount;
+    const exactCount = result && !result.isCapped ? result.total : null;
+    const range = visibleCount > 0 ? `${skip + 1} – ${pageEnd}` : "0";
+    // Material uses length for navigation. A full page may have a successor.
+    const inferredLength = pageEnd + (visibleCount === pageSize ? 1 : 0);
 
     return {
       pageSizeOptions: this.defaultPageSizeOptions,
-      pageIndex: skip / limit || 0,
-      pageSize: limit || this.defaultPageSize,
-      length: dataCount,
-      isLoading,
+      pageIndex: skip / pageSize,
+      pageSize,
+      length: exactCount ?? inferredLength,
+      isLoading: isCountLoading,
+      disabled: isLoading,
+      rangeLabel:
+        exactCount === null
+          ? `${range} of ${result ? `${result.total}+` : "?"}`
+          : undefined,
     };
   }
 
   initTable(
     settingConfig: ITableSetting,
-    paginationConfig: TablePagination,
+    {
+      rangeLabel,
+      ...paginationConfig
+    }: TablePagination & { rangeLabel?: string },
   ): void {
     let currentColumnSetting = settingConfig.settingList.find(
       (s) => s.isCurrentSetting,
@@ -232,6 +255,10 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
     this.columns = this.decorateColumns(currentColumnSetting);
     this.setting = settingConfig;
     this.pagination = paginationConfig;
+    if (this.rangeLabel !== rangeLabel) {
+      this.rangeLabel = rangeLabel;
+      this.paginatorIntl.changes.next();
+    }
   }
 
   saveTableSettings(setting: ITableSetting) {
@@ -362,12 +389,11 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
     );
 
     this.subscriptions.push(
-      this.datasets$
+      this.datasetsPage$
         .pipe(
           combineLatestWith(
             this.currentUser$,
             this.datasetCount$,
-            this.isFacetCountsLoading$,
             this.selectColumnsWithFetchedSettings$.pipe(
               filter(
                 ({ hasFetchedSettings, columns }) =>
@@ -376,52 +402,43 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
             ),
           ),
         )
-        .subscribe(
-          ([
-            datasets,
-            currentUser,
-            count,
-            isFacetCountsLoading,
-            defaultTableColumns,
-          ]) => {
-            const userConfigColumns = defaultTableColumns.columns;
+        .subscribe(([page, currentUser, count, defaultTableColumns]) => {
+          const userConfigColumns = defaultTableColumns.columns;
 
-            this.rowSelectionMode = currentUser ? "multi" : "none";
-            if (userConfigColumns) {
-              this.dataSource.next(datasets);
-              this.pending = false;
+          this.rowSelectionMode = currentUser ? "multi" : "none";
+          if (userConfigColumns) {
+            if (this.dataSource.value !== page.datasets) {
+              this.dataSource.next(page.datasets);
+            }
+            this.pending = false;
 
-              const tableSort = this.getTableSort();
-              const paginationConfig = this.getTablePaginationConfig(
-                count,
-                isFacetCountsLoading,
+            const tableSort = this.getTableSort();
+            const paginationConfig = this.getTablePaginationConfig(page, count);
+
+            const defaultConfigColumns =
+              this.appConfig?.defaultDatasetsListSettings?.columns;
+            const userTableConfigColumns =
+              this.datasetsListService.convertSavedDatasetColumns(
+                userConfigColumns,
               );
 
-              const defaultConfigColumns =
-                this.appConfig?.defaultDatasetsListSettings?.columns;
-              const userTableConfigColumns =
-                this.datasetsListService.convertSavedDatasetColumns(
-                  userConfigColumns,
-                );
+            this.tableDefaultSettingsConfig.settingList[0].columnSetting =
+              this.datasetsListService.convertSavedDatasetColumns(
+                defaultConfigColumns as TableColumn[],
+              );
 
-              this.tableDefaultSettingsConfig.settingList[0].columnSetting =
-                this.datasetsListService.convertSavedDatasetColumns(
-                  defaultConfigColumns as TableColumn[],
-                );
-
-              const tableSettingsConfig =
-                this.tableConfigService.getTableSettingsConfig(
-                  this.tableName,
-                  this.tableDefaultSettingsConfig,
-                  userTableConfigColumns,
-                  tableSort,
-                );
-              if (tableSettingsConfig?.settingList.length) {
-                this.initTable(tableSettingsConfig, paginationConfig);
-              }
+            const tableSettingsConfig =
+              this.tableConfigService.getTableSettingsConfig(
+                this.tableName,
+                this.tableDefaultSettingsConfig,
+                userTableConfigColumns,
+                tableSort,
+              );
+            if (tableSettingsConfig?.settingList.length) {
+              this.initTable(tableSettingsConfig, paginationConfig);
             }
-          },
-        ),
+          }
+        }),
     );
     this.subscriptions.push(
       this.route.queryParams
@@ -454,6 +471,7 @@ export class DatasetTableComponent implements OnInit, OnDestroy {
 
   onTextSearchAction() {
     this.store.dispatch(fetchDatasetsAction());
+    this.store.dispatch(fetchDatasetCountAction());
     this.store.dispatch(fetchFacetCountsAction());
   }
 

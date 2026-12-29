@@ -7,4 +7,5 @@ export interface TablePagination {
   pageSizeOptions?: number[];
   showFirstLastButtons?: boolean;
   isLoading?: boolean;
+  disabled?: boolean;
 }

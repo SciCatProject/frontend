@@ -20,6 +20,8 @@ import {
   addDatasetAction,
   changePageAction,
   fetchFacetCountsAction,
+  fetchDatasetCountAction,
+  fetchDatasetCountFailedAction,
   fetchFacetCountsFailedAction,
 } from "state-management/actions/datasets.actions";
 import { BrowserAnimationsModule } from "@angular/platform-browser/animations";
@@ -184,11 +186,13 @@ describe("DashboardComponent", () => {
     let actionsSubject: ActionsSubject;
     let mockStore: NgrxMockStore;
 
-    const facetCountDispatches = () =>
-      dispatchSpy.calls
-        .allArgs()
-        .filter(([action]) => action.type === fetchFacetCountsAction.type)
+    const dispatchCount = (type: string) =>
+      dispatchSpy.calls.allArgs().filter(([action]) => action.type === type)
         .length;
+    const facetCountDispatches = () =>
+      dispatchCount(fetchFacetCountsAction.type);
+    const datasetCountDispatches = () =>
+      dispatchCount(fetchDatasetCountAction.type);
 
     const setPage = (skip: number) => {
       mockStore.overrideSelector(selectPagination, { skip, limit: 25 });
@@ -228,12 +232,14 @@ describe("DashboardComponent", () => {
 
     it("should fetch the counts on the first load", () => {
       expect(facetCountDispatches()).toBe(1);
+      expect(datasetCountDispatches()).toBe(1);
     });
 
     it("should not refetch when only the page changes", () => {
       setPage(25);
 
       expect(facetCountDispatches()).toBe(1);
+      expect(datasetCountDispatches()).toBe(1);
     });
 
     it("should refetch when the query changed before a page change", () => {
@@ -241,21 +247,37 @@ describe("DashboardComponent", () => {
       setPage(25);
 
       expect(facetCountDispatches()).toBe(2);
+      expect(datasetCountDispatches()).toBe(2);
     });
 
     it("should not refetch for a query whose counts were fetched elsewhere", () => {
       setQuery("b");
-      actionsSubject.next(fetchFacetCountsAction());
+      actionsSubject.next(fetchDatasetCountAction());
       setPage(25);
 
       expect(facetCountDispatches()).toBe(1);
+      expect(datasetCountDispatches()).toBe(1);
     });
 
-    it("should retry on the next page change after a failed fetch", () => {
-      actionsSubject.next(fetchFacetCountsFailedAction());
+    it("should refetch the total when only the facets were fetched elsewhere", () => {
+      setQuery("b");
+      actionsSubject.next(fetchFacetCountsAction());
       setPage(25);
 
-      expect(facetCountDispatches()).toBe(2);
+      expect(datasetCountDispatches()).toBe(2);
     });
+
+    for (const failedAction of [
+      fetchFacetCountsFailedAction(),
+      fetchDatasetCountFailedAction(),
+    ]) {
+      it(`should retry on the next page change after ${failedAction.type}`, () => {
+        actionsSubject.next(failedAction);
+        setPage(25);
+
+        expect(facetCountDispatches()).toBe(2);
+        expect(datasetCountDispatches()).toBe(2);
+      });
+    }
   });
 });

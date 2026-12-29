@@ -8,6 +8,8 @@ import { DatasetFilters } from "state-management/models";
 
 import {
   fetchDatasetsAction,
+  fetchDatasetCountAction,
+  fetchDatasetCountFailedAction,
   fetchFacetCountsAction,
   fetchFacetCountsFailedAction,
   prefillBatchAction,
@@ -55,7 +57,7 @@ import { IngestorCreationComponent } from "ingestor/ingestor-page/ingestor-creat
   standalone: false,
 })
 export class DashboardComponent implements OnInit, OnDestroy {
-  private lastFacetFetchKey: string | null = null;
+  private lastQueryKey: string | null = null;
   private pagination$ = this.store.select(selectPagination);
   private readyToFetch$ = this.store
     .select(selectHasPrefilledFilters)
@@ -87,7 +89,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
   ) {}
 
-  private getFacetFetchKey(): string {
+  private getQueryKey(): string {
     let loggedIn: boolean;
     let params: unknown;
     this.store
@@ -108,6 +110,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   onSearchAction() {
     this.store.dispatch(fetchDatasetsAction());
+    this.store.dispatch(fetchDatasetCountAction());
     this.store.dispatch(fetchFacetCountsAction());
   }
 
@@ -129,8 +132,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    const facetCountsTriggers: string[] = [
-      fetchFacetCountsAction.type,
+    const countTriggers: string[] = [
+      // not fetchFacetCountsAction: the filter settings refetch only the facets
+      fetchDatasetCountAction.type,
       setPublicViewModeAction.type,
       setArchiveViewModeAction.type,
     ];
@@ -159,9 +163,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
           }
 
           this.store.dispatch(fetchDatasetsAction());
-          const facetFetchKey = this.getFacetFetchKey();
-          if (facetFetchKey !== this.lastFacetFetchKey) {
-            this.lastFacetFetchKey = facetFetchKey;
+          const queryKey = this.getQueryKey();
+          if (queryKey !== this.lastQueryKey) {
+            this.lastQueryKey = queryKey;
+            this.store.dispatch(fetchDatasetCountAction());
             this.store.dispatch(fetchFacetCountsAction());
           }
           this.router.navigate([this.router.url.split("?")[0]], {
@@ -206,11 +211,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     this.subscriptions.push(
       this.actionsSubj.subscribe((data) => {
-        if (facetCountsTriggers.includes(data.type)) {
-          this.lastFacetFetchKey = this.getFacetFetchKey();
+        if (countTriggers.includes(data.type)) {
+          this.lastQueryKey = this.getQueryKey();
         }
-        if (data.type === fetchFacetCountsFailedAction.type) {
-          this.lastFacetFetchKey = null;
+        if (
+          data.type === fetchDatasetCountFailedAction.type ||
+          data.type === fetchFacetCountsFailedAction.type
+        ) {
+          this.lastQueryKey = null;
         }
         if (data.type === fetchDatasetCompleteAction.type) {
           this.store

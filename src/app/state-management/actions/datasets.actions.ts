@@ -24,12 +24,23 @@ export const fetchDatasetsFailedAction = createAction(
   "[Dataset] Fetch Datasets Failed",
 );
 
+export const fetchDatasetCountAction = createAction(
+  "[Dataset] Fetch Total Count",
+);
+export const fetchDatasetCountCompleteAction = createAction(
+  "[Dataset] Fetch Total Count Complete",
+  props<{ total: number; isCapped: boolean }>(),
+);
+export const fetchDatasetCountFailedAction = createAction(
+  "[Dataset] Fetch Total Count Failed",
+);
+
 export const fetchFacetCountsAction = createAction(
   "[Dataset] Fetch Facet Counts",
 );
 export const fetchFacetCountsCompleteAction = createAction(
   "[Dataset] Fetch Facet Counts Complete",
-  props<{ facetCounts: FacetCounts; allCounts: number }>(),
+  props<{ facetCounts: FacetCounts }>(),
 );
 export const fetchFacetCountsFailedAction = createAction(
   "[Dataset] Fetch Facet Counts Failed",
