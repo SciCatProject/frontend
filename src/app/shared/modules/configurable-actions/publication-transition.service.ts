@@ -6,6 +6,14 @@ export class PublicationTransitionService {
   doi = "";
   phase: "idle" | "pending" | "refreshing" | "unknown" = "idle";
   owner: object | undefined;
+  /**
+   * Pages providing this controller opt their action requests into bounding
+   * (60s timeout + abort on page leave) and reconcile the record afterwards.
+   * Pages without a controller (e.g. dataset Archive/Retrieve) keep the legacy
+   * plain-fetch behavior, since a client-side abort cannot roll back a job
+   * that the backend may already have created.
+   */
+  boundedRequests = true;
 
   get busy(): boolean {
     return this.phase !== "idle";

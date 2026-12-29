@@ -46,7 +46,7 @@ Each configurable action is represented by an object with a well-defined schema.
 ### 3. Variable and Input Substitution
 
 Variables (defined in the `variables` object) are user-defined values which use placeholders referencing runtime data, such as:
-- Dataset attributes (e.g., `#Dataset0Pid`, `#Dataset0FilesPath`)
+- Record attributes via the generic dynamic path (e.g., `#datasets[0].pid`, `#datasets[0].files`, `#publisheddata[0].status`)
 - File lists or counts
 - System information, like user authentication token (`#jwt`, `#tokenBearer`) or auto generated uuid and more.
 
@@ -58,7 +58,7 @@ Given the following configuration:
 ```json
 {
   "variables" : {
-    "pid" : "#Dataset0Pid"
+    "pid" : "#datasets[0].pid"
   },
   "payload" : '{"datasetPid" : "{{ @pid }}}',
 }
@@ -87,10 +87,10 @@ Both configuration support logical operators and variables injection. More infor
   "target": "_blank",
   "mat_icon": "download",
   "variables": {
-    "pid": "#Dataset0Pid",
-    "files": "#Dataset0FilesPath",
-    "totalSize": "#Dataset0FilesTotalSize",
-    "folder": "#Dataset0SourceFolder"
+    "pid": "#datasets[0].pid",
+    "files": "#datasets[0].files",
+    "totalSize": "#DatasetsTotalSize",
+    "folder": "#datasets[0].sourceFolder"
   },
   "inputs": {
     "item[]": "@pid",
@@ -127,32 +127,84 @@ When the user clicks the button, the FE creates a form with the listed fields an
 | enabled       | Condition expression to enable/disable action          | `"#Length(@files) > 0"`                      |
 | authorization | List or string with conditions required to access the action| `["#datasetOwner"]`                         |
 
-## Available operators and system variables
-This section list all the default values and operators that are available when configuring the configurable actions.
+## Selector reference
 
-| Operator | Type | Description | 
-|----------|------|-------------|
-| #Dataset0Pid | string | The pid of the first dataset passed to the action | 
-| #Dataset0FilesPath | [string] | The list of all the path for all the files in the first dataset passed to the action |
-| #Dataset0FilesTotalSize | integer | The total size of all the files of the first dataset passed to the action |
-| #Dataset0SourceFolder | string | The source folder indicated in the related field of the first dataset passed to the action |
-| #Dataset0SelectedFilesPath| [string] | The list of the paths for all the selected files of the first dataset passed to the action |
-| #Dataset0SelectedFilesCount | integer | The number of selected files of the first dataset passed to the action |
-| #Dataset0SelectedFilesTotalSize | integer | The total size of all the selected files of the first dataset passed to the action |
-| #Dataset[i]Field[f] | any | The value of field `f` of the `i`-th dataset passed to the action |
-| #DatasetsPid | [string] | The list of pids of the all datasets passed to the action | 
-| #DatasetsFilesPath | [string] | The list of all the paths for all the files of all the datasets passed to the action |
-| #DatasetsFilesTotalSize | integer | The total size of all the files of all the datasets passed to the action |
-| #DatasetsSourceFolder | [string] | The list of source folders indicated in the related field of all the datasets passed to the action |
-| #DatasetsSelectedFilesCount | integer | The number of all selected files from all the datasets passed to the action |
-| #DatasetsSelectedFilesTotalSize | integer | The total size of all the selected files from all the datasets passed to the action |
-| #DatasetsField[f] | [any] | The list of values of field `f` from all the datasets passed to the action |
-| #Length( @variable ) | integer | The number of elements in the specified variable |
-| #datasetOwner | boolean | True if the user is part of the owner group of the dataset(s) |
-| #userIsAdmin | boolean | True if the user is an admin |
-| #userIsLoggedIn | boolean | True if the user is logged in (negate with a leading `!`, e.g. `!#userIsLoggedIn`) |
-| #uuid | string | A v4 uuid generated on the fly |
-| @variable | any | replace the string with the valu eof the variable defined in the action variable |
+All selectors start with `#`. Where they are valid depends on the category: **variables/interpolation** (`variables` values, `{{ ... }}` in `url`/`payload`/`filename`/`inputs`), **conditions** (`enabled`/`hidden`/`authorization` expressions), or **headers/payload** (auth tokens).
+
+### Record access (canonical, variables/interpolation)
+
+The generic dynamic path addresses any record in `actionItems`: `#<collection>[i].<field>`, e.g. `#datasets[0].pid`, `#datasets[0].files[2].path`, `#publisheddata[0].status`, `#instruments[0].name`, `#user.username`. An exact `#<collection>` (no path) returns the whole array/object.
+
+| Selector | Type | Meaning |
+|----------|------|---------|
+| `#datasets[i].field` | any | Field of the `i`-th dataset passed to the action |
+| `#publisheddata[i].field` | any | Field of the `i`-th published-data record (published-data details page) |
+| `#instruments[i].field` | any | Field of the `i`-th instrument |
+| `#user.field` | any | Field of the current user profile (e.g. `#user.username`, `#user.email`) |
+| `#apiBaseUrl` | string | Configured SDK backend base URL, trailing slashes removed |
+| `#encodedDoi` | string | Current published-data DOI, `encodeURIComponent`-encoded for URL path segments |
+| `#currentArchViewMode` | string | Archive view mode of the dataset list page (`archivable`/`retrievable`); absent in the cart |
+
+### Condition keywords (conditions only)
+
+| Selector | Type | Meaning |
+|----------|------|---------|
+| `#datasetOwner` | boolean | User belongs to a dataset's owner group (maps to `context.isDatasetOwner`; `context.isOwner` still works as a deprecated alias) |
+| `#publishedDataOwner` (obsolete) | boolean | Record's `createdBy` matches the current user's `username`. Still works, but prefer the explicit variables in the deprecation table below |
+| `#userIsAdmin` | boolean | User is an admin |
+| `#userIsLoggedIn` | boolean | User is logged in (negate with `!`, e.g. `!#userIsLoggedIn`) |
+| `#isPublished` / `#!isPublished` | boolean | Publication state of the first dataset |
+| `#Length( expr )` | integer | Number of elements of the value (e.g. `#Length(@pids) > 0`) |
+| `#MaxDownloadableSize( expr )` | boolean | Value is within the `maxDirectDownloadSize` limit |
+
+### Auth and utility tokens (headers/payload)
+
+| Selector | Type | Meaning |
+|----------|------|---------|
+| `#jwt` | string | JWT of the current session |
+| `#token` / `#tokenSimple` | string | Access token id |
+| `#tokenBearer` | string | `Bearer <token>` header value |
+| `#uuid` | string | A v4 uuid generated on the fly |
+
+### Dataset aggregate tokens (variables/interpolation; plural forms remain supported)
+
+| Selector | Type | Meaning |
+|----------|------|---------|
+| `#DatasetsPid` / `#DatasetsSourceFolder` / `#DatasetsFilesPath` | array | pids / source folders / file paths of all passed datasets |
+| `#DatasetsFilesTotalSize` / `#DatasetsTotalSize` / `#DatasetsTotalPackedSize` | integer | File-size totals over all passed datasets |
+| `#DatasetsSelectedFilesPath` / `#DatasetsSelectedFilesCount` / `#DatasetsSelectedFilesTotalSize` | array / integer | Selected-file paths, count and total size over all passed datasets |
+| `#DatasetsField[f]` | array | Values of field `f` of all passed datasets |
+| `#DatasetsPidEmptyFilesMap` | string | JSON map `[{pid, files: []}]` for job payloads |
+
+### Variable syntax and special keywords
+
+| Syntax | Meaning |
+|--------|---------|
+| `@variable` | Value of a configured variable (in `variables`, `inputs`, conditions) |
+| `{{ @var }}` / `{{ @var[] }}` / `{{ #token }}` | Interpolation in `url`, `payload`, `filename`, `headers` (`[]` JSON-encodes an array) |
+| `#date_format( date, format )` | Format a date inside a variable value |
+| `#dump` / `#empty` | `payload` keywords: dump all variables as JSON / send `{}` |
+
+### Deprecated selectors
+
+The singular `#Dataset[i]Field[f]` and `#Dataset0Xxx` notations still work but are **deprecated**; use the canonical replacement:
+
+| Deprecated | Use instead |
+|------------|-------------|
+| `#Dataset[i]Field[f]` | `#datasets[i].f` |
+| `#Dataset0Pid` | `#datasets[0].pid` |
+| `#Dataset0SourceFolder` | `#datasets[0].sourceFolder` |
+| `#Dataset0FilesPath` | `#datasets[0].files` (array of file objects; `#datasets[0].files[j].path` for one file) |
+| `#Dataset0FilesTotalSize` | `#DatasetsTotalSize` (identical when a single dataset is passed) |
+| `#Dataset0SelectedFilesPath` | `#DatasetsSelectedFilesPath` |
+| `#Dataset0SelectedFilesCount` | `#DatasetsSelectedFilesCount` |
+| `#Dataset0SelectedFilesTotalSize` | `#DatasetsSelectedFilesTotalSize` |
+| `#publishedDataOwner` | Creator-ownership condition expressed with variables: `variables: { createdBy: "#publisheddata[0].createdBy", username: "#user.username" }` + `enabled: "(@createdBy === @username || #userIsAdmin) && @status === 'private'"` |
+
+## Migration notes
+
+- **Dataset details actions config key changed (via #2633):** the dataset details page reads `datasetDetailsActionsEnabled` / `datasetDetailsActions`. Configurations still using the old `datasetActions` key (with `datafilesActionsEnabled` gating) must rename the key, otherwise the buttons disappear. The old key is not read anymore.
+- **`context.isOwner` is deprecated but still works:** in `enabled`/`hidden` expressions the context key was renamed to `context.isDatasetOwner` (the `#datasetOwner` keyword selector points to it). Hand-written expressions using the literal `context.isOwner` keep working through a deprecated alias; prefer `#datasetOwner` or `context.isDatasetOwner` in new configs.
 
 ## How to Configure
 

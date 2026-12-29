@@ -32,7 +32,7 @@ export function replacementActions() {
     variables: {
       baseUrl: "#apiBaseUrl",
       encodedDoi: "#encodedDoi",
-      status: "#PublishedData[0]Field[status]",
+      status: "#publisheddata[0].status",
     },
     hidden: `!#userIsLoggedIn || @status !== '${status}'`,
     enabled: `#userIsLoggedIn && @status === '${status}'`,

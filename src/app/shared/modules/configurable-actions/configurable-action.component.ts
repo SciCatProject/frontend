@@ -214,15 +214,6 @@ export class ConfigurableActionComponent
       return _.get(this.actionItems, `instruments[${index}].${field}`);
     }
 
-    const publishedDataFieldMatch = selector.match(
-      /^#PublishedData\[(\d+)\]Field\[(\w+)\]$/,
-    );
-    if (publishedDataFieldMatch) {
-      const index = Number(publishedDataFieldMatch[1]);
-      const field = publishedDataFieldMatch[2];
-      return _.get(this.actionItems, `publisheddata[${index}].${field}`);
-    }
-
     return undefined;
   }
 
@@ -270,10 +261,6 @@ export class ConfigurableActionComponent
       "#DatasetsTotalSize": () => _(datasets).sumBy((d) => d.size || 0),
       "#DatasetsTotalPackedSize": () =>
         _(datasets).sumBy((d) => d.packedSize || 0),
-      "#PublishedData0Doi": () =>
-        _.get(this.actionItems, "publisheddata[0].doi"),
-      "#PublishedData0Status": () =>
-        _.get(this.actionItems, "publisheddata[0].status"),
     };
     return staticMap;
   }
@@ -282,6 +269,8 @@ export class ConfigurableActionComponent
     let expr = condition;
     const symbols: Record<string, string> = {
       "#datasetOwner": "context.isDatasetOwner",
+      // Obsolete: prefer "#publisheddata[0].createdBy" + "#user.username"
+      // variables in the action config. Kept for backward compatibility.
       "#publishedDataOwner": "context.isPublishedDataOwner",
       "#userIsAdmin": "context.isAdmin",
       "#userIsLoggedIn": "context.isLoggedIn",
@@ -340,6 +329,9 @@ export class ConfigurableActionComponent
           isAdmin: this.isAdmin,
           isLoggedIn: this.isLoggedIn,
           isDatasetOwner: this.isDatasetOwner,
+          // Deprecated alias: configs written against the old context key keep
+          // working instead of silently evaluating to undefined.
+          isOwner: this.isDatasetOwner,
           isPublishedDataOwner: this.isPublishedDataOwner,
           maxSize: this.configService.getConfig().maxDirectDownloadSize,
         },
@@ -471,20 +463,40 @@ export class ConfigurableActionComponent
 
   private typeXhr() {
     const url = this.interpolate(this.actionConfig.url);
-    const controller = new AbortController();
-    this.requestController = controller;
-    boundedActionRequest(async (signal) => {
-      const response = await fetch(url, {
+    const execute = (signal?: AbortSignal): Promise<unknown> =>
+      fetch(url, {
         method: this.actionConfig.method || "POST",
         headers: this.buildRequestHeaders(),
         body: this.preparePayload(),
-        signal,
+        ...(signal ? { signal } : {}),
+      }).then(async (response) => {
+        if (!response.ok) throw await this.responseError(response);
+        const text = await response.text();
+        // Empty responses are valid; non-empty JSON action responses must parse.
+        return text ? (JSON.parse(text) as unknown) : {};
       });
-      if (!response.ok) throw await this.responseError(response);
-      const text = await response.text();
-      // Empty responses are valid; non-empty JSON action responses must parse.
-      return text ? (JSON.parse(text) as unknown) : {};
-    }, controller)
+
+    let request: Promise<unknown>;
+    if (this.transition?.boundedRequests) {
+      // Bounded path: pages with a request controller get a 60s timeout and
+      // abort-on-leave, and reconcile the record after the outcome.
+      const controller = new AbortController();
+      this.requestController = controller;
+      request = boundedActionRequest(
+        () => execute(controller.signal),
+        controller,
+      ).finally(() => {
+        if (this.requestController === controller)
+          this.requestController = undefined;
+      });
+    } else {
+      // Legacy path: plain fetch, no timeout/abort. A client-side abort cannot
+      // roll back a mutation the backend may already have committed (e.g. a
+      // created job), so uncontrolled pages must not see a false "failure".
+      request = execute();
+    }
+
+    request
       .then((data) => {
         if (this.destroyed) return;
         this.store.dispatch(actionSuccessAction());
@@ -494,10 +506,6 @@ export class ConfigurableActionComponent
         if (this.destroyed) return;
         this.store.dispatch(actionFailureAction(err.message));
         this.actionFinishedEmit(false, err);
-      })
-      .finally(() => {
-        if (this.requestController === controller)
-          this.requestController = undefined;
       });
     return true;
   }
@@ -654,7 +662,11 @@ export class ConfigurableActionComponent
           });
           this.variables["dialog"] = dialogRes;
           // A dialog opened for an old route must not submit against a new record.
-          if (this.transition && this.transition.doi !== this.requestDoi) {
+          if (
+            this.transition &&
+            this.requestDoi !== undefined &&
+            this.transition.doi !== this.requestDoi
+          ) {
             this.releaseUnsentAction();
             return;
           }
@@ -783,10 +795,15 @@ export class ConfigurableActionComponent
       this.actionConfig.type === "xhr" ||
       (this.actionConfig.type === "dialog" &&
         this.actionConfig.onSuccess === "xhr");
+    if (this.transition) {
+      // Capture the record this action was started for, whatever its type, so
+      // a dialog followed by form/json-download is not silently dropped by the
+      // route guard below.
+      this.requestDoi = this.actionItems.publisheddata?.[0]?.doi;
+    }
     if (guarded) {
       if (this.transition && !this.transition.begin(this)) return;
       this.running = true;
-      this.requestDoi = this.actionItems.publisheddata?.[0]?.doi;
     }
     try {
       this.resolveVariableContext();

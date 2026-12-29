@@ -68,6 +68,7 @@ import {
   buildDefaultBatchActions,
   buildDefaultPublishedDataActions,
 } from "./configurable-actions.defaults";
+import { PublicationTransitionService } from "./publication-transition.service";
 import { PublishedData } from "@scicatproject/scicat-sdk-ts-angular";
 
 describe("1000: ConfigurableActionComponent", () => {
@@ -147,6 +148,9 @@ describe("1000: ConfigurableActionComponent", () => {
             provide: ApiConfiguration,
             useValue: { basePath: mockAppConfigService.appConfig.lbBaseURL },
           },
+          // Mirror the published-data details page, which provides the
+          // request controller that opts actions into bounded requests.
+          PublicationTransitionService,
           //{ provide: Store, useClass: MockStore }
         ],
       },
@@ -1504,6 +1508,46 @@ describe("1000: ConfigurableActionComponent", () => {
       expect(request.calls.mostRecent().args[1]?.signal?.aborted).toBeTrue();
       expect(finished).not.toHaveBeenCalled();
     }));
+
+    it("uses a plain unbounded fetch when the controller disables bounding", fakeAsync(() => {
+      const finished = setup();
+      const transition = component["transition"]!;
+      transition.boundedRequests = false;
+      const dispatch = spyOn(component["store"], "dispatch");
+      const request = spyOn(window, "fetch").and.returnValue(
+        new Promise(() => {}),
+      );
+      component.performAction();
+      flushMicrotasks();
+      tick(60_000);
+      flushMicrotasks();
+      // No AbortSignal is passed and the stalled request is never cancelled:
+      // pages without bounded requests keep the legacy behavior.
+      expect(request.calls.mostRecent().args[1]?.signal).toBeUndefined();
+      expect(finished).not.toHaveBeenCalled();
+      expect(dispatch).not.toHaveBeenCalledWith(
+        jasmine.objectContaining({ type: actionFailureAction("").type }),
+      );
+    }));
+
+    it("uses a plain unbounded fetch when the page has no request controller", fakeAsync(() => {
+      const finished = setup();
+      (
+        component as unknown as {
+          transition: PublicationTransitionService | null;
+        }
+      )["transition"] = null;
+      const request = spyOn(window, "fetch").and.returnValue(
+        new Promise(() => {}),
+      );
+      component.performAction();
+      flushMicrotasks();
+      tick(60_000);
+      component.ngOnDestroy();
+      flushMicrotasks();
+      expect(request.calls.mostRecent().args[1]?.signal).toBeUndefined();
+      expect(finished).not.toHaveBeenCalled();
+    }));
   });
 
   describe("built-in published-data actions", () => {
@@ -1531,6 +1575,8 @@ describe("1000: ConfigurableActionComponent", () => {
       });
       it(`${action.label} uses the configured backend and an encoded DOI`, fakeAsync(() => {
         createComponent(action, items);
+        // The details page resets the controller with the route record on load.
+        component["transition"]!.reset(doi);
         component["apiConfiguration"].basePath =
           "https://catalog.example/backend/";
         component.ngOnChanges({
@@ -1599,6 +1645,51 @@ describe("1000: ConfigurableActionComponent", () => {
       const fetchSpy = spyOn(window, "fetch");
       component.performAction();
       expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it("dialog followed by form still executes on a page with a request controller", () => {
+      const dialogFormAction: ActionConfig = {
+        ...mockActionsConfig[0],
+        id: "dialog-form-test",
+        type: "dialog",
+        onSuccess: "form",
+        url: "https://example.org/form",
+        dialog: { title: "Confirm", fields: [] },
+        variables: {},
+      };
+      createComponent(dialogFormAction, items);
+      // The page controller tracks the record currently displayed.
+      component["transition"]!.reset(doi);
+      spyOn(component.dialog, "open").and.returnValue({
+        afterClosed: () => of({}),
+      } as MatDialogRef<unknown>);
+      const typeFormSpy = spyOn<any>(component, "typeForm").and.returnValue(
+        true,
+      );
+      component.performAction();
+      expect(typeFormSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("drops the dialog result when the route record changed meanwhile", () => {
+      const dialogFormAction: ActionConfig = {
+        ...mockActionsConfig[0],
+        id: "dialog-form-stale-test",
+        type: "dialog",
+        onSuccess: "form",
+        url: "https://example.org/form",
+        dialog: { title: "Confirm", fields: [] },
+        variables: {},
+      };
+      createComponent(dialogFormAction, items);
+      component["transition"]!.reset("10.1234/some-other-record");
+      spyOn(component.dialog, "open").and.returnValue({
+        afterClosed: () => of({}),
+      } as MatDialogRef<unknown>);
+      const typeFormSpy = spyOn<any>(component, "typeForm").and.returnValue(
+        true,
+      );
+      component.performAction();
+      expect(typeFormSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -1742,6 +1833,38 @@ describe("1000: ConfigurableActionComponent", () => {
 
     createComponent(ownerConfig, mockActionItemsDatafilesNofiles);
     expect(component.disabled).toBeFalse();
+  });
+
+  it("1221: deprecated context.isOwner alias should still enable action for owner", () => {
+    store.overrideSelector(selectProfile, mockUserProfiles[1]);
+    store.overrideSelector(selectIsAdmin, false);
+    store.refreshState();
+
+    const ownerConfig: ActionConfig = {
+      ...mockActionsConfig[0],
+      id: "owner-alias-enabled-test",
+      enabled: "context.isOwner",
+      variables: {},
+    };
+
+    createComponent(ownerConfig, mockActionItemsDatafilesNofiles);
+    expect(component.disabled).toBeFalse();
+  });
+
+  it("1222: deprecated context.isOwner alias should disable action for non-owner", () => {
+    store.overrideSelector(selectProfile, mockUserProfiles[0]);
+    store.overrideSelector(selectIsAdmin, false);
+    store.refreshState();
+
+    const ownerConfig: ActionConfig = {
+      ...mockActionsConfig[0],
+      id: "owner-alias-disabled-test",
+      enabled: "context.isOwner",
+      variables: {},
+    };
+
+    createComponent(ownerConfig, mockActionItemsDatafilesNofiles);
+    expect(component.disabled).toBeTrue();
   });
 
   it("1230: #userIsAdmin token should enable action for admin", () => {

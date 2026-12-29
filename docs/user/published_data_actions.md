@@ -40,22 +40,37 @@ other. Both are available in the admin editor; reload after changing settings.
 An explicit `publishedDataActionsEnabled: false` disables only configurable controls. An explicit
 `publishedDataActions: []` leaves no buttons. Custom action lists are used as-is,
 not merged with the built-in actions. The bundled example configuration also
-includes an optional Private action and restricts its actions to creators/admins.
+includes an optional Private action; the backend only allows admins to make a
+public record private again or to amend a registered record, so the bundled
+example gates Private and Amend with `#userIsAdmin`, while Publish/Register also
+allow the record creator (see the preferred `createdBy`/`username` variables below).
 
 ## Published-data context
 
 | Token                                          | Meaning                                                                                                                                 |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `#encodedDoi`                                  | Current record's DOI encoded with `encodeURIComponent`; use this in URL path segments, not the raw DOI.                                 |
-| `#PublishedData[n]Field[x]`                    | Field `x` of record `n` (zero-based), e.g. `#PublishedData[0]Field[status]`. Field names are simple property names, not nested paths.   |
-| `#PublishedData0Doi` / `#PublishedData0Status` | Raw DOI / status of the first record.                                                                                                   |
-| `#publishedDataOwner`                          | Condition token: a record's `createdBy` matches the current user's `username`. This is creator ownership, not dataset group membership. |
+| `#publisheddata[n].field`                     | Any field of record `n` (zero-based), e.g. `#publisheddata[0].status` or `#publisheddata[0].doi`. Resolved through the generic dynamic-variable handler. |
+| `#publishedDataOwner` (obsolete)              | Obsolete convenience token: a record's `createdBy` matches the current user's `username`. Still works, but prefer the explicit variables in the subsection below. |
 | `#userIsAdmin` / `#userIsLoggedIn`             | Condition tokens for administrator / login state.                                                                                       |
 | `#apiBaseUrl`                                  | Configured SDK backend base URL (`lbBaseURL`), with trailing slashes removed.                                                           |
 
 Visibility and enablement are UI conveniences, not security boundaries. Backend
 permissions must still be enforced. Use `hidden: "!#userIsLoggedIn"` to hide
 controls from anonymous users and `enabled` for status/ownership conditions.
+
+### Preferred alternative to `#publishedDataOwner`
+
+Instead of the obsolete `#publishedDataOwner` keyword, express creator ownership
+with plain variables (this is the recommended form):
+
+```json
+"variables": {
+  "createdBy": "#publisheddata[0].createdBy",
+  "username": "#user.username"
+},
+"enabled": "(@createdBy === @username || #userIsAdmin) && @status === 'public'"
+```
 
 ## Register example
 
@@ -73,11 +88,13 @@ controls from anonymous users and `enabled` for status/ownership conditions.
       "url": "{{ @baseUrl }}/api/v4/publisheddata/{{ @encodedDoi }}/register",
       "authorization": [],
       "hidden": "!#userIsLoggedIn",
-      "enabled": "(#publishedDataOwner || #userIsAdmin) && @status === 'public'",
+      "enabled": "(@createdBy === @username || #userIsAdmin) && @status === 'public'",
       "variables": {
         "baseUrl": "#apiBaseUrl",
         "encodedDoi": "#encodedDoi",
-        "status": "#PublishedData[0]Field[status]"
+        "status": "#publisheddata[0].status",
+        "createdBy": "#publisheddata[0].createdBy",
+        "username": "#user.username"
       },
       "headers": { "Authorization": "#tokenBearer" },
       "dialog": {

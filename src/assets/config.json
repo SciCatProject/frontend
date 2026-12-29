@@ -312,13 +312,13 @@
       "method": "PATCH",
       "url": "{{ @baseUrl }}/api/v4/publisheddata/{{ @encodedDoi }}",
       "payload": "{\"status\": \"private\"}",
-      "enabled": "(#publishedDataOwner || #userIsAdmin) && @status === 'public'",
+      "enabled": "#userIsAdmin && @status === 'public'",
       "authorization": [],
       "hidden": "!#userIsLoggedIn",
       "variables": {
         "baseUrl": "#apiBaseUrl",
         "encodedDoi": "#encodedDoi",
-        "status": "#PublishedData[0]Field[status]"
+        "status": "#publisheddata[0].status"
       },
       "headers": {
         "Content-Type": "application/json",
@@ -391,7 +391,7 @@
         "encodedDoi": "#encodedDoi",
         "status": "#publisheddata[0].status"
       },
-      "enabled": "(#publishedDataOwner || #userIsAdmin) && @status === 'registered'",
+      "enabled": "#userIsAdmin && @status === 'registered'",
       "headers": {
         "Content-Type": "application/json",
         "Authorization": "#tokenBearer"
